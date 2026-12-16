@@ -1,0 +1,8 @@
+function square(x: number) -> number:
+    return x * x
+
+on start:
+    let count: number = 1
+    loop 5 times:
+        print str(count) + " squared is " + str(square(count))
+        add 1 to count

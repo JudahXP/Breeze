@@ -1,0 +1,87 @@
+# Fly through the breaks in the coral barriers.
+let x = 480
+let gate = 480
+let y = 182
+let gap = 116
+let speed = 210
+let score = 0
+let best = 0
+let running = false
+let ready = true
+let clock = 0
+
+function ship(cx: number, cy: number):
+    box(cx - 4, cy + 18, 8, 24 + 6 * sin(clock * 30), "#296b87")
+    box(cx - 2, cy + 18, 4, 15, "#7cf9ef")
+    box(cx - 17, cy + 9, 34, 10, "#59e9d3")
+    box(cx - 10, cy - 2, 20, 18, "#86ffed")
+    box(cx - 5, cy - 15, 10, 23, "#f4ffff")
+    box(cx - 4, cy, 8, 9, "#142642")
+
+on update:
+    clock += delta
+    if not held("space"):
+        set ready to true
+    if running:
+        if held("left") or held("a"):
+            x -= 470 * delta
+        if held("right") or held("d"):
+            x += 470 * delta
+        if x < 42:
+            x = 42
+        if x > 918:
+            x = 918
+        y += speed * delta
+        if y + 22 > 415 and y < 449 and abs(x - gate) + 17 > gap:
+            running = false
+        if y > 464:
+            add 1 to score
+            if score > best:
+                best = score
+            gate = random(174, 786)
+            y = 70
+            if speed < 360:
+                speed += 10
+            if gap > 80:
+                gap -= 2
+    else:
+        if held("space") and ready:
+            ready = false
+            running = true
+            score = 0
+            y = 90
+            x = 480
+            gate = 480
+            speed = 210
+            gap = 116
+
+on draw:
+    clear("#0c1429")
+    let lane = 24
+    repeat 13 times:
+        box(lane, 70, 1, 470, "#192644")
+        lane += 76
+    let row = 70 + (clock * 80) % 54
+    repeat 9 times:
+        box(24, row, 912, 1, "#192644")
+        row += 54
+    box(20, 70, 4, 470, "#314969")
+    box(936, 70, 4, 470, "#314969")
+    box(24, y, gate - gap - 24, 22, "#ff5974")
+    box(gate + gap, y, 936 - gate - gap, 22, "#ff5974")
+    box(gate - gap - 9, y, 9, 22, "#ffced3")
+    box(gate + gap, y, 9, 22, "#ffced3")
+    ship(x, 430)
+    box(0, 0, 960, 70, "#101d37")
+    label("SLIPSTREAM", 28, 20, 23, "#86ffed")
+    label("GATES   " + str(score), 630, 23, 18, "#ffffff")
+    label("BEST   " + str(best), 810, 23, 18, "#86ffed")
+    if not running:
+        box(205, 211, 550, 164, "#101d37")
+        box(205, 211, 5, 164, "#86ffed")
+        if y == 182:
+            label("Fly through the gaps", 243, 230, 34, "#ffffff")
+        else:
+            label("Flight over", 243, 230, 34, "#ffffff")
+        label("Steer with A / D or the arrow keys", 245, 286, 20, "#b6c8e4")
+        label("SPACE  /  TAP TO LAUNCH", 245, 331, 17, "#86ffed")

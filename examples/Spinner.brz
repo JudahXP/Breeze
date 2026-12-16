@@ -1,0 +1,6 @@
+let speed: number = 90
+
+on update:
+    rotate(0, speed * delta, 0)
+    if held("w"):
+        move(0, 0, 3 * delta)

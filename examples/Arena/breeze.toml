@@ -1,0 +1,4 @@
+name = "Arena"
+version = "0.3.0"
+entry = "Game.brz"
+target = "web"

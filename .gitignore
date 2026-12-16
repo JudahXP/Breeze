@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.zip
+.vscode/
+examples/*/build/
+build/*
+!build/*.html
+!build/*.cs
+!build/MiniTokenizer.rs
+build/Checks.cs

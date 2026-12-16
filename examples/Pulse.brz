@@ -1,0 +1,98 @@
+# Jump over the incoming pulses. World Y points up.
+class Runner:
+    points: number
+    best: number = 0
+    let alive: bool = true
+
+    init(initial: number):
+        self.best = initial
+
+    fn pass_gate():
+        add 1 to self.points
+        if self.points > self.best:
+            self.best = self.points
+        trigger accelerate
+
+    fn height() -> number:
+        return body_y() - 98
+
+let runner = Runner(0)
+let barrier = 820
+let speed = 320
+let started = false
+let ready = true
+let flash = 0
+let time = 0
+
+on start:
+    body(190, 100, 44, 44)
+    platform("track", 480, 38, 960, 76)
+    set_gravity(1300)
+
+on accelerate:
+    if speed < 580:
+        speed += 18
+
+on collide(other):
+    if other == "track":
+        trigger landed(0.18)
+
+on landed(duration: number):
+    flash = duration
+
+on update:
+    time += delta
+    if flash > 0:
+        flash -= delta
+    if not held("space"):
+        ready = true
+    if ready and held("space") and is_grounded():
+        ready = false
+        if not runner.alive:
+            runner = Runner(runner.best)
+            speed = 320
+            barrier = 820
+            started = false
+        else:
+            started = true
+            set_velocity(0, 0, 0)
+            apply_force(0, 540, 0)
+    if started and runner.alive:
+        barrier -= speed * delta
+        if abs(barrier - body_x()) < 40 and runner.height() < 50:
+            runner.alive = false
+        if barrier < -24:
+            runner.pass_gate()
+            barrier = random(830, 980)
+
+on draw:
+    clear("#101123")
+    let px = 0
+    repeat 40 times:
+        let high = 55 + 38 * sin(px * 0.06) + 20 * sin(px * 0.27)
+        box(px, 464 - high, 21, high, "#202042")
+        px += 24
+    box(0, 464, 960, 76, "#292850")
+    box(0, 464, 960, 4, "#a28aff")
+    let stripe = 0
+    repeat 24 times:
+        box(stripe, 490, 3, 18, "#4a4684")
+        stripe += 40
+    label("PULSE", 42, 34, 32, "#a990ff")
+    label("SCORE   " + str(runner.points), 605, 41, 20, "#ffffff")
+    label("BEST   " + str(runner.best), 800, 41, 20, "#74f1cf")
+    if not started:
+        label("Jump the pulse", 290, 144, 46, "#faf8ff")
+        label("SPACE  /  TAP TO JUMP", 351, 215, 21, "#74f1cf")
+    if not runner.alive:
+        label("Signal lost", 350, 144, 46, "#ff748b")
+        label("SPACE  /  TAP TO RESET", 348, 215, 21, "#faf8ff")
+    if flash > 0:
+        box(152, 464, 76, 5, "#74f1cf")
+    let top = 540 - body_y() - 22
+    box(168, top, 44, 44, "#74f1cf")
+    box(184, top + 9, 28, 15, "#151832")
+    box(200, top + 11, 6, 8, "#ffffff")
+    box(barrier - 18, 414, 36, 50, "#ff526f")
+    box(barrier - 18, 414, 36, 6, "#ffb0b3")
+    box(barrier - 6, 398 + 5 * sin(time * 6), 12, 8, "#ff748b")

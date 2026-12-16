@@ -1,0 +1,68 @@
+# A small lexer for Breeze identifiers, integers, quoted text and symbols.
+enum Kind:
+    Idle
+    Word
+    Integer
+    Quoted
+    Comment
+
+fn tokenize(source: text) -> list<string>:
+    let tokens: list<string> = []
+    let state = Kind.Idle
+    let token = ""
+    let escaped = false
+    for ch in (source + "\n").split(""):
+        let consume = false
+        match state:
+            case Kind.Word:
+                if is_alpha(ch) or is_digit(ch) or ch == "_":
+                    token = token + ch
+                    consume = true
+                else:
+                    tokens.push("word " + token)
+                    state = Kind.Idle
+            case Kind.Integer:
+                if is_digit(ch):
+                    token = token + ch
+                    consume = true
+                else:
+                    tokens.push("integer " + token)
+                    state = Kind.Idle
+            case Kind.Quoted:
+                consume = true
+                token = token + ch
+                if ch == "\"" and not escaped:
+                    tokens.push("string " + token)
+                    state = Kind.Idle
+                escaped = ch == "\\" and not escaped
+            case Kind.Comment:
+                consume = true
+                if ch == "\n":
+                    state = Kind.Idle
+            case Kind.Idle:
+                consume = false
+        if not consume:
+            token = ch
+            if is_alpha(ch) or ch == "_":
+                state = Kind.Word
+            if is_digit(ch):
+                state = Kind.Integer
+            if ch == "#":
+                state = Kind.Comment
+            if ch == "\"":
+                state = Kind.Quoted
+            if state == Kind.Idle and ch.trim() != "":
+                tokens.push("symbol " + ch)
+    return tokens
+
+on start:
+    let paths = args()
+    if paths.length == 0:
+        print "Usage: MiniTokenizer input.brz [--count]"
+    else:
+        let tokens = tokenize(read_file(paths[0]))
+        if paths.length > 1 and paths[1] == "--count":
+            print tokens.length
+        else:
+            for item in tokens:
+                print item

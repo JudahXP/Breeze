@@ -1,0 +1,78 @@
+import "Entities.brz"
+
+let mode = Round.Ready
+let gems: list<Gem> = []
+let stats: map<string, number> = {"score": 0, "lives": 3, "best": 0}
+let paddle = vec3(480, 456, 0)
+let released = true
+
+on start:
+    add Gem(240, 40) to gems
+    gems.push(Gem(650, -320))
+
+on caught:
+    stats["score"] += 1
+    if stats["score"] > stats["best"]:
+        stats["best"] = stats["score"]
+
+on update:
+    if not held("space"):
+        released = true
+    match mode:
+        case Round.Ready:
+            if released and held("space"):
+                mode = Round.Live
+                released = false
+        case Round.Live:
+            let dx = 0
+            if held("left") or held("a"):
+                dx = -1
+            if held("right") or held("d"):
+                dx = 1
+            let next_pos = paddle + vec3(dx, 0, 0) * (delta * 620)
+            if next_pos.x > 77 and next_pos.x < 883:
+                paddle = next_pos
+            for gem in gems:
+                gem.fall(delta)
+                if gem.pos.y >= 442 and gem.pos.y < 470 and abs(gem.pos.x - paddle.x) < 78:
+                    trigger caught
+                    gem.reset()
+                if gem.pos.y > 535:
+                    gem.reset()
+                    stats["lives"] -= 1
+                    if stats["lives"] <= 0:
+                        mode = Round.Over
+        case Round.Over:
+            if released and held("space"):
+                stats["score"] = 0
+                stats["lives"] = 3
+                paddle = vec3(480, 456, 0)
+                gems = [Gem(240, 40), Gem(650, -320)]
+                released = false
+                mode = Round.Live
+
+on draw:
+    clear("#10142c")
+    let column = 0
+    repeat 20 times:
+        box(column, 72, 1, 468, "#1c2345")
+        column += 48
+    box(0, 494, 960, 46, "#171e3b")
+    box(paddle.x - 76, 456, 152, 17, "#42dec5")
+    box(paddle.x - 69, 456, 138, 5, "#d7fff6")
+    if mode == Round.Live:
+        for gem in gems:
+            box(gem.pos.x - 13, gem.pos.y - 13, 26, 26, "#ffb549")
+            box(gem.pos.x - 7, gem.pos.y - 7, 14, 14, "#fff8b0")
+    else:
+        if mode == Round.Ready:
+            label("Catch the gold", 311, 170, 46, "#ffffff")
+        else:
+            label("Try again", 365, 170, 46, "#ffb549")
+        label("SPACE OR TAP TO PLAY", 359, 245, 20, "#42dec5")
+        label("Steer with A / D, arrows or hold either side", 268, 294, 19, "#b4c6e4")
+    box(0, 0, 960, 72, "#1b2346")
+    label("ARENA", 34, 19, 27, "#42dec5")
+    label("SCORE   " + str(stats["score"]), 438, 25, 18, "#ffffff")
+    label("LIVES   " + str(stats["lives"]), 627, 25, 18, "#ffb549")
+    label("BEST   " + str(stats["best"]), 807, 25, 18, "#42dec5")

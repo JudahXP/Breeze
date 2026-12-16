@@ -1,0 +1,66 @@
+enum State:
+    Ready
+    Done
+
+class Bot:
+    hp: number = 40
+
+fn sum(values: list<number>) -> number:
+    let total = 0
+    for value in values:
+        add value to total
+    return total
+
+let counter = 0
+let bot: Bot? = none
+
+on start:
+    let nums: list<number> = [1, 2, 3]
+    add 4 to nums
+    remove 2 from nums
+    nums.push(5)
+    print nums.pop()
+    nums[0] = 8
+    print sum(nums)
+    print nums.length
+    let labels: map<string, number> = {"hp": 80}
+    labels["hp"] += 20
+    for key in labels.keys():
+        print labels[key]
+    labels.remove("hp")
+    print labels.has("hp")
+    let colors: map<number, string> = {}
+    colors[1] = "red"
+    print colors[colors.keys()[0]]
+    let pos = vec2(3, 4)
+    print pos.length()
+    print (pos * 2 - pos).distance(vec2(0, 0))
+    let axis = vec3(0, 0, 8).normalized()
+    print (axis / 2).z
+    let status = State.Ready
+    match status:
+        case State.Ready:
+            print "ready"
+        case State.Done:
+            print "done"
+    let name: string? = none
+    if name == none:
+        name = " pilot "
+    if name != none:
+        print name.trim().replace("pilot", "test").slice(1, 3)
+    let objects: list<Bot> = []
+    objects.push(Bot())
+    bot = objects[0]
+    if bot != none:
+        print bot.hp
+    while counter < 2:
+        add 1 to counter
+    print counter
+    let path = args()[0]
+    write_file(path, "a:4")
+    if file_exists(path):
+        let sample = read_file(path)
+        print sample.char_at(1)
+        print sample.contains(":") and sample.starts_with("a") and sample.ends_with("4")
+        print sample.split(":")[1]
+    print run_command("exit 7")

@@ -1,0 +1,71 @@
+    Rigidbody cachedBody;
+    Rigidbody Body {
+        get {
+            if (!cachedBody) {
+                cachedBody = GetComponent<Rigidbody>();
+                if (!cachedBody) cachedBody = gameObject.AddComponent<Rigidbody>();
+            }
+            return cachedBody;
+        }
+    }
+    bool localGravity;
+    float gravity;
+    readonly System.Collections.Generic.HashSet<Collider> supports =
+        new System.Collections.Generic.HashSet<Collider>();
+    readonly System.Collections.Generic.List<GameObject> platforms =
+        new System.Collections.Generic.List<GameObject>();
+
+    void f_body(double x,double y,double w,double h) {
+        var shape = GetComponent<BoxCollider>();
+        if (!shape) shape = gameObject.AddComponent<BoxCollider>();
+        shape.size = new Vector3((float)w,(float)h,1);
+        Body.constraints = RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionZ;
+        Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        Body.position = new Vector3((float)x,(float)y,0);
+        Body.linearVelocity = Vector3.zero;
+        Body.sleepThreshold = 0;
+        supports.Clear();
+    }
+    void f_platform(string title,double x,double y,double w,double h) {
+        var solid = new GameObject(title);
+        solid.transform.position = new Vector3((float)x,(float)y,0);
+        solid.AddComponent<BoxCollider>().size = new Vector3((float)w,(float)h,2);
+        platforms.Add(solid);
+    }
+    void OnDestroy() {
+        foreach (var solid in platforms) if (solid) Destroy(solid);
+    }
+    double f_body_x() => Body.position.x;
+    double f_body_y() => Body.position.y;
+    void f_set_velocity(double x,double y,double z) {
+        Body.linearVelocity = new Vector3((float)x,(float)y,(float)z);
+        if (y>0) supports.Clear();
+    }
+    void f_apply_force(double x,double y,double z) {
+        Body.AddForce(new Vector3((float)x,(float)y,(float)z),ForceMode.VelocityChange);
+        if (y>0) supports.Clear();
+    }
+    void f_set_gravity(double g) {
+        Body.useGravity = false;
+        gravity = (float)g;
+        localGravity = true;
+    }
+    void FixedUpdate() {
+        if (localGravity) Body.AddForce(Vector3.down*gravity,ForceMode.Acceleration);
+    }
+    bool f_is_grounded() {
+        var controller = GetComponent<CharacterController>();
+        if (controller) return controller.isGrounded;
+        return supports.Count>0;
+    }
+    void TrackSupport(Collision hit) {
+        supports.Remove(hit.collider);
+        for (int i=0;i<hit.contactCount;i++)
+            if (hit.GetContact(i).normal.y>0.55f) { supports.Add(hit.collider); break; }
+    }
+    void OnCollisionEnter(Collision hit) {
+        TrackSupport(hit);
+        @HOOK
+    }
+    void OnCollisionStay(Collision hit) => TrackSupport(hit);
+    void OnCollisionExit(Collision hit) => supports.Remove(hit.collider);

@@ -1,0 +1,18 @@
+enum Round:
+    Ready
+    Live
+    Over
+
+class Gem:
+    pos: vec3
+    speed: number
+    init(x: number, y: number):
+        self.pos = vec3(x, y, 0)
+        self.speed = random(135, 220)
+
+    fn reset():
+        self.pos = vec3(random(65, 895), -32, 0)
+        self.speed = random(165, 275)
+
+    fn fall(seconds: number):
+        self.pos += vec3(0, self.speed * seconds, 0)

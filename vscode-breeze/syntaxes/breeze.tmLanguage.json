@@ -1,0 +1,16 @@
+{
+  "scopeName":"source.breeze",
+  "name":"Breeze",
+  "patterns":[
+    {"name":"comment.line.number-sign.breeze","match":"#.*$"},
+    {"name":"string.quoted.double.breeze","begin":"\"","end":"\"","patterns":[{"name":"constant.character.escape.breeze","match":"\\\\."}]},
+    {"name":"keyword.control.breeze","match":"\\b(enum|match|case|import|remove|from|in|let|fn|function|class|init|on|trigger|if|else|while|for|return|add|to|set|loop|repeat|times|and|or|not)\\b"},
+    {"name":"storage.type.breeze","match":"\\b(list|map|vec2|vec3|number|string|text|bool|void)\\b"},
+    {"name":"support.function.event.breeze","match":"\\b(start|update|collide|draw)\\b"},
+    {"name":"constant.language.breeze","match":"\\b(none|true|false|self|this|delta)\\b"},
+    {"name":"support.function.breeze","match":"\\b(args|read_file|write_file|file_exists|run_command|is_alpha|is_digit|move|rotate|held|print|abs|floor|sin|random|str|clear|box|label|set_velocity|apply_force|set_gravity|is_grounded|body|body_x|body_y|platform)\\b"},
+    {"name":"constant.numeric.breeze","match":"(?<!\\w)(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?"},
+    {"name":"entity.name.type.breeze","match":"\\b[A-Z]\\w*\\b"},
+    {"name":"entity.name.function.breeze","match":"\\b[a-z_]\\w*(?=\\s*\\()"}
+  ]
+}

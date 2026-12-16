@@ -1,0 +1,32 @@
+class Enemy:
+    health: number
+    name: string = "Slime"
+
+    init(hp: number):
+        self.health = hp
+
+    fn damage(amount: number) -> void:
+        self.health -= amount
+        trigger hit(self)
+
+    fn alive() -> bool:
+        return self.health > 0
+
+on hit(target: Enemy):
+    print target.name + " HP " + str(target.health)
+
+on hit(enemy: Enemy):
+    if not enemy.alive():
+        trigger defeated
+
+on defeated:
+    print "Victory!"
+
+on start:
+    let enemy: Enemy = Enemy(50)
+    let second = Enemy(10)
+    set second.name to "Bat"
+    add 5 to second.health
+    enemy.damage(10)
+    second.damage(15)
+    print enemy.health

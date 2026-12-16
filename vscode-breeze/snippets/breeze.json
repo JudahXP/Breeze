@@ -1,0 +1,70 @@
+{
+  "Start": {
+    "prefix": "start",
+    "body": [
+      "on start:",
+      "    ${1:print \"Hello\"}"
+    ]
+  },
+  "Update": {
+    "prefix": "update",
+    "body": [
+      "on update:",
+      "    ${1:print delta}"
+    ]
+  },
+  "Collision": {
+    "prefix": "collide",
+    "body": [
+      "on collide(other):",
+      "    ${1:print other}"
+    ]
+  },
+  "Class": {
+    "prefix": "class",
+    "body": [
+      "class ${1:Enemy}:",
+      "    ${2:health}: number",
+      "    init(value: number):",
+      "        self.$2 = value"
+    ]
+  },
+  "Function": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:double_value}(${2:x}: number) -> number:",
+      "    return $2 * 2"
+    ]
+  },
+  "enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Mode}:",
+      "    ${2:Ready}",
+      "    ${3:Live}"
+    ]
+  },
+  "match": {
+    "prefix": "match",
+    "body": [
+      "match ${1:mode}:",
+      "    case ${2:Mode.Ready}:",
+      "        ${3:print \"ready\"}",
+      "    case _:",
+      "        ${4:print \"live\"}"
+    ]
+  },
+  "for": {
+    "prefix": "for",
+    "body": [
+      "for ${1:item} in ${2:items}:",
+      "    ${3:print item}"
+    ]
+  },
+  "list": {
+    "prefix": "list",
+    "body": [
+      "let ${1:items}: list<${2:number}> = []"
+    ]
+  }
+}

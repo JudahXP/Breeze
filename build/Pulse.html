@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breeze · Arcade</title>
+<style>
+body{margin:0;background:#070b16;color:#bbc6de;display:grid;place-content:center;height:100dvh;font:14px system-ui}
+main{width:min(94vw,1100px,147vh)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+b{color:#78f3da;letter-spacing:3px}canvas{display:block;width:100%;border-radius:14px;box-shadow:0 0 0 1px #27354f,0 20px 80px #030510;touch-action:none}
+button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px;padding:8px 16px;cursor:pointer}
+</style>
+<main><header><b>≈ BREEZE</b><button id="pause">Pause</button></header>
+<canvas width="960" height="540"></canvas><footer><span>Keyboard or touch · Tap to send Space</span><span>.brz</span></footer></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
+const f_held=k=>keys.has(k);
+function f_box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_clear(c){f_box(0,0,960,540,c)}
+function f_label(s,x,y,size,color){ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
+addEventListener('keyup',e=>keys.delete(key(e)));
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);keys.add('space');keys.add(e.offsetX<canvas.clientWidth/2?'left':'right')};
+canvas.onlostpointercapture=()=>keys.clear();
+let paused=false,last;
+const button=document.querySelector('button');
+button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause'};
+addEventListener('blur',()=>{keys.clear();if(!paused)button.click()});
+// World coordinates are in pixels, measured from the lower left.
+const player={x:0,y:0,w:1,h:1,vx:0,vy:0,vz:0,z:0,g:9.81,grounded:false};
+const solids=[];
+let touching=new Set();
+function f_body(x,y,w,h){
+  Object.assign(player,{x,y,w,h,vx:0,vy:0,vz:0,z:0,grounded:false});
+  touching.clear();
+}
+function f_platform(name,x,y,w,h){solids.push({name,x,y,w,h})}
+function f_set_velocity(x,y,z){Object.assign(player,{vx:x,vy:y,vz:z}); if(y>0)player.grounded=false}
+function f_apply_force(x,y,z){f_set_velocity(player.vx+x,player.vy+y,player.vz+z)}
+function f_set_gravity(g){player.g=g}
+function f_is_grounded(){return player.grounded}
+function f_body_x(){return player.x}
+function f_body_y(){return player.y}
+
+function stepPhysics(dt){
+  if(dt<=0)return;
+  const p=player, steps=Math.ceil(dt*120), h=dt/steps;
+  for(let i=0;i<steps;i++){
+    const contacts=new Set();
+    p.grounded=false;
+    p.vy-=p.g*h;
+    p.z+=p.vz*h;
+    // Sweep each axis from the old face to the proposed face.
+    for(const axis of ['x','y']){
+      const horizontal=axis==='x', cross=horizontal?'y':'x';
+      const size=horizontal?'w':'h', span=horizontal?'h':'w';
+      const speed='v'+axis, old=p[axis], dist=p[speed]*h;
+      p[axis]+=dist;
+      for(const b of solids){
+        if(Math.abs(p[cross]-b[cross]) >= (p[span]+b[span])/2) continue;
+        const radius=(p[size]+b[size])/2, low=b[axis]-radius, high=b[axis]+radius;
+        if(dist>0 && old<=low && p[axis]>=low)p[axis]=low;
+        else if(dist<=0 && old>=high && p[axis]<=high)p[axis]=high;
+        else continue;
+        p[speed]=0;
+        if(!horizontal && dist<=0)p.grounded=true;
+        contacts.add(b);
+      }
+    }
+    const previous=touching;
+    touching=contacts;
+    for(const b of contacts)
+      if(!previous.has(b) && typeof event_collide==='function')event_collide(b.name);
+  }
+}
+const show = String, log = console.log, f_abs = Math.abs, f_floor = Math.floor, f_sin = Math.sin;
+const f_random = (a,b) => a + Math.random()*(b-a);
+const f_vec2=(x,y)=>({x,y}), f_vec3=(x,y,z)=>({x,y,z});
+const zipVec=(a,b,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,f(a[k],typeof b==='number'?b:b[k])]));
+const v_add=(a,b)=>zipVec(a,b,(x,y)=>x+y), v_sub=(a,b)=>zipVec(a,b,(x,y)=>x-y);
+const v_mul=(a,b)=>zipVec(a,b,(x,y)=>x*y), v_div=(a,b)=>zipVec(a,b,(x,y)=>x/y);
+const v_scale=v_mul, v_divide=v_div;
+const m_length=a=>Math.hypot(...Object.values(a)), m_distance=(a,b)=>m_length(v_sub(a,b));
+const m_normalized=a=>v_div(a,m_length(a)||1);
+const m_push=(a,x)=>a.push(x), m_pop=a=>a.pop();
+function m_remove(a,x){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}
+const m_has=(m,k)=>m.has(k), m_erase=(m,k)=>m.delete(k), m_keys=m=>Array.from(m.keys());
+const m_trim=s=>s.trim(), m_split=(s,p)=>p?s.split(p):Array.from(s);
+const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_ends_with=(s,p)=>s.endsWith(p);
+const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
+const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
+const show_optional=x=>x==null?'none':String(x);
+let b_runner;
+let b_barrier = 820.0;
+let b_speed = 320.0;
+let b_started = false;
+let b_ready = true;
+let b_flash = 0.0;
+let b_time = 0.0;
+class C_Runner {
+    b_points = 0.0;
+    b_best = 0.0;
+    b_alive = true;
+    constructor(b_initial) {
+        this.b_best = b_initial;
+    }
+    f_pass_gate() {
+        this.b_points = (this.b_points + 1.0);
+        if ((this.b_points > this.b_best)) {
+            this.b_best = this.b_points;
+        }
+        event_accelerate();
+    }
+    f_height() {
+        return (f_body_y() - 98.0);
+    }
+}
+function event_start() {
+    f_body(190.0, 100.0, 44.0, 44.0);
+    f_platform("track", 480.0, 38.0, 960.0, 76.0);
+    f_set_gravity(1300.0);
+}
+function event_accelerate() {
+    if ((b_speed < 580.0)) {
+        b_speed = (b_speed + 18.0);
+    }
+}
+function event_collide(b_other) {
+    if ((b_other == "track")) {
+        event_landed(0.18);
+    }
+}
+function event_landed(b_duration) {
+    b_flash = b_duration;
+}
+function event_update(b_delta) {
+    b_time = (b_time + b_delta);
+    if ((b_flash > 0.0)) {
+        b_flash = (b_flash - b_delta);
+    }
+    if ((!f_held("space"))) {
+        b_ready = true;
+    }
+    if ((b_ready && f_held("space") && f_is_grounded())) {
+        b_ready = false;
+        if ((!b_runner.b_alive)) {
+            b_runner = new C_Runner(b_runner.b_best);
+            b_speed = 320.0;
+            b_barrier = 820.0;
+            b_started = false;
+        }
+        else {
+            b_started = true;
+            f_set_velocity(0.0, 0.0, 0.0);
+            f_apply_force(0.0, 540.0, 0.0);
+        }
+    }
+    if ((b_started && b_runner.b_alive)) {
+        b_barrier = (b_barrier - (b_speed * b_delta));
+        if (((f_abs((b_barrier - f_body_x())) < 40.0) && (b_runner.f_height() < 50.0))) {
+            b_runner.b_alive = false;
+        }
+        if ((b_barrier < (-24.0))) {
+            b_runner.f_pass_gate();
+            b_barrier = f_random(830.0, 980.0);
+        }
+    }
+}
+function event_draw() {
+    f_clear("#101123");
+    let b_px = 0.0;
+    for (let i71=0, n71=f_floor(40.0); i71<n71; ++i71) {
+        let b_high = ((55.0 + (38.0 * f_sin((b_px * 0.06)))) + (20.0 * f_sin((b_px * 0.27))));
+        f_box(b_px, (464.0 - b_high), 21.0, b_high, "#202042");
+        b_px = (b_px + 24.0);
+    }
+    f_box(0.0, 464.0, 960.0, 76.0, "#292850");
+    f_box(0.0, 464.0, 960.0, 4.0, "#a28aff");
+    let b_stripe = 0.0;
+    for (let i78=0, n78=f_floor(24.0); i78<n78; ++i78) {
+        f_box(b_stripe, 490.0, 3.0, 18.0, "#4a4684");
+        b_stripe = (b_stripe + 40.0);
+    }
+    f_label("PULSE", 42.0, 34.0, 32.0, "#a990ff");
+    f_label(("SCORE   " + show(b_runner.b_points)), 605.0, 41.0, 20.0, "#ffffff");
+    f_label(("BEST   " + show(b_runner.b_best)), 800.0, 41.0, 20.0, "#74f1cf");
+    if ((!b_started)) {
+        f_label("Jump the pulse", 290.0, 144.0, 46.0, "#faf8ff");
+        f_label("SPACE  /  TAP TO JUMP", 351.0, 215.0, 21.0, "#74f1cf");
+    }
+    if ((!b_runner.b_alive)) {
+        f_label("Signal lost", 350.0, 144.0, 46.0, "#ff748b");
+        f_label("SPACE  /  TAP TO RESET", 348.0, 215.0, 21.0, "#faf8ff");
+    }
+    if ((b_flash > 0.0)) {
+        f_box(152.0, 464.0, 76.0, 5.0, "#74f1cf");
+    }
+    let b_top = ((540.0 - f_body_y()) - 22.0);
+    f_box(168.0, b_top, 44.0, 44.0, "#74f1cf");
+    f_box(184.0, (b_top + 9.0), 28.0, 15.0, "#151832");
+    f_box(200.0, (b_top + 11.0), 6.0, 8.0, "#ffffff");
+    f_box((b_barrier - 18.0), 414.0, 36.0, 50.0, "#ff526f");
+    f_box((b_barrier - 18.0), 414.0, 36.0, 6.0, "#ffb0b3");
+    f_box((b_barrier - 6.0), (398.0 + (5.0 * f_sin((b_time * 6.0)))), 12.0, 8.0, "#ff748b");
+}
+b_runner = new C_Runner(0.0);
+
+if(typeof event_start==='function')event_start();
+function frame(now){
+ if(!paused){
+   const dt=Math.min((now-(last??now))/1000,.05);
+   if(typeof event_update==="function")event_update(dt);
+   stepPhysics(dt);
+   if(typeof event_draw==='function')event_draw();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></html>

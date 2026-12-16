@@ -1,0 +1,70 @@
+{
+  "name": "vscode-breeze",
+  "displayName": "Breeze",
+  "description": "Breeze language server, diagnostics, completions, highlighting and snippets.",
+  "publisher": "breeze-local",
+  "version": "0.3.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "breeze",
+        "aliases": [
+          "Breeze",
+          "breeze"
+        ],
+        "extensions": [
+          ".brz"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "breeze",
+        "scopeName": "source.breeze",
+        "path": "./syntaxes/breeze.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "breeze",
+        "path": "./snippets/breeze.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[breeze]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4,
+        "editor.detectIndentation": false
+      }
+    },
+    "configuration": {
+      "title": "Breeze",
+      "properties": {
+        "breeze.compilerPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Absolute path to the trusted brz script."
+        },
+        "breeze.pythonPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Python 3 executable used to run the script."
+        }
+      }
+    }
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:breeze"
+  ]
+}

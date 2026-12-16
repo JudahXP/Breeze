@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breeze · Arcade</title>
+<style>
+body{margin:0;background:#070b16;color:#bbc6de;display:grid;place-content:center;height:100dvh;font:14px system-ui}
+main{width:min(94vw,1100px,147vh)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+b{color:#78f3da;letter-spacing:3px}canvas{display:block;width:100%;border-radius:14px;box-shadow:0 0 0 1px #27354f,0 20px 80px #030510;touch-action:none}
+button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px;padding:8px 16px;cursor:pointer}
+</style>
+<main><header><b>≈ BREEZE</b><button id="pause">Pause</button></header>
+<canvas width="960" height="540"></canvas><footer><span>Keyboard or touch · Tap to send Space</span><span>.brz</span></footer></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
+const f_held=k=>keys.has(k);
+function f_box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_clear(c){f_box(0,0,960,540,c)}
+function f_label(s,x,y,size,color){ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
+addEventListener('keyup',e=>keys.delete(key(e)));
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);keys.add('space');keys.add(e.offsetX<canvas.clientWidth/2?'left':'right')};
+canvas.onlostpointercapture=()=>keys.clear();
+let paused=false,last;
+const button=document.querySelector('button');
+button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause'};
+addEventListener('blur',()=>{keys.clear();if(!paused)button.click()});
+const show = String, log = console.log, f_abs = Math.abs, f_floor = Math.floor, f_sin = Math.sin;
+const f_random = (a,b) => a + Math.random()*(b-a);
+const f_vec2=(x,y)=>({x,y}), f_vec3=(x,y,z)=>({x,y,z});
+const zipVec=(a,b,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,f(a[k],typeof b==='number'?b:b[k])]));
+const v_add=(a,b)=>zipVec(a,b,(x,y)=>x+y), v_sub=(a,b)=>zipVec(a,b,(x,y)=>x-y);
+const v_mul=(a,b)=>zipVec(a,b,(x,y)=>x*y), v_div=(a,b)=>zipVec(a,b,(x,y)=>x/y);
+const v_scale=v_mul, v_divide=v_div;
+const m_length=a=>Math.hypot(...Object.values(a)), m_distance=(a,b)=>m_length(v_sub(a,b));
+const m_normalized=a=>v_div(a,m_length(a)||1);
+const m_push=(a,x)=>a.push(x), m_pop=a=>a.pop();
+function m_remove(a,x){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}
+const m_has=(m,k)=>m.has(k), m_erase=(m,k)=>m.delete(k), m_keys=m=>Array.from(m.keys());
+const m_trim=s=>s.trim(), m_split=(s,p)=>p?s.split(p):Array.from(s);
+const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_ends_with=(s,p)=>s.endsWith(p);
+const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
+const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
+const show_optional=x=>x==null?'none':String(x);
+const E_Round = Object.freeze({v_Ready:"Ready",v_Live:"Live",v_Over:"Over"});
+let b_mode;
+let b_gems;
+let b_stats;
+let b_paddle;
+let b_released = true;
+class C_Gem {
+    b_pos = f_vec3(0.0, 0.0, 0.0);
+    b_speed = 0.0;
+    constructor(b_x, b_y) {
+        this.b_pos = f_vec3(b_x, b_y, 0.0);
+        this.b_speed = f_random(135.0, 220.0);
+    }
+    f_reset() {
+        this.b_pos = f_vec3(f_random(65.0, 895.0), (-32.0), 0.0);
+        this.b_speed = f_random(165.0, 275.0);
+    }
+    f_fall(b_seconds) {
+        this.b_pos = v_add(this.b_pos,f_vec3(0.0, (this.b_speed * b_seconds), 0.0));
+    }
+}
+function event_start() {
+    m_push(b_gems, new C_Gem(240.0, 40.0));
+    m_push(b_gems, new C_Gem(650.0, (-320.0)));
+}
+function event_caught() {
+    b_stats.set("score",(b_stats.get("score") + 1.0));
+    if ((b_stats.get("score") > b_stats.get("best"))) {
+        b_stats.set("best",b_stats.get("score"));
+    }
+}
+function event_update(b_delta) {
+    if ((!f_held("space"))) {
+        b_released = true;
+    }
+    let match_38 = b_mode;
+    if (match_38 == E_Round.v_Ready) {
+        if ((b_released && f_held("space"))) {
+            b_mode = E_Round.v_Live;
+            b_released = false;
+        }
+    }
+    else if (match_38 == E_Round.v_Live) {
+        let b_dx = 0.0;
+        if ((f_held("left") || f_held("a"))) {
+            b_dx = (-1.0);
+        }
+        if ((f_held("right") || f_held("d"))) {
+            b_dx = 1.0;
+        }
+        let b_next_pos = v_add(b_paddle,v_scale(f_vec3(b_dx, 0.0, 0.0),(b_delta * 620.0)));
+        if ((((b_next_pos).x > 77.0) && ((b_next_pos).x < 883.0))) {
+            b_paddle = b_next_pos;
+        }
+        for (const b_gem of Array.from(b_gems)) {
+            b_gem.f_fall(b_delta);
+            if ((((b_gem.b_pos).y >= 442.0) && ((b_gem.b_pos).y < 470.0) && (f_abs(((b_gem.b_pos).x - (b_paddle).x)) < 78.0))) {
+                event_caught();
+                b_gem.f_reset();
+            }
+            if (((b_gem.b_pos).y > 535.0)) {
+                b_gem.f_reset();
+                b_stats.set("lives",(b_stats.get("lives") - 1.0));
+                if ((b_stats.get("lives") <= 0.0)) {
+                    b_mode = E_Round.v_Over;
+                }
+            }
+        }
+    }
+    else if (match_38 == E_Round.v_Over) {
+        if ((b_released && f_held("space"))) {
+            b_stats.set("score",0.0);
+            b_stats.set("lives",3.0);
+            b_paddle = f_vec3(480.0, 456.0, 0.0);
+            b_gems = [new C_Gem(240.0, 40.0), new C_Gem(650.0, (-320.0))];
+            b_released = false;
+            b_mode = E_Round.v_Live;
+        }
+    }
+}
+function event_draw() {
+    f_clear("#10142c");
+    let b_column = 0.0;
+    for (let i74=0, n74=f_floor(20.0); i74<n74; ++i74) {
+        f_box(b_column, 72.0, 1.0, 468.0, "#1c2345");
+        b_column = (b_column + 48.0);
+    }
+    f_box(0.0, 494.0, 960.0, 46.0, "#171e3b");
+    f_box(((b_paddle).x - 76.0), 456.0, 152.0, 17.0, "#42dec5");
+    f_box(((b_paddle).x - 69.0), 456.0, 138.0, 5.0, "#d7fff6");
+    if ((b_mode == E_Round.v_Live)) {
+        for (const b_gem of Array.from(b_gems)) {
+            f_box(((b_gem.b_pos).x - 13.0), ((b_gem.b_pos).y - 13.0), 26.0, 26.0, "#ffb549");
+            f_box(((b_gem.b_pos).x - 7.0), ((b_gem.b_pos).y - 7.0), 14.0, 14.0, "#fff8b0");
+        }
+    }
+    else {
+        if ((b_mode == E_Round.v_Ready)) {
+            f_label("Catch the gold", 311.0, 170.0, 46.0, "#ffffff");
+        }
+        else {
+            f_label("Try again", 365.0, 170.0, 46.0, "#ffb549");
+        }
+        f_label("SPACE OR TAP TO PLAY", 359.0, 245.0, 20.0, "#42dec5");
+        f_label("Steer with A / D, arrows or hold either side", 268.0, 294.0, 19.0, "#b4c6e4");
+    }
+    f_box(0.0, 0.0, 960.0, 72.0, "#1b2346");
+    f_label("ARENA", 34.0, 19.0, 27.0, "#42dec5");
+    f_label(("SCORE   " + show(b_stats.get("score"))), 438.0, 25.0, 18.0, "#ffffff");
+    f_label(("LIVES   " + show(b_stats.get("lives"))), 627.0, 25.0, 18.0, "#ffb549");
+    f_label(("BEST   " + show(b_stats.get("best"))), 807.0, 25.0, 18.0, "#42dec5");
+}
+b_mode = E_Round.v_Ready;
+b_gems = [];
+b_stats = new Map([["score", 0.0], ["lives", 3.0], ["best", 0.0]]);
+b_paddle = f_vec3(480.0, 456.0, 0.0);
+
+if(typeof event_start==='function')event_start();
+function frame(now){
+ if(!paused){
+   const dt=Math.min((now-(last??now))/1000,.05);
+   if(typeof event_update==="function")event_update(dt);
+
+   if(typeof event_draw==='function')event_draw();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></html>

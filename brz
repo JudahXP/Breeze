@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+import argparse, re, shutil, subprocess, sys
+from pathlib import Path
+from compiler import Compiler, ROOT
+from project import Project, manifest
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="brz")
+    parser.add_argument("--version", action="version", version="Breeze 0.3.0")
+    parser.add_argument("command", choices=["run", "web", "unity", "build", "lsp"])
+    parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("-o", "--output", type=Path)
+    parser.add_argument("--native", action="store_true")
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    extra = argv[split + 1 :]
+    if args.command == "lsp":
+        from server import serve
+
+        return serve()
+    project = Project()
+    src = args.source
+    try:
+        config = {} if src else manifest()
+        src = src or Path(config["entry"])
+        name = config.get("name", src.stem)
+        if not re.fullmatch("[A-Za-z0-9_-]+", name) and (config or args.native):
+            raise ValueError("project name must use letters, digits, _ or -")
+        target = args.command
+        if target in ("build", "run"):
+            target = (
+                "native"
+                if args.native
+                else config.get("target", "native" if target == "build" else "run")
+            )
+        if target == "console":
+            target = "run"
+        if target not in ("web", "unity", "native", "run"):
+            parser.error("unknown target")
+        if target == "native" and not shutil.which("rustc"):
+            raise ValueError(
+                "rustc missing. Install Rust (brew install rust or https://rustup.rs), then retry --native."
+            )
+        if args.command == "build" or config or target == "native":
+            args.output = args.output or Path("build") / (
+                name
+                + {"web": ".html", "unity": ".cs", "native": "", "run": ".js"}[target]
+            )
+        compiler = Compiler(target)
+        compiler.component = (args.output or src).stem
+        body = compiler.compile(project.load(src))
+        if target == "native":
+            dest = args.output
+            if dest.suffix in (".brz", ".rs"):
+                parser.error("choose an executable output")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            code = dest.with_suffix(".rs")
+            code.write_text(
+                (ROOT / "runtime/native.rs").read_text() + body + "\n", encoding="utf8"
+            )
+            if shutil.which("rustfmt"):
+                subprocess.run(["rustfmt", "--edition", "2021", str(code)], check=True)
+            subprocess.run(
+                [
+                    "rustc",
+                    "--edition=2021",
+                    "--crate-name",
+                    "breeze_app",
+                    "-O",
+                    "-Dwarnings",
+                    str(code),
+                    "-o",
+                    str(dest),
+                ],
+                check=True,
+            )
+            if args.command == "run":
+                return subprocess.run([str(dest.resolve()), *extra]).returncode
+            print(dest)
+            return 0
+        if target == "unity":
+            dest = args.output or src.with_suffix(".cs")
+            if dest.suffix != ".cs" or not re.fullmatch(
+                "[A-Z][A-Za-z0-9_]*", dest.stem
+            ):
+                parser.error("use -o ComponentName.cs with an uppercase first letter")
+            template = (
+                (ROOT / "runtime/Unity.cs.in").read_text().replace("@CLASS", dest.stem)
+            )
+            for event, method in [
+                ("start", "Start"),
+                ("update", "Update"),
+                ("draw", "OnGUI"),
+            ]:
+                if event in compiler.events:
+                    call = {"start": "", "update": "Time.deltaTime", "draw": ""}[event]
+                    body += f"\nvoid {method}() {{ event_{event}({call}); }}"
+            if compiler.physics:
+                physics = (ROOT / "runtime/Physics.cs.in").read_text()
+                hook = ""
+                if "collide" in compiler.events:
+                    arg = (
+                        "hit.gameObject.name"
+                        if compiler.events["collide"][0][1]
+                        else ""
+                    )
+                    hook = f"event_collide({arg});"
+                body += "\n" + physics.replace("@HOOK", hook)
+            result = template.replace("@BODY", body)
+        else:
+            js = (ROOT / "runtime/common.js").read_text() + body + "\n"
+            if target == "run":
+                js = (ROOT / "runtime/node.js").read_text() + js + "event_start();"
+                if args.command == "run":
+                    return subprocess.run(
+                        ["node", "-", *extra], input=js, text=True
+                    ).returncode
+                if args.output.suffix != ".js":
+                    parser.error("use .js output")
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(js, encoding="utf8")
+                print(args.output)
+                return 0
+            dest = args.output or src.with_suffix(".html")
+            if dest.suffix != ".html":
+                parser.error("use an .html output")
+            physics = (
+                (ROOT / "runtime/physics.js").read_text() if compiler.physics else ""
+            )
+            step = "   stepPhysics(dt);" if compiler.physics else ""
+            result = (
+                (ROOT / "runtime/web.html")
+                .read_text()
+                .replace("@STEP", step)
+                .replace("@BODY", physics + js)
+            )
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(result, encoding="utf8")
+        print(dest)
+        if args.command == "run" and target == "web":
+            import webbrowser
+            webbrowser.open(dest.resolve().as_uri())
+    except (ValueError, OSError, RecursionError, subprocess.CalledProcessError) as e:
+        m = re.match(r"line (\d+): (.*)", str(e))
+        if m and int(m[1]) in project.locations:
+            src, line = project.locations[int(m[1])]
+            e = f"line {line}: {m[2]}"
+        print(f"{src}: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
