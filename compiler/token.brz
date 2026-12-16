@@ -1,0 +1,99 @@
+# Source spans are retained across recursive imports.
+class Line:
+    file: text
+    row: number
+    depth: number
+    words: list<text>
+
+let lines: list<Line> = []
+let loaded: map<text,bool> = {}
+let current = 0
+let at = 0
+let target = "native"
+let component = ""
+let mode = ""
+
+let quote = "\""
+let slash = "\\"
+let buffers: map<text,text> = {}
+
+fn check(ok: bool, reason: text):
+    if not ok:
+        let where = ""
+        if current < lines.length:
+            let line = lines[current]
+            where = line.file + ": line " + str(line.row) + ": "
+        fail(where + reason)
+
+fn word(pos: number) -> text:
+    let result = ""
+    if current < lines.length:
+        let row = lines[current]
+        if pos >= 0 and pos < row.words.length:
+            result = row.words[pos]
+    return result
+
+fn peek() -> text:
+    return word(at)
+
+fn take() -> text:
+    let result = peek()
+    check(result != "", "unexpected end of line")
+    at += 1
+    return result
+
+fn eat(value: text) -> bool:
+    let result = peek() == value
+    if result:
+        at += 1
+    return result
+
+fn need(value: text):
+    check(eat(value), "expected " + value + ", found " + peek())
+
+fn ident() -> text:
+    let result = take()
+    check(is_alpha(result.char_at(0)) or result.starts_with("_"), "expected identifier")
+    return result
+
+fn depth() -> number:
+    let result = -1
+    if current < lines.length:
+        result = lines[current].depth
+    return result
+
+fn go(pos: number):
+    current = pos
+    at = 0
+
+fn advance():
+    go(current + 1)
+
+fn directory(path: text) -> text:
+    let parts = path.split("/")
+    let last = parts.pop()
+    return path.slice(0, path.length - last.length)
+
+fn quoted(s: text) -> text:
+    return quote + s.replace(slash, slash + slash).replace(quote, slash + quote).replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + quote
+
+fn decode(s: text) -> text:
+    let result = ""
+    let escaped = false
+    for ch in s.slice(1, s.length - 1).split(""):
+        if escaped:
+            let part = ch
+            if ch == "n":
+                part = "\n"
+            if ch == "t":
+                part = "\t"
+            if ch == "r":
+                part = "\r"
+            result = result + part
+            escaped = false
+        else:
+            if ch == slash:
+                escaped = true
+            else:
+                result = result + ch
+    return result

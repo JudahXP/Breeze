@@ -7,9 +7,7 @@ function activate(context) {
     const config = vscode.workspace.getConfiguration('breeze');
     const candidate = path.resolve(context.extensionPath, '..', 'brz');
     const compiler = config.get('compilerPath') || (fs.existsSync(candidate) ? candidate : 'brz');
-    const server = path.isAbsolute(compiler)
-        ? cp.spawn(config.get('pythonPath') || 'python3', [compiler,'lsp'])
-        : cp.spawn(compiler, ['lsp']);
+    const server = cp.spawn(compiler, ['lsp']);
     const diagnostics = vscode.languages.createDiagnosticCollection('breeze');
     const pending = new Map();
     let serial = 0, buffer = Buffer.alloc(0);

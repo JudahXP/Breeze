@@ -1,0 +1,102 @@
+fn shell(path: text) -> text:
+    return "'" + path.replace("'", "'\\''") + "'"
+
+fn stem(path: text) -> text:
+    let pieces = path.split("/")
+    let last = pieces.pop()
+    return last.split(".")[0]
+
+fn command(argv: list<text>):
+    mode = argv[0]
+    if mode == "test":
+        mode = "run"
+    check(mode == "build" or mode == "run" or mode == "web" or mode == "unity", "expected build, run, test, web, unity or lsp")
+
+    let src = ""
+    let dest = ""
+    let params = ""
+    let rest = false
+    let force = false
+    let index = 1
+    let title = ""
+    while index < argv.length:
+        let arg = argv[index]
+        if rest:
+            params = params + " " + shell(arg)
+        else:
+            if arg == "--":
+                rest = true
+            if arg == "--native":
+                force = true
+            if arg == "-o" or arg == "--output":
+                index += 1
+                check(index < argv.length,"missing output")
+                dest = argv[index]
+            if not arg.starts_with("-"):
+                src = arg
+        index += 1
+    if src == "" and file_exists("breeze.toml"):
+        for raw in read_file("breeze.toml").split("\n"):
+            let pair = raw.split("=")
+            if pair.length == 2:
+                let key = pair[0].trim()
+                let value = decode(pair[1].trim())
+                if key == "entry":
+                    src = value
+                if key == "name":
+                    title = value
+                if key == "target":
+                    target = value
+    if mode == "web" or mode == "unity":
+        target = mode
+    if force or (target == "console" and mode == "run"):
+        target = "native"
+    check(src.ends_with(".brz"), "expected a .brz source or breeze.toml")
+    if title == "":
+        title = stem(src)
+    if dest == "":
+        let suffix = ".html"
+        if target == "native":
+            suffix = ""
+        if target == "unity":
+            suffix = ".cs"
+        if target == "console":
+            suffix = ".js"
+        dest = choose(mode == "web" or mode == "unity",directory(src),"build/") + title + suffix
+    check(not dest.ends_with(".brz") and dest != "", "unsafe output path")
+    component = stem(dest)
+    if target == "unity":
+        check(dest.ends_with(".cs") and is_alpha(component.char_at(0)), "expected a C# component filename")
+        for ch in component.split(""):
+            check(word_char(ch), "invalid component name")
+    if target == "web":
+        check(dest.ends_with(".html"), "expected .html output")
+    if target == "native":
+        check(run_command("command -v clang >/dev/null") == 0,"clang missing. Install the Xcode command line tools.")
+    load_file(src)
+    generate()
+    let body_text = join_text(header,"\n") + "\n"
+    let folder = directory(dest)
+    if folder != "":
+        check(run_command("mkdir -p " + shell(folder)) == 0,"cannot create output directory")
+    if target == "native":
+        let ir = dest + ".ll"
+        write_file(ir,body_text)
+        let temp = temp_dir()
+        write_file(temp + "/breeze_rt.c",embed("../runtime/breeze_rt.c"))
+        write_file(temp + "/window.m",embed("../runtime/window.m"))
+        write_file(temp + "/ops.def",embed("../runtime/ops.def"))
+        let link = "clang -O2 -Wl,-final_output,brz -Wno-override-module " + shell(ir) + " " + shell(temp + "/breeze_rt.c") + " " + shell(temp + "/window.m") + " -framework Cocoa -o " + shell(dest)
+        let status = run_command(link)
+        let cleanup = run_command("cd " + shell(temp) + " && rm -f breeze_rt.c window.m ops.def && rmdir " + shell(temp))
+        check(status == 0,"clang failed. Install the Xcode command line tools.")
+        if mode == "run":
+            exit(run_command(shell(absolute(dest)) + params))
+    else:
+        if target == "unity":
+            write_file(dest,unity_export(body_text))
+        else:
+            write_file(dest,web_export(body_text))
+            if mode == "run" and target == "web":
+                check(run_command("open " + shell(absolute(dest))) == 0, "could not open browser")
+    print dest

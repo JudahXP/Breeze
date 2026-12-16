@@ -5,6 +5,12 @@ import re
 
 TYPE = r"[A-Za-z_]\w*(?:<[\w<>, ?]+>)?\??"
 SYSTEM = {
+    "temp_dir":"text",
+    "listen":"void","json_field":"text text text",
+    "join_text":"text list<text> text", "exe_dir":"text", "warn":"void text",
+    "exit":"void number","absolute":"text text","decimal":"number text",
+    "byte_count":"number text","read_packet":"text","send_packet":"void text",
+    "fail":"void text",
     "args": "list<text>",
     "read_file": "text text",
     "write_file": "void text text",
@@ -114,6 +120,7 @@ class Features:
         }.get(t, "C_" + t)
 
     def enum_scan(self, rows):
+        self.payloads={}
         rest = []
         for self.line, s, body in rows:
             if not s.startswith("enum "):
@@ -127,6 +134,9 @@ class Features:
             names = []
             for self.line, name, children in body:
                 name = name.rstrip(",")
+                if "(" in name:
+                    name,values=name[:-1].split("(",1)
+                    self.payloads[key,name]=[v.split(":")[1].strip().replace("string","text") for v in split_types(values)]
                 self.require(
                     re.fullmatch(r"[A-Za-z_]\w*", name)
                     and not children
@@ -138,7 +148,14 @@ class Features:
             self.enums[key] = names
             items = ", ".join("v_" + v for v in names)
             if self.rs:
-                code = f"#[derive(Clone,Copy,PartialEq,Eq,Hash,Debug)] enum E_{key} {{ {items} }}"
+                if any((key,k) in self.payloads for k in names):
+                    members=[]
+                    for k in names:
+                        args=self.payloads.get((key,k),[])
+                        members.append("v_"+k+("("+",".join("Box<"+self.native(a)+">" for a in args)+")" if args else ""))
+                    code="#[derive(Clone,Debug)] enum E_"+key+" {"+", ".join(members)+"}"
+                else:
+                    code = f"#[derive(Clone,Copy,PartialEq,Eq,Hash,Debug)] enum E_{key} {{ {items} }}"
             elif self.cs:
                 code = f"public enum E_{key} {{ {items} }}"
             else:
@@ -158,6 +175,10 @@ class Features:
         self.output.append(("let" if not self.cs else "var") + f" {var} = {x};")
         for self.line, label, body in rows:
             key = re.sub(r"^case +", "", label[:-1])
+            bindings=[]
+            if "(" in key:
+                key,fields=key[:-1].split("(",1)
+                bindings=list(split_types(fields))
             if key.startswith(t + "."):
                 key = key[len(t) + 1 :]
             self.require(
@@ -171,9 +192,14 @@ class Features:
             test = ("else " if seen else "") + (
                 "" if key == "_" else f"if ({var} == {variant}) "
             )
+            if self.rs and key!="_":
+                test=("else " if seen else "")+"if let "+variant+("("+", ".join("p_"+k for k in bindings)+")" if bindings else "")+" = "+var+".clone() "
             self.output.append(test + "{")
             seen.add(key)
             self.scopes.append({})
+            for k,typ in zip(bindings,self.payloads.get((t,key),[])):
+                self.scopes[-1][k]=typ
+                self.output.append("let b_"+k+" = *p_"+k+";")
             self.block(body)
             self.scopes.pop()
             self.output.append("}")
@@ -255,6 +281,16 @@ class Features:
         return "show(" + x + ")"
 
     def emit(self, n):
+        if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="embed":
+            from pathlib import Path
+            base=Path(__file__).resolve().parent.parent / "compiler"
+            return self.basic(ast.Constant(value=(base / n.args[0].value).read_text()))
+        if self.rs and isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name):
+            t,key=n.func.value.id,n.func.attr
+            if (t,key) in self.payloads:
+                types=self.payloads[t,key]
+                self.require(len(types)==len(n.args),"payload arity")
+                return t,"E_"+t+"::v_"+key+"("+", ".join("Box::new("+self.checked(n,a)[1]+")" for n,a in zip(n.args,types))+")"
         if isinstance(n, (ast.List, ast.Dict)):
             return self.collection(n, None)
         if isinstance(n, (ast.Name, ast.Attribute)):

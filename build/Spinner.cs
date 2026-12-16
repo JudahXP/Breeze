@@ -96,12 +96,19 @@ public sealed class Spinner : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    public double b_speed = 90.0;
-    void event_update(double b_delta) {
-        f_rotate(0.0, (b_speed * b_delta), 0.0);
-        if (f_held("w")) {
-            f_move(0.0, 0.0, (3.0 * b_delta));
-        }
-    }
-void Update() { event_update(Time.deltaTime); }
+public double b_speed;
+void br_init() {
+
+b_speed = 90.0;
+}
+void event_update(double b_delta) {
+
+f_rotate(0.0, (b_speed * b_delta), 0.0);
+if (f_held("w")) {
+f_move(0.0, 0.0, (3.0 * b_delta));
+}
+}
+void Awake(){br_init();}
+
+void Update(){ event_update(Time.deltaTime); }
 }

@@ -1,0 +1,31 @@
+fn cs_type(ty: text) -> text:
+    let base = optional(ty)
+    let result = base
+    if base == "number":
+        result = "double"
+    if base == "text":
+        result = "string"
+    if base == "vec2" or base == "vec3":
+        result = "Vector" + base.char_at(3)
+    if base.starts_with("list<"):
+        result = "List<" + cs_type(element_of(base)) + ">"
+    if base.starts_with("map<"):
+        result = "Dictionary<" + cs_type(key_of(base)) + "," + cs_type(element_of(base)) + ">"
+    if ty.ends_with("?") and (base == "bool" or base == "number" or base.starts_with("vec")):
+        result = result + "?"
+    return result
+
+fn unity_export(body_text: text) -> text:
+    let result = body_text
+    if events.has("start"):
+        result = result + "\nvoid Start(){ event_start(); }"
+    if events.has("update"):
+        result = result + "\nvoid Update(){ event_update(Time.deltaTime); }"
+    if events.has("draw"):
+        result = result + "\nvoid OnGUI(){ event_draw(); }"
+    if physics:
+        let hook = ""
+        if events.has("collide"):
+            hook = "event_collide(" + choose(functions["event_collide"].names.length > 0, "hit.gameObject.name", "") + ");"
+        result = result + "\n" + embed("../runtime/Physics.cs.in").replace("@HOOK", hook)
+    return embed("../runtime/Unity.cs.in").replace("@CLASS", component).replace("@BODY", result)

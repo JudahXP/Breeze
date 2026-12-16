@@ -96,45 +96,57 @@ public sealed class LegacyArena : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    public sealed class C_Enemy {
-        public readonly LegacyArena host;
-        public double b_health = 0.0;
-        public string b_name = "Slime";
-        public C_Enemy(LegacyArena context, double b_hp) {
-            host = context;
-            this.b_health = b_hp;
-        }
-        public void f_damage(double b_amount) {
-            this.b_health = (this.b_health - b_amount);
-            host.event_hit(this);
-        }
-        public bool f_alive() {
-            return (this.b_health > 0.0);
-        }
-    }
-    void listener_hit_0(C_Enemy b_target) {
-        log(show(((b_target.b_name + " HP ") + show(b_target.b_health))));
-    }
-    void listener_hit_1(C_Enemy b_enemy) {
-        if ((!b_enemy.f_alive())) {
-            event_defeated();
-        }
-    }
-    void event_hit(C_Enemy p0) {
-        listener_hit_0(p0);
-        listener_hit_1(p0);
-    }
-    void event_defeated() {
-        log(show("Victory!"));
-    }
-    void event_start() {
-        C_Enemy b_enemy = new C_Enemy(this, 50.0);
-        C_Enemy b_second = new C_Enemy(this, 10.0);
-        b_second.b_name = "Bat";
-        b_second.b_health = (b_second.b_health + 5.0);
-        b_enemy.f_damage(10.0);
-        b_second.f_damage(15.0);
-        log(show(b_enemy.b_health));
-    }
-void Start() { event_start(); }
+void br_init() {
+
+
+}
+Enemy f_Enemy(double b_hp) {
+
+Enemy b_self = new Enemy();
+b_self.b_health = 0.0;
+b_self.b_name = "Slime";
+b_self.b_health = b_hp;
+return b_self;
+}
+public sealed class Enemy {
+public double b_health;
+public string b_name;
+}
+void f_Enemy_damage(Enemy b_self, double b_amount) {
+
+b_self.b_health = (b_self.b_health - b_amount);
+event_hit(b_self);
+event_hit_1(b_self);
+}
+bool f_Enemy_alive(Enemy b_self) {
+
+return (b_self.b_health > 0.0);
+}
+void event_hit(Enemy b_target) {
+
+log(show(((b_target.b_name + " HP ") + show(b_target.b_health))));
+}
+void event_hit_1(Enemy b_enemy) {
+
+if ((!f_Enemy_alive(b_enemy))) {
+event_defeated();
+}
+}
+void event_defeated() {
+
+log(show("Victory!"));
+}
+void event_start() {
+
+Enemy b_enemy = f_Enemy(50.0);
+Enemy b_second = f_Enemy(10.0);
+b_second.b_name = "Bat";
+b_second.b_health = (b_second.b_health + 5.0);
+f_Enemy_damage(b_enemy, 10.0);
+f_Enemy_damage(b_second, 15.0);
+log(show(b_enemy.b_health));
+}
+void Awake(){br_init();}
+
+void Start(){ event_start(); }
 }

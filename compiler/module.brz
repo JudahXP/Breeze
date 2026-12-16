@@ -1,0 +1,167 @@
+let declaration_start = ""
+fn begin_fn(name: text, sig: Signature, ctor: bool):
+    owner = sig.owner
+    locals = {}
+    slots = {}
+    prologue = []
+    output = []
+    handler = "error"
+    let params: list<text> = []
+    let keys: list<text> = []
+    let types: list<text> = []
+    if sig.owner != "" and not ctor:
+        keys.push("self")
+        types.push(sig.owner)
+    for k in sig.names:
+        keys.push(k)
+    for ty in sig.types:
+        types.push(ty)
+    let index = 0
+    for param in keys:
+        let kind = types[index]
+        locals[param] = kind
+        symbols[param] = kind
+        if target == "native":
+            params.push("ptr %p" + str(index))
+            store(local_slot(param),"%p" + str(index))
+        else:
+            params.push(choose(target == "unity",cs_type(kind) + " ","") + "b_" + param)
+        index += 1
+    let start = choose(target == "unity",cs_type(sig.result),"function") + " " + name
+    if target == "native":
+        start = "define ptr @" + name
+    declaration_start = start + "(" + join_text(params,", ") + ") {"
+
+fn finish_fn(result: text):
+    if target == "native":
+        emit("  ret ptr " + result)
+        mark_block("error")
+        emit("  ret ptr null")
+    header.push(declaration_start)
+    header.push(join_text(prologue,"\n"))
+    header.push(join_text(output,"\n"))
+    header.push("}")
+
+fn factory(name: text):
+    let sig = functions[name]
+    sig.result = name
+    begin_fn("f_" + name,sig,true)
+    let instance = "new " + name + "()"
+    if target == "native":
+        let empty: list<text> = []
+        instance = runtime("map",empty)
+    if target == "web" or target == "console":
+        instance = "{}"
+    declare("self",name,instance,false)
+    let obj = lookup("self")
+    go(classes[name] + 1)
+    let declaration = "public sealed class " + name + " {\n"
+    while depth() > 0:
+        if depth() == 1 and peek() != "fn" and peek() != "function" and peek() != "init":
+            let skip = eat("let")
+            let field = ident()
+            need(":")
+            let ty = typename()
+            let val = "null"
+            if eat("="):
+                let item = expression(1,ty)
+                verify(ty,item.kind)
+                val = item.code
+            else:
+                if ty == "text":
+                    val = literal("","text")
+                if ty == "bool":
+                    val = literal("false","bool")
+                if ty == "number":
+                    val = literal("0","number")
+                if ty.starts_with("list<") or ty.starts_with("map<"):
+                    let mapping = ty.starts_with("map<")
+                    val = choose(mapping,"new Map()","[]")
+                    if target == "native":
+                        let empty2: list<text> = []
+                        val = runtime(choose(mapping,"map","list"),empty2)
+                    if target == "unity":
+                        val = "new " + cs_type(ty) + "()"
+                if ty == "vec2" or ty == "vec3":
+                    let zero = literal("0","number")
+                    let args0 = [zero,zero]
+                    if ty == "vec3":
+                        args0.push(zero)
+                    val = external(ty,args0,false)
+            assign_node(property(obj,field),Value(ty,val))
+            declaration = declaration + "public " + cs_type(ty) + " b_" + field + ";\n"
+        if depth() == 1 and (peek() == "fn" or peek() == "function") and (target == "web" or target == "console"):
+            let method = word(1)
+            emit("b_self.f_" + method + " = (...args) => f_" + name + "_" + method + "(b_self,...args);")
+        advance()
+    if sig.index >= 0:
+        go(sig.index)
+        at = lines[current].words.length - 1
+        suite(1)
+    if target != "native":
+        emit("return b_self;")
+    finish_fn(obj.code)
+    if target == "unity":
+        header.push(declaration + "}")
+
+fn generate():
+    scan()
+    if target == "native":
+        header.push("declare ptr @rt(i32,ptr,ptr,ptr,ptr,ptr)\ndeclare double @br_float(ptr)\ndeclare ptr @br_num(double)\ndeclare ptr @br_bool(i1)\ndeclare i1 @truth(ptr)\ndeclare ptr @root(ptr)\n@br_error = external global ptr")
+    let start = Signature()
+    begin_fn("br_init",start,false)
+    go(0)
+    while current < lines.length:
+        if depth() == 0 and eat("let"):
+            binding(true)
+        advance()
+    finish_fn("null")
+    let pos = 0
+    let encountered: map<text,number> = {}
+    let parent = ""
+    while pos < lines.length:
+        go(pos)
+        let keyword = word(0)
+        let name = word(1)
+        if depth() == 0:
+            parent = ""
+            if keyword == "class":
+                parent = name
+                factory(name)
+            if keyword == "enum" and target != "native":
+                if target == "unity":
+                    header.push("public sealed class " + name + " { public string tag; public object[] data; public " + name + "(string t, params object[] d){tag=t;data=d;} public override string ToString()=>tag; }")
+                else:
+                    let members: list<text> = []
+                    for variant in enums[name]:
+                        members.push("v_" + variant + ":" + quoted(variant))
+                    header.push("const E_" + name + "={" + join_text(members,",") + "};")
+        go(pos)
+        if keyword == "fn" or keyword == "function" or keyword == "on":
+            let key = choose(parent == "", "", parent + ".") + name
+            let symbol = "f_" + key.replace(".","_")
+            if keyword == "on":
+                if not encountered.has(name):
+                    encountered[name] = 0
+                key = events[name][encountered[name]]
+                encountered[name] += 1
+                symbol = key
+            let sig = functions[key]
+            begin_fn(symbol,sig,false)
+            return_type = sig.result
+            at = lines[current].words.length - 1
+            let level = depth()
+            suite(level)
+            if sig.result != "void":
+                check(lines[current - 1].words[0] == "return", "end typed function with return")
+            finish_fn("null")
+        pos += 1
+    if target == "native":
+        for hook in ["start","update","draw","collide","packet"]:
+            let param = choose(hook == "update" or hook == "collide" or hook == "packet","ptr %arg","")
+            if not events.has(hook):
+                header.push("define ptr @event_" + hook + "(" + param + "){ ret ptr null }")
+        header.push("define i32 @br_game(){ ret i32 " + choose(events.has("draw") or events.has("update"),"1","0") + " }")
+        check(events.has("start") or events.has("draw") or events.has("update") or mode == "lsp","expected on start")
+    else:
+        header.push(choose(target == "unity","void Awake(){br_init();}","br_init();"))

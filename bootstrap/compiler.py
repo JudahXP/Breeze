@@ -399,7 +399,24 @@ class Compiler(Features):
 
     def block(self, rows, result="void"):
         previous = ""
-        for self.line, s, children in rows:
+        for idx,(lineno,s,children) in enumerate(rows):
+            self.line=lineno
+            if s=="try:" and self.rs:
+                self.require(idx+1<len(rows) and rows[idx+1][1].startswith("catch "),"expected catch")
+                self.output.append("if let Err(error)=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {")
+                self.scopes.append({})
+                self.block(children)
+                self.scopes.pop()
+                self.output.append("})) {")
+                continue
+            if s.startswith("catch ") and self.rs:
+                k=s[6:-1]
+                self.output.append("let b_"+k+"=error.downcast::<String>().map(|e|*e).unwrap_or_default();")
+                self.scopes.append({k:"text"})
+                self.block(children)
+                self.scopes.pop()
+                self.output.append("}")
+                continue
             match = lambda pat: re.fullmatch(pat, s)
             inner = {}
             saved = self.narrow.copy()

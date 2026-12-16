@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 os.chdir(root)
-cli = str(root / "brz")
+cli = os.environ.get("BRZ",str(root / "brz"))
 
 
 def brz(*args, cwd=root, error=None, env=None):
@@ -123,12 +123,15 @@ with tempfile.TemporaryDirectory() as temp:
     assert subprocess.check_output(["node", folder / "build/Sample.js"]) == b"OK\n"
     env = dict(os.environ, PATH=str(folder))
     missing = subprocess.run(
-        [shutil.which("python3"), cli, "build", src, "--native"],
+        [shutil.which("python3"), root/"bootstrap/seed", "build", src, "--native"],
         env=env,
         capture_output=True,
         text=True,
     )
     assert "rustc missing" in missing.stderr
+    brz("build",src,"--native",env=env,error="clang missing")
+    brz("build",src,"--native",cwd=folder,env=dict(os.environ,PATH="/usr/bin:/bin"))
+    assert (folder/"build/main.ll").exists() and not (folder/"build/main.rs").exists()
     expected = "5 15 3 100 false red 5 5 0.5 ready es 40 2 : true 4 7".split()
     fixture = root / "tests/features.brz"
     for flags in ([], ["--native"]):

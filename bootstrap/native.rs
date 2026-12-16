@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]
 // Generated scripts only use a subset of the library. Source identifiers preserve Breeze casing.
 #![allow(
     dead_code,
@@ -241,4 +242,37 @@ fn m_remove_ref<T>(v: Seq<Rc<RefCell<T>>>, x: Rc<RefCell<T>>) {
     if let Some(i) = a.iter().position(|e| Rc::ptr_eq(e, &x)) {
         a.remove(i);
     }
+}
+fn f_join_text(items:Seq<String>,sep:String)->String{items.borrow().join(&sep)}
+fn f_exe_dir()->String{std::env::current_exe().unwrap().parent().unwrap().to_string_lossy().into_owned()}
+fn f_exit(status:f64){std::process::exit(status as i32)}
+fn f_warn(message:String){eprintln!("{}",message)}
+fn f_byte_count(message:String)->f64{message.len() as f64}
+fn f_absolute(path:String)->String{std::fs::canonicalize(&path).map(|p|p.to_string_lossy().into_owned()).unwrap_or(path)}
+fn f_decimal(s:String)->f64{s.parse().unwrap_or(0.)}
+fn f_read_packet()->String{
+ use std::io::{BufRead,Read};
+ let mut input=std::io::stdin().lock();
+ let mut n=0;
+ loop{
+ let mut line=String::new();
+ if input.read_line(&mut line).unwrap_or(0)==0{return String::new()}
+ if line.trim().is_empty(){break}
+ if line.to_lowercase().starts_with("content-length:"){n=line[15..].trim().parse().unwrap_or(0);}
+ }
+ let mut data=vec![0;n];
+ if input.read_exact(&mut data).is_err(){return String::new()}
+ String::from_utf8_lossy(&data).into_owned()
+}
+fn f_send_packet(s:String){use std::io::Write;print!("Content-Length: {}\r\n\r\n{}",s.len(),s);std::io::stdout().flush().unwrap();}
+fn f_fail(s:String){std::panic::set_hook(Box::new(|_|{}));std::panic::panic_any(s)}
+
+// The stage-zero seed builds the compiler only. RPC transport needs the Cocoa runtime.
+fn f_listen(){panic!("use the native stage 2 or later for LSP")}
+fn f_json_field(_:String,_:String)->String{unreachable!()}
+
+fn f_temp_dir()->String{
+ let p=std::env::temp_dir().join(format!("brz-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+ std::fs::create_dir(&p).unwrap();
+ p.to_string_lossy().into_owned()
 }

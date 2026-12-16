@@ -3,7 +3,7 @@
   "displayName": "Breeze",
   "description": "Breeze language server, diagnostics, completions, highlighting and snippets.",
   "publisher": "breeze-local",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -52,13 +52,7 @@
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Absolute path to the trusted brz script."
-        },
-        "breeze.pythonPath": {
-          "type": "string",
-          "scope": "machine",
-          "default": "",
-          "description": "Python 3 executable used to run the script."
+          "description": "Absolute path to the native brz executable."
         }
       }
     }

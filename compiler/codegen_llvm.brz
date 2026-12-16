@@ -1,0 +1,103 @@
+# All values use a pointer ABI. Control flow and user calls are direct LLVM instructions.
+let opcodes: map<text,text> = {}
+let numeric: map<text,text> = {"+":"fadd","-":"fsub","*":"fmul","/":"fdiv","%":"frem","<":"fcmp olt",">":"fcmp ogt","<=":"fcmp ole",">=":"fcmp oge","==":"fcmp oeq","!=":"fcmp une"}
+
+fn load_abi():
+    for row in embed("../runtime/ops.def").split("\n"):
+        if row.starts_with("OP("):
+            let key = row.split(quote)[1]
+            opcodes[key] = str(opcodes.length)
+
+fn arithmetic(op: text, a: text, b: text) -> text:
+    let lhs = ins("call double @br_float(ptr " + a + ")")
+    let rhs = ins("call double @br_float(ptr " + b + ")")
+    let value = ins(numeric[op] + " double " + lhs + ", " + rhs)
+    let box_op = choose(numeric[op].starts_with("fcmp"),"br_bool(i1 ","br_num(double ")
+    return ins("call ptr @" + box_op + value + ")")
+
+let constants: map<text,text> = {}
+let slots: map<text,bool> = {}
+
+fn constant(s: text) -> text:
+    if not constants.has(s):
+        let id = "@s" + unique()
+        let bytes = s.replace(slash, "\\5C").replace(quote, "\\22").replace("\n", "\\0A").replace("\r", "\\0D").replace("\t", "\\09")
+        header.push(id + " = private unnamed_addr constant [" + str(byte_count(s) + 1) + " x i8] c" + quote + bytes + "\\00" + quote)
+        constants[s] = id
+    return constants[s]
+
+fn ins(s: text) -> text:
+    let name = "%r" + unique()
+    emit("  " + name + " = " + s)
+    return name
+
+fn runtime(op: text, params: list<text>) -> text:
+    check(opcodes.has(op), "unknown runtime operation " + op)
+    let actual = "i32 " + opcodes[op]
+    let i = 0
+    repeat 5 times:
+        let val = "null"
+        if i < params.length:
+            val = params[i]
+        actual = actual + ", ptr " + val
+        i += 1
+    return ins("call ptr @rt(" + actual + ")")
+
+fn literal(s: text, ty: text) -> text:
+    let result = s
+    if target == "native":
+        result = runtime(ty, [constant(s)])
+    else:
+        if ty == "text":
+            result = quoted(s).replace("<", "\\u003c")
+        if ty == "number" and target == "unity" and not s.contains("."):
+            result = s + ".0"
+    return result
+
+fn mark_block(id: text):
+    emit(id + ":")
+
+fn jump(id: text):
+    emit("  br label %" + id)
+
+fn branch(cond: text, yes: text, no: text):
+    let bit = ins("call i1 @truth(ptr " + cond + ")")
+    emit("  br i1 " + bit + ", label %" + yes + ", label %" + no)
+
+fn propagate():
+    let resume = "ok" + unique()
+    let bad = ins("load ptr, ptr @br_error")
+    let test = ins("icmp ne ptr " + bad + ", null")
+    emit("  br i1 " + test + ", label %" + handler + ", label %" + resume)
+    mark_block(resume)
+
+fn local_slot(name: text) -> text:
+    let slot = "%b_" + name
+    if not slots.has(slot):
+        slots[slot] = true
+        prologue.push("  " + slot + " = alloca ptr")
+    return slot
+
+fn store(dest: text, code: text):
+    if target == "native":
+        emit("  store ptr " + code + ", ptr " + dest)
+    else:
+        emit(dest + " = " + code + ";")
+
+fn load(slot: text) -> text:
+    let result = slot
+    if target == "native":
+        result = ins("load ptr, ptr " + slot)
+    return result
+
+fn user_call(name: text, params: list<text>) -> text:
+    let result = ""
+    if target == "native":
+        let actual: list<text> = []
+        for item in params:
+            actual.push("ptr " + item)
+        result = ins("call ptr @" + name + "(" + join_text(actual, ", ") + ")")
+        propagate()
+    else:
+        result = name + "(" + join_text(params, ", ") + ")"
+    return result

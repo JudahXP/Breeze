@@ -1,0 +1,12 @@
+# Run native smoke tests without requiring a development installation.
+fn smoke():
+    let base_dir = "cd " + shell(exe_dir()) + " && "
+    let tool = "./brz "
+    let prefix = base_dir + tool
+    check(run_command(prefix + "run tests/recursive.brz > build/recursive.out") == 0, "recursive enum compilation failed")
+    check(read_file(exe_dir() + "/build/recursive.out") == "42\nrecover\n", "recursive enum result mismatch")
+    for sample in ["Slipstream.brz","Pulse.brz","Arena/Game.brz"]:
+        check(run_command(base_dir + "BRZ_HEADLESS_FRAMES=240 " + tool + "run examples/" + sample) == 0,"failed " + sample)
+    check(run_command(prefix + "run examples/MiniTokenizer.brz -- examples/hello.brz --count > build/count.out") == 0,"tokenizer failed")
+    check(read_file(exe_dir() + "/build/count.out") == "47\n","wrong token count")
+    print "Native smoke tests passed"

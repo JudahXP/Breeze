@@ -7,5 +7,6 @@ examples/*/build/
 build/*
 !build/*.html
 !build/*.cs
-!build/MiniTokenizer.rs
 build/Checks.cs
+/brz-stage*
+!build/MiniTokenizer.ll

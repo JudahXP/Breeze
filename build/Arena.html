@@ -41,122 +41,137 @@ const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_e
 const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
 const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
 const show_optional=x=>x==null?'none':String(x);
-const E_Round = Object.freeze({v_Ready:"Ready",v_Live:"Live",v_Over:"Over"});
 let b_mode;
 let b_gems;
 let b_stats;
 let b_paddle;
-let b_released = true;
-class C_Gem {
-    b_pos = f_vec3(0.0, 0.0, 0.0);
-    b_speed = 0.0;
-    constructor(b_x, b_y) {
-        this.b_pos = f_vec3(b_x, b_y, 0.0);
-        this.b_speed = f_random(135.0, 220.0);
-    }
-    f_reset() {
-        this.b_pos = f_vec3(f_random(65.0, 895.0), (-32.0), 0.0);
-        this.b_speed = f_random(165.0, 275.0);
-    }
-    f_fall(b_seconds) {
-        this.b_pos = v_add(this.b_pos,f_vec3(0.0, (this.b_speed * b_seconds), 0.0));
-    }
-}
-function event_start() {
-    m_push(b_gems, new C_Gem(240.0, 40.0));
-    m_push(b_gems, new C_Gem(650.0, (-320.0)));
-}
-function event_caught() {
-    b_stats.set("score",(b_stats.get("score") + 1.0));
-    if ((b_stats.get("score") > b_stats.get("best"))) {
-        b_stats.set("best",b_stats.get("score"));
-    }
-}
-function event_update(b_delta) {
-    if ((!f_held("space"))) {
-        b_released = true;
-    }
-    let match_38 = b_mode;
-    if (match_38 == E_Round.v_Ready) {
-        if ((b_released && f_held("space"))) {
-            b_mode = E_Round.v_Live;
-            b_released = false;
-        }
-    }
-    else if (match_38 == E_Round.v_Live) {
-        let b_dx = 0.0;
-        if ((f_held("left") || f_held("a"))) {
-            b_dx = (-1.0);
-        }
-        if ((f_held("right") || f_held("d"))) {
-            b_dx = 1.0;
-        }
-        let b_next_pos = v_add(b_paddle,v_scale(f_vec3(b_dx, 0.0, 0.0),(b_delta * 620.0)));
-        if ((((b_next_pos).x > 77.0) && ((b_next_pos).x < 883.0))) {
-            b_paddle = b_next_pos;
-        }
-        for (const b_gem of Array.from(b_gems)) {
-            b_gem.f_fall(b_delta);
-            if ((((b_gem.b_pos).y >= 442.0) && ((b_gem.b_pos).y < 470.0) && (f_abs(((b_gem.b_pos).x - (b_paddle).x)) < 78.0))) {
-                event_caught();
-                b_gem.f_reset();
-            }
-            if (((b_gem.b_pos).y > 535.0)) {
-                b_gem.f_reset();
-                b_stats.set("lives",(b_stats.get("lives") - 1.0));
-                if ((b_stats.get("lives") <= 0.0)) {
-                    b_mode = E_Round.v_Over;
-                }
-            }
-        }
-    }
-    else if (match_38 == E_Round.v_Over) {
-        if ((b_released && f_held("space"))) {
-            b_stats.set("score",0.0);
-            b_stats.set("lives",3.0);
-            b_paddle = f_vec3(480.0, 456.0, 0.0);
-            b_gems = [new C_Gem(240.0, 40.0), new C_Gem(650.0, (-320.0))];
-            b_released = false;
-            b_mode = E_Round.v_Live;
-        }
-    }
-}
-function event_draw() {
-    f_clear("#10142c");
-    let b_column = 0.0;
-    for (let i74=0, n74=f_floor(20.0); i74<n74; ++i74) {
-        f_box(b_column, 72.0, 1.0, 468.0, "#1c2345");
-        b_column = (b_column + 48.0);
-    }
-    f_box(0.0, 494.0, 960.0, 46.0, "#171e3b");
-    f_box(((b_paddle).x - 76.0), 456.0, 152.0, 17.0, "#42dec5");
-    f_box(((b_paddle).x - 69.0), 456.0, 138.0, 5.0, "#d7fff6");
-    if ((b_mode == E_Round.v_Live)) {
-        for (const b_gem of Array.from(b_gems)) {
-            f_box(((b_gem.b_pos).x - 13.0), ((b_gem.b_pos).y - 13.0), 26.0, 26.0, "#ffb549");
-            f_box(((b_gem.b_pos).x - 7.0), ((b_gem.b_pos).y - 7.0), 14.0, 14.0, "#fff8b0");
-        }
-    }
-    else {
-        if ((b_mode == E_Round.v_Ready)) {
-            f_label("Catch the gold", 311.0, 170.0, 46.0, "#ffffff");
-        }
-        else {
-            f_label("Try again", 365.0, 170.0, 46.0, "#ffb549");
-        }
-        f_label("SPACE OR TAP TO PLAY", 359.0, 245.0, 20.0, "#42dec5");
-        f_label("Steer with A / D, arrows or hold either side", 268.0, 294.0, 19.0, "#b4c6e4");
-    }
-    f_box(0.0, 0.0, 960.0, 72.0, "#1b2346");
-    f_label("ARENA", 34.0, 19.0, 27.0, "#42dec5");
-    f_label(("SCORE   " + show(b_stats.get("score"))), 438.0, 25.0, 18.0, "#ffffff");
-    f_label(("LIVES   " + show(b_stats.get("lives"))), 627.0, 25.0, 18.0, "#ffb549");
-    f_label(("BEST   " + show(b_stats.get("best"))), 807.0, 25.0, 18.0, "#42dec5");
-}
+let b_released;
+function br_init() {
+
 b_mode = E_Round.v_Ready;
 b_gems = [];
-b_stats = new Map([["score", 0.0], ["lives", 3.0], ["best", 0.0]]);
-b_paddle = f_vec3(480.0, 456.0, 0.0);
+b_stats = new Map([["score",0],["lives",3],["best",0]]);
+b_paddle = f_vec3(480, 456, 0);
+b_released = true;
+}
+const E_Round={v_Ready:"Ready",v_Live:"Live",v_Over:"Over"};
+function f_Gem(b_x, b_y) {
+
+let b_self = {};
+b_self.b_pos = f_vec3(0, 0, 0);
+b_self.b_speed = 0;
+b_self.f_reset = (...args) => f_Gem_reset(b_self,...args);
+b_self.f_fall = (...args) => f_Gem_fall(b_self,...args);
+b_self.b_pos = f_vec3(b_x, b_y, 0);
+b_self.b_speed = f_random(135, 220);
+return b_self;
+}
+function f_Gem_reset(b_self) {
+
+b_self.b_pos = f_vec3(f_random(65, 895), (-32), 0);
+b_self.b_speed = f_random(165, 275);
+}
+function f_Gem_fall(b_self, b_seconds) {
+
+b_self.b_pos = v_add(b_self.b_pos,f_vec3(0, (b_self.b_speed * b_seconds), 0));
+}
+function event_start() {
+
+m_push(b_gems, f_Gem(240, 40));
+m_push(b_gems, f_Gem(650, (-320)));
+}
+function event_caught() {
+
+b_stats.set("score",(b_stats.get("score") + 1));
+if ((b_stats.get("score") > b_stats.get("best"))) {
+b_stats.set("best",b_stats.get("score"));
+}
+}
+function event_update(b_delta) {
+
+if ((!f_held("space"))) {
+b_released = true;
+}
+let matched3 = b_mode;
+if ((matched3.tag ?? matched3) == "Ready"){
+if ((b_released && f_held("space"))) {
+b_mode = E_Round.v_Live;
+b_released = false;
+}
+}
+else if ((matched3.tag ?? matched3) == "Live"){
+let b_dx = 0;
+if ((f_held("left") || f_held("a"))) {
+b_dx = (-1);
+}
+if ((f_held("right") || f_held("d"))) {
+b_dx = 1;
+}
+let b_next_pos = v_add(b_paddle,v_scale(f_vec3(b_dx, 0, 0),(b_delta * 620)));
+if (((b_next_pos.x > 77) && (b_next_pos.x < 883))) {
+b_paddle = b_next_pos;
+}
+for(const b_gem of Array.from(b_gems)){
+f_Gem_fall(b_gem, b_delta);
+if ((((b_gem.b_pos.y >= 442) && (b_gem.b_pos.y < 470)) && (f_abs((b_gem.b_pos.x - b_paddle.x)) < 78))) {
+event_caught();
+f_Gem_reset(b_gem);
+}
+if ((b_gem.b_pos.y > 535)) {
+f_Gem_reset(b_gem);
+b_stats.set("lives",(b_stats.get("lives") - 1));
+if ((b_stats.get("lives") <= 0)) {
+b_mode = E_Round.v_Over;
+}
+}
+}
+}
+else if ((matched3.tag ?? matched3) == "Over"){
+if ((b_released && f_held("space"))) {
+b_stats.set("score",0);
+b_stats.set("lives",3);
+b_paddle = f_vec3(480, 456, 0);
+b_gems = [f_Gem(240, 40),f_Gem(650, (-320))];
+b_released = false;
+b_mode = E_Round.v_Live;
+}
+}
+}
+function event_draw() {
+
+f_clear("#10142c");
+let b_column = 0;
+for(let i16=0,n16=f_floor(20);i16<n16;++i16){
+f_box(b_column, 72, 1, 468, "#1c2345");
+b_column = (b_column + 48);
+}
+f_box(0, 494, 960, 46, "#171e3b");
+f_box((b_paddle.x - 76), 456, 152, 17, "#42dec5");
+f_box((b_paddle.x - 69), 456, 138, 5, "#d7fff6");
+if ((b_mode == E_Round.v_Live)) {
+for(const b_gem of Array.from(b_gems)){
+f_box((b_gem.b_pos.x - 13), (b_gem.b_pos.y - 13), 26, 26, "#ffb549");
+f_box((b_gem.b_pos.x - 7), (b_gem.b_pos.y - 7), 14, 14, "#fff8b0");
+}
+}
+else {
+if ((b_mode == E_Round.v_Ready)) {
+f_label("Catch the gold", 311, 170, 46, "#ffffff");
+}
+else {
+f_label("Try again", 365, 170, 46, "#ffb549");
+}
+f_label("SPACE OR TAP TO PLAY", 359, 245, 20, "#42dec5");
+f_label("Steer with A / D, arrows or hold either side", 268, 294, 19, "#b4c6e4");
+}
+f_box(0, 0, 960, 72, "#1b2346");
+f_label("ARENA", 34, 19, 27, "#42dec5");
+f_label(("SCORE   " + show(b_stats.get("score"))), 438, 25, 18, "#ffffff");
+f_label(("LIVES   " + show(b_stats.get("lives"))), 627, 25, 18, "#ffb549");
+f_label(("BEST   " + show(b_stats.get("best"))), 807, 25, 18, "#42dec5");
+}
+br_init();
+
 
 if(typeof event_start==='function')event_start();
 function frame(now){

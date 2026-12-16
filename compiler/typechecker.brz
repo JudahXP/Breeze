@@ -1,0 +1,121 @@
+fn typename() -> text:
+    let ty = ident()
+    if ty == "string":
+        ty = "text"
+    if eat("<"):
+        let element = typename()
+        if eat(","):
+            element = element + "," + typename()
+        need(">")
+        ty = ty + "<" + element + ">"
+    if eat("?"):
+        ty = ty + "?"
+    return ty
+
+fn element_of(ty: text) -> text:
+    let start = 5
+    if ty.starts_with("map<"):
+        start = ty.split(",")[0].length + 1
+    return ty.slice(start, ty.length - 1)
+
+fn key_of(ty: text) -> text:
+    let result = "number"
+    if ty.starts_with("map<"):
+        result = ty.split(",")[0].slice(4, ty.split(",")[0].length)
+    return result
+
+fn optional(ty: text) -> text:
+    let result = ty
+    if ty.ends_with("?"):
+        result = ty.slice(0, ty.length - 1)
+    return result
+
+fn verify(want: text, got: text):
+    check(want == "" or want == "any" or want == got or (want.ends_with("?") and (got == "none" or got == optional(want))), "expected " + want + ", got " + got)
+
+fn signature() -> Signature:
+    let sig = Signature()
+    sig.index = current
+    if eat("("):
+        while peek() != ")":
+            let name = ident()
+            sig.names.push(name)
+            let ty = "text"
+            if eat(":"):
+                ty = typename()
+            sig.types.push(ty)
+            if peek() != ")":
+                need(",")
+        need(")")
+    if eat("->"):
+        sig.result = typename()
+    return sig
+
+fn scan():
+    let parent = ""
+    go(0)
+    while current < lines.length:
+        if depth() == 0:
+            parent = ""
+            let keyword = take()
+            let name = ident()
+            definitions[name] = current
+            if keyword == "class" or keyword == "enum":
+                check(not enums.has(name) and not classes.has(name), "duplicate type " + name)
+            if keyword == "class":
+                parent = name
+                classes[name] = current
+                functions[name] = Signature()
+            if keyword == "enum":
+                parent = name
+                let variants: list<text> = []
+                enums[name] = variants
+            if keyword == "fn" or keyword == "function":
+                check(not functions.has(name) and not builtins.has(name),"duplicate function " + name)
+                functions[name] = signature()
+            if keyword == "on":
+                let sig = signature()
+                if name == "update":
+                    sig.names.push("delta")
+                    sig.types.push("number")
+                if name == "collide":
+                    physics = true
+                    if target == "native" and sig.names.length == 0:
+                        sig.names.push("other")
+                        sig.types.push("text")
+                if not events.has(name):
+                    let listeners: list<text> = []
+                    events[name] = listeners
+                let entry = "event_" + name
+                if events[name].length > 0:
+                    entry = entry + "_" + str(events[name].length)
+                events[name].push(entry)
+                functions[entry] = sig
+            check(keyword == "let" or keyword == "class" or keyword == "enum" or keyword == "on" or keyword == "fn" or keyword == "function", "invalid declaration")
+        else:
+            if depth() == 1 and parent != "":
+                if enums.has(parent):
+                    let variant = ident()
+                    check(not functions.has(parent + "." + variant),"duplicate variant")
+                    enums[parent].push(variant)
+                    functions[parent + "." + variant] = signature()
+                else:
+                    let keyword2 = peek()
+                    if keyword2 == "fn" or keyword2 == "function" or keyword2 == "init":
+                        let key = parent
+                        if keyword2 != "init":
+                            at += 1
+                            key = parent + "." + ident()
+                        else:
+                            at += 1
+                        let method = signature()
+                        method.owner = parent
+                        functions[key] = method
+                        definitions[key] = current
+                    else:
+                        let skip = eat("let")
+                        let field = parent + "." + ident()
+                        need(":")
+                        fields[field] = typename()
+                        definitions[field] = current
+        advance()

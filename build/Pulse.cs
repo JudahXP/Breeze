@@ -96,127 +96,148 @@ public sealed class Pulse : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    public C_Runner b_runner;
-    public double b_barrier = 820.0;
-    public double b_speed = 320.0;
-    public bool b_started = false;
-    public bool b_ready = true;
-    public double b_flash = 0.0;
-    public double b_time = 0.0;
-    public sealed class C_Runner {
-        public readonly Pulse host;
-        public double b_points = 0.0;
-        public double b_best = 0.0;
-        public bool b_alive = true;
-        public C_Runner(Pulse context, double b_initial) {
-            host = context;
-            this.b_best = b_initial;
-        }
-        public void f_pass_gate() {
-            this.b_points = (this.b_points + 1.0);
-            if ((this.b_points > this.b_best)) {
-                this.b_best = this.b_points;
-            }
-            host.event_accelerate();
-        }
-        public double f_height() {
-            return (host.f_body_y() - 98.0);
-        }
-    }
-    void event_start() {
-        f_body(190.0, 100.0, 44.0, 44.0);
-        f_platform("track", 480.0, 38.0, 960.0, 76.0);
-        f_set_gravity(1300.0);
-    }
-    void event_accelerate() {
-        if ((b_speed < 580.0)) {
-            b_speed = (b_speed + 18.0);
-        }
-    }
-    void event_collide(string b_other) {
-        if ((b_other == "track")) {
-            event_landed(0.18);
-        }
-    }
-    void event_landed(double b_duration) {
-        b_flash = b_duration;
-    }
-    void event_update(double b_delta) {
-        b_time = (b_time + b_delta);
-        if ((b_flash > 0.0)) {
-            b_flash = (b_flash - b_delta);
-        }
-        if ((!f_held("space"))) {
-            b_ready = true;
-        }
-        if ((b_ready && f_held("space") && f_is_grounded())) {
-            b_ready = false;
-            if ((!b_runner.b_alive)) {
-                b_runner = new C_Runner(this, b_runner.b_best);
-                b_speed = 320.0;
-                b_barrier = 820.0;
-                b_started = false;
-            }
-            else {
-                b_started = true;
-                f_set_velocity(0.0, 0.0, 0.0);
-                f_apply_force(0.0, 540.0, 0.0);
-            }
-        }
-        if ((b_started && b_runner.b_alive)) {
-            b_barrier = (b_barrier - (b_speed * b_delta));
-            if (((f_abs((b_barrier - f_body_x())) < 40.0) && (b_runner.f_height() < 50.0))) {
-                b_runner.b_alive = false;
-            }
-            if ((b_barrier < (-24.0))) {
-                b_runner.f_pass_gate();
-                b_barrier = f_random(830.0, 980.0);
-            }
-        }
-    }
-    void event_draw() {
-        f_clear("#101123");
-        double b_px = 0.0;
-        for (double i71=0, n71=f_floor(40.0); i71<n71; ++i71) {
-            double b_high = ((55.0 + (38.0 * f_sin((b_px * 0.06)))) + (20.0 * f_sin((b_px * 0.27))));
-            f_box(b_px, (464.0 - b_high), 21.0, b_high, "#202042");
-            b_px = (b_px + 24.0);
-        }
-        f_box(0.0, 464.0, 960.0, 76.0, "#292850");
-        f_box(0.0, 464.0, 960.0, 4.0, "#a28aff");
-        double b_stripe = 0.0;
-        for (double i78=0, n78=f_floor(24.0); i78<n78; ++i78) {
-            f_box(b_stripe, 490.0, 3.0, 18.0, "#4a4684");
-            b_stripe = (b_stripe + 40.0);
-        }
-        f_label("PULSE", 42.0, 34.0, 32.0, "#a990ff");
-        f_label(("SCORE   " + show(b_runner.b_points)), 605.0, 41.0, 20.0, "#ffffff");
-        f_label(("BEST   " + show(b_runner.b_best)), 800.0, 41.0, 20.0, "#74f1cf");
-        if ((!b_started)) {
-            f_label("Jump the pulse", 290.0, 144.0, 46.0, "#faf8ff");
-            f_label("SPACE  /  TAP TO JUMP", 351.0, 215.0, 21.0, "#74f1cf");
-        }
-        if ((!b_runner.b_alive)) {
-            f_label("Signal lost", 350.0, 144.0, 46.0, "#ff748b");
-            f_label("SPACE  /  TAP TO RESET", 348.0, 215.0, 21.0, "#faf8ff");
-        }
-        if ((b_flash > 0.0)) {
-            f_box(152.0, 464.0, 76.0, 5.0, "#74f1cf");
-        }
-        double b_top = ((540.0 - f_body_y()) - 22.0);
-        f_box(168.0, b_top, 44.0, 44.0, "#74f1cf");
-        f_box(184.0, (b_top + 9.0), 28.0, 15.0, "#151832");
-        f_box(200.0, (b_top + 11.0), 6.0, 8.0, "#ffffff");
-        f_box((b_barrier - 18.0), 414.0, 36.0, 50.0, "#ff526f");
-        f_box((b_barrier - 18.0), 414.0, 36.0, 6.0, "#ffb0b3");
-        f_box((b_barrier - 6.0), (398.0 + (5.0 * f_sin((b_time * 6.0)))), 12.0, 8.0, "#ff748b");
-    }
-    void Awake() {
-        b_runner = new C_Runner(this, 0.0);
-    }
-void Start() { event_start(); }
-void Update() { event_update(Time.deltaTime); }
-void OnGUI() { event_draw(); }
+public Runner b_runner;
+public double b_barrier;
+public double b_speed;
+public bool b_started;
+public bool b_ready;
+public double b_flash;
+public double b_time;
+void br_init() {
+
+b_runner = f_Runner(0.0);
+b_barrier = 820.0;
+b_speed = 320.0;
+b_started = false;
+b_ready = true;
+b_flash = 0.0;
+b_time = 0.0;
+}
+Runner f_Runner(double b_initial) {
+
+Runner b_self = new Runner();
+b_self.b_points = 0.0;
+b_self.b_best = 0.0;
+b_self.b_alive = true;
+b_self.b_best = b_initial;
+return b_self;
+}
+public sealed class Runner {
+public double b_points;
+public double b_best;
+public bool b_alive;
+}
+void f_Runner_pass_gate(Runner b_self) {
+
+b_self.b_points = (b_self.b_points + 1.0);
+if ((b_self.b_points > b_self.b_best)) {
+b_self.b_best = b_self.b_points;
+}
+event_accelerate();
+}
+double f_Runner_height(Runner b_self) {
+
+return (f_body_y() - 98.0);
+}
+void event_start() {
+
+f_body(190.0, 100.0, 44.0, 44.0);
+f_platform("track", 480.0, 38.0, 960.0, 76.0);
+f_set_gravity(1300.0);
+}
+void event_accelerate() {
+
+if ((b_speed < 580.0)) {
+b_speed = (b_speed + 18.0);
+}
+}
+void event_collide(string b_other) {
+
+if ((b_other == "track")) {
+event_landed(0.18);
+}
+}
+void event_landed(double b_duration) {
+
+b_flash = b_duration;
+}
+void event_update(double b_delta) {
+
+b_time = (b_time + b_delta);
+if ((b_flash > 0.0)) {
+b_flash = (b_flash - b_delta);
+}
+if ((!f_held("space"))) {
+b_ready = true;
+}
+if (((b_ready && f_held("space")) && f_is_grounded())) {
+b_ready = false;
+if ((!b_runner.b_alive)) {
+b_runner = f_Runner(b_runner.b_best);
+b_speed = 320.0;
+b_barrier = 820.0;
+b_started = false;
+}
+else {
+b_started = true;
+f_set_velocity(0.0, 0.0, 0.0);
+f_apply_force(0.0, 540.0, 0.0);
+}
+}
+if ((b_started && b_runner.b_alive)) {
+b_barrier = (b_barrier - (b_speed * b_delta));
+if (((f_abs((b_barrier - f_body_x())) < 40.0) && (f_Runner_height(b_runner) < 50.0))) {
+b_runner.b_alive = false;
+}
+if ((b_barrier < (-24.0))) {
+f_Runner_pass_gate(b_runner);
+b_barrier = f_random(830.0, 980.0);
+}
+}
+}
+void event_draw() {
+
+f_clear("#101123");
+double b_px = 0.0;
+for(double i11=0,n11=f_floor(40.0);i11<n11;++i11){
+double b_high = ((55.0 + (38.0 * f_sin((b_px * 0.06)))) + (20.0 * f_sin((b_px * 0.27))));
+f_box(b_px, (464.0 - b_high), 21.0, b_high, "#202042");
+b_px = (b_px + 24.0);
+}
+f_box(0.0, 464.0, 960.0, 76.0, "#292850");
+f_box(0.0, 464.0, 960.0, 4.0, "#a28aff");
+double b_stripe = 0.0;
+for(double i12=0,n12=f_floor(24.0);i12<n12;++i12){
+f_box(b_stripe, 490.0, 3.0, 18.0, "#4a4684");
+b_stripe = (b_stripe + 40.0);
+}
+f_label("PULSE", 42.0, 34.0, 32.0, "#a990ff");
+f_label(("SCORE   " + show(b_runner.b_points)), 605.0, 41.0, 20.0, "#ffffff");
+f_label(("BEST   " + show(b_runner.b_best)), 800.0, 41.0, 20.0, "#74f1cf");
+if ((!b_started)) {
+f_label("Jump the pulse", 290.0, 144.0, 46.0, "#faf8ff");
+f_label("SPACE  /  TAP TO JUMP", 351.0, 215.0, 21.0, "#74f1cf");
+}
+if ((!b_runner.b_alive)) {
+f_label("Signal lost", 350.0, 144.0, 46.0, "#ff748b");
+f_label("SPACE  /  TAP TO RESET", 348.0, 215.0, 21.0, "#faf8ff");
+}
+if ((b_flash > 0.0)) {
+f_box(152.0, 464.0, 76.0, 5.0, "#74f1cf");
+}
+double b_top = ((540.0 - f_body_y()) - 22.0);
+f_box(168.0, b_top, 44.0, 44.0, "#74f1cf");
+f_box(184.0, (b_top + 9.0), 28.0, 15.0, "#151832");
+f_box(200.0, (b_top + 11.0), 6.0, 8.0, "#ffffff");
+f_box((b_barrier - 18.0), 414.0, 36.0, 50.0, "#ff526f");
+f_box((b_barrier - 18.0), 414.0, 36.0, 6.0, "#ffb0b3");
+f_box((b_barrier - 6.0), (398.0 + (5.0 * f_sin((b_time * 6.0)))), 12.0, 8.0, "#ff748b");
+}
+void Awake(){br_init();}
+
+void Start(){ event_start(); }
+void Update(){ event_update(Time.deltaTime); }
+void OnGUI(){ event_draw(); }
     Rigidbody cachedBody;
     Rigidbody Body {
         get {

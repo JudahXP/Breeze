@@ -69,12 +69,9 @@ internal sealed class BreezeBuild : AssetPostprocessor {
         Directory.CreateDirectory(temp);
         try {
             string generated = Path.Combine(temp,name+".cs");
-            bool windows = Application.platform == RuntimePlatform.WindowsEditor;
-            string python = Environment.GetEnvironmentVariable("BRZ_PYTHON") ??
-                (windows ? "py" : (File.Exists("/usr/bin/python3") ? "/usr/bin/python3" : "python3"));
             var info = new ProcessStartInfo {
-                FileName = python,
-                Arguments = (python=="py" ? "-3 " : "") + Quote(compiler) + " unity " +
+                FileName = compiler,
+                Arguments = "unity " +
                     Quote(Path.GetFullPath(source)) + " -o " + Quote(generated),
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true
             };

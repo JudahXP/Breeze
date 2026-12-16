@@ -1,0 +1,37 @@
+import "token.brz"
+import "lexer.brz"
+import "ast.brz"
+import "typechecker.brz"
+import "codegen_llvm.brz"
+import "codegen_web.brz"
+import "codegen_unity.brz"
+import "parser.brz"
+
+import "statements.brz"
+import "module.brz"
+import "cli.brz"
+import "lsp.brz"
+import "tests.brz"
+
+on start:
+    library()
+    load_abi()
+    let argv = args()
+    try:
+        if argv.length == 0 or argv[0] == "--version" or argv[0] == "--help":
+            print "Breeze 0.4.0"
+            if argv.length == 0 or argv[0] == "--help":
+                print "brz build|run|web|unity [file.brz] [-o output] [--native] [-- args...]"
+                print "brz test [file.brz]   |   brz lsp"
+        else:
+            if argv[0] == "lsp":
+                mode = "lsp"
+                listen()
+            else:
+                if argv[0] == "test" and argv.length == 1:
+                    smoke()
+                else:
+                    command(argv)
+    catch message:
+        warn(message)
+        exit(1)

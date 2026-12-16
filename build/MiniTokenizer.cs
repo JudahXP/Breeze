@@ -96,90 +96,98 @@ public sealed class MiniTokenizer : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    public enum E_Kind { v_Idle, v_Word, v_Integer, v_Quoted, v_Comment }
-    List<string> f_tokenize(string b_source) {
-        List<string> b_tokens = new List<string> {  };
-        E_Kind b_state = E_Kind.v_Idle;
-        string b_token = "";
-        bool b_escaped = false;
-        foreach (var b_ch in m_split((b_source + "\n"), "").ToArray()) {
-            bool b_consume = false;
-            var match_16 = b_state;
-            if (match_16 == E_Kind.v_Word) {
-                if ((f_is_alpha(b_ch) || f_is_digit(b_ch) || (b_ch == "_"))) {
-                    b_token = (b_token + b_ch);
-                    b_consume = true;
-                }
-                else {
-                    m_push(b_tokens, ("word " + b_token));
-                    b_state = E_Kind.v_Idle;
-                }
-            }
-            else if (match_16 == E_Kind.v_Integer) {
-                if (f_is_digit(b_ch)) {
-                    b_token = (b_token + b_ch);
-                    b_consume = true;
-                }
-                else {
-                    m_push(b_tokens, ("integer " + b_token));
-                    b_state = E_Kind.v_Idle;
-                }
-            }
-            else if (match_16 == E_Kind.v_Quoted) {
-                b_consume = true;
-                b_token = (b_token + b_ch);
-                if (((b_ch == "\"") && (!b_escaped))) {
-                    m_push(b_tokens, ("string " + b_token));
-                    b_state = E_Kind.v_Idle;
-                }
-                b_escaped = ((b_ch == "\\") && (!b_escaped));
-            }
-            else if (match_16 == E_Kind.v_Comment) {
-                b_consume = true;
-                if ((b_ch == "\n")) {
-                    b_state = E_Kind.v_Idle;
-                }
-            }
-            else if (match_16 == E_Kind.v_Idle) {
-                b_consume = false;
-            }
-            if ((!b_consume)) {
-                b_token = b_ch;
-                if ((f_is_alpha(b_ch) || (b_ch == "_"))) {
-                    b_state = E_Kind.v_Word;
-                }
-                if (f_is_digit(b_ch)) {
-                    b_state = E_Kind.v_Integer;
-                }
-                if ((b_ch == "#")) {
-                    b_state = E_Kind.v_Comment;
-                }
-                if ((b_ch == "\"")) {
-                    b_state = E_Kind.v_Quoted;
-                }
-                if (((b_state == E_Kind.v_Idle) && (m_trim(b_ch) != ""))) {
-                    m_push(b_tokens, ("symbol " + b_ch));
-                }
-            }
-        }
-        return b_tokens;
-    }
-    void event_start() {
-        List<string> b_paths = f_args();
-        if ((((double)b_paths.Count) == 0.0)) {
-            log(show("Usage: MiniTokenizer input.brz [--count]"));
-        }
-        else {
-            List<string> b_tokens = f_tokenize(f_read_file(b_paths[(int)(0.0)]));
-            if (((((double)b_paths.Count) > 1.0) && (b_paths[(int)(1.0)] == "--count"))) {
-                log(show(((double)b_tokens.Count)));
-            }
-            else {
-                foreach (var b_item in b_tokens.ToArray()) {
-                    log(show(b_item));
-                }
-            }
-        }
-    }
-void Start() { event_start(); }
+void br_init() {
+
+
+}
+public sealed class Kind { public string tag; public object[] data; public Kind(string t, params object[] d){tag=t;data=d;} public override string ToString()=>tag; }
+List<string> f_tokenize(string b_source) {
+
+List<string> b_tokens = new List<string>{};
+Kind b_state = new Kind("Idle");
+string b_token = "";
+bool b_escaped = false;
+foreach(var b_ch in m_split((b_source + "\n"), "").ToArray()){
+bool b_consume = false;
+var matched2 = b_state;
+if (matched2.tag == "Word"){
+if (((f_is_alpha(b_ch) || f_is_digit(b_ch)) || (b_ch == "_"))) {
+b_token = (b_token + b_ch);
+b_consume = true;
+}
+else {
+m_push(b_tokens, ("word " + b_token));
+b_state = new Kind("Idle");
+}
+}
+else if (matched2.tag == "Integer"){
+if (f_is_digit(b_ch)) {
+b_token = (b_token + b_ch);
+b_consume = true;
+}
+else {
+m_push(b_tokens, ("integer " + b_token));
+b_state = new Kind("Idle");
+}
+}
+else if (matched2.tag == "Quoted"){
+b_consume = true;
+b_token = (b_token + b_ch);
+if (((b_ch == "\"") && (!b_escaped))) {
+m_push(b_tokens, ("string " + b_token));
+b_state = new Kind("Idle");
+}
+b_escaped = ((b_ch == "\\") && (!b_escaped));
+}
+else if (matched2.tag == "Comment"){
+b_consume = true;
+if ((b_ch == "\n")) {
+b_state = new Kind("Idle");
+}
+}
+else if (matched2.tag == "Idle"){
+b_consume = false;
+}
+if ((!b_consume)) {
+b_token = b_ch;
+if ((f_is_alpha(b_ch) || (b_ch == "_"))) {
+b_state = new Kind("Word");
+}
+if (f_is_digit(b_ch)) {
+b_state = new Kind("Integer");
+}
+if ((b_ch == "#")) {
+b_state = new Kind("Comment");
+}
+if ((b_ch == "\"")) {
+b_state = new Kind("Quoted");
+}
+if (((b_state.tag == new Kind("Idle").tag) && (m_trim(b_ch) != ""))) {
+m_push(b_tokens, ("symbol " + b_ch));
+}
+}
+}
+return b_tokens;
+}
+void event_start() {
+
+List<string> b_paths = f_args();
+if ((((double)b_paths.Count) == 0.0)) {
+log(show("Usage: MiniTokenizer input.brz [--count]"));
+}
+else {
+List<string> b_tokens = f_tokenize(f_read_file(b_paths[(int)(0.0)]));
+if (((((double)b_paths.Count) > 1.0) && (b_paths[(int)(1.0)] == "--count"))) {
+log(show(((double)b_tokens.Count)));
+}
+else {
+foreach(var b_item in b_tokens.ToArray()){
+log(show(b_item));
+}
+}
+}
+}
+void Awake(){br_init();}
+
+void Start(){ event_start(); }
 }

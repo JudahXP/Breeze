@@ -1,4 +1,4 @@
-"""Reproducible end-to-end lexer timing, including process startup but not compilation."""
+"""Median wall time for native CLI startup and tokenization, excluding compilation."""
 
 import statistics
 import subprocess
@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as folder:
     source.write_bytes(Path("examples/Pulse.brz").read_bytes() * 100)
     commands = [
         ["build/MiniTokenizer"],
-        ["./brz", "run", "examples/MiniTokenizer.brz", "--"],
+
     ]
     counts = set()
     for command in commands:

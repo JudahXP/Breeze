@@ -1,0 +1,61 @@
+# Expression nodes carry the lowered value and optional assignment location.
+class Value:
+    kind: text
+    code: text
+    place: text
+    base: text
+    key: text
+    init(ty: text, value: text):
+        self.kind = ty
+        self.code = value
+
+class Signature:
+    names: list<text>
+    types: list<text>
+    result: text = "void"
+    index: number = -1
+    owner: text
+
+let functions: map<text,Signature> = {}
+let fields: map<text,text> = {}
+let classes: map<text,number> = {}
+let enums: map<text,list<text>> = {}
+let events: map<text,list<text>> = {}
+let globals: map<text,text> = {}
+let locals: map<text,text> = {}
+let definitions: map<text,number> = {}
+let symbols: map<text,text> = {}
+let builtins: map<text,text> = {}
+let output: list<text> = []
+let header: list<text> = []
+let prologue: list<text> = []
+let serial = 0
+let owner = ""
+let return_type = "void"
+let handler = ""
+let physics = false
+
+fn unique() -> text:
+    serial += 1
+    return str(serial)
+
+fn emit(s: text):
+    output.push(s)
+
+fn choose(condition: bool, yes: text, no: text) -> text:
+    let result = no
+    if condition:
+        result = yes
+    return result
+
+fn register(api: text):
+    for spec in api.split(";"):
+        let info = spec.split(":")
+        builtins[info[0]] = info[1]
+
+fn library():
+    register("str:text any;abs:number number;floor:number number;sin:number number;random:number number number;held:bool text;clear:void text;box:void number number number number text;label:void text number number number text;move:void number number number;rotate:void number number number")
+    register("body:void number number number number;body_x:number;body_y:number;set_gravity:void number;set_velocity:void number number number;apply_force:void number number number;is_grounded:bool;platform:void text number number number number")
+    register("args:list<text>;read_file:text text;write_file:void text text;file_exists:bool text;run_command:number text;is_digit:bool text;is_alpha:bool text;vec2:vec2 number number;vec3:vec3 number number number")
+    register("temp_dir:text;listen:void;json_field:text text text;decimal:number text;join_text:text list<text> text;exit:void number;absolute:text text;exe_dir:text;byte_count:number text;warn:void text;fail:void text;read_packet:text;send_packet:void text")
+    register("trim:text;split:list<text> text;replace:text text text;contains:bool text;starts_with:bool text;ends_with:bool text;char_at:text number;slice:text number number")

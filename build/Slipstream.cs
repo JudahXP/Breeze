@@ -96,110 +96,128 @@ public sealed class Slipstream : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    public double b_x = 480.0;
-    public double b_gate = 480.0;
-    public double b_y = 182.0;
-    public double b_gap = 116.0;
-    public double b_speed = 210.0;
-    public double b_score = 0.0;
-    public double b_best = 0.0;
-    public bool b_running = false;
-    public bool b_ready = true;
-    public double b_clock = 0.0;
-    void f_ship(double b_cx, double b_cy) {
-        f_box((b_cx - 4.0), (b_cy + 18.0), 8.0, (24.0 + (6.0 * f_sin((b_clock * 30.0)))), "#296b87");
-        f_box((b_cx - 2.0), (b_cy + 18.0), 4.0, 15.0, "#7cf9ef");
-        f_box((b_cx - 17.0), (b_cy + 9.0), 34.0, 10.0, "#59e9d3");
-        f_box((b_cx - 10.0), (b_cy - 2.0), 20.0, 18.0, "#86ffed");
-        f_box((b_cx - 5.0), (b_cy - 15.0), 10.0, 23.0, "#f4ffff");
-        f_box((b_cx - 4.0), b_cy, 8.0, 9.0, "#142642");
-    }
-    void event_update(double b_delta) {
-        b_clock = (b_clock + b_delta);
-        if ((!f_held("space"))) {
-            b_ready = true;
-        }
-        if (b_running) {
-            if ((f_held("left") || f_held("a"))) {
-                b_x = (b_x - (470.0 * b_delta));
-            }
-            if ((f_held("right") || f_held("d"))) {
-                b_x = (b_x + (470.0 * b_delta));
-            }
-            if ((b_x < 42.0)) {
-                b_x = 42.0;
-            }
-            if ((b_x > 918.0)) {
-                b_x = 918.0;
-            }
-            b_y = (b_y + (b_speed * b_delta));
-            if ((((b_y + 22.0) > 415.0) && (b_y < 449.0) && ((f_abs((b_x - b_gate)) + 17.0) > b_gap))) {
-                b_running = false;
-            }
-            if ((b_y > 464.0)) {
-                b_score = (b_score + 1.0);
-                if ((b_score > b_best)) {
-                    b_best = b_score;
-                }
-                b_gate = f_random(174.0, 786.0);
-                b_y = 70.0;
-                if ((b_speed < 360.0)) {
-                    b_speed = (b_speed + 10.0);
-                }
-                if ((b_gap > 80.0)) {
-                    b_gap = (b_gap - 2.0);
-                }
-            }
-        }
-        else {
-            if ((f_held("space") && b_ready)) {
-                b_ready = false;
-                b_running = true;
-                b_score = 0.0;
-                b_y = 90.0;
-                b_x = 480.0;
-                b_gate = 480.0;
-                b_speed = 210.0;
-                b_gap = 116.0;
-            }
-        }
-    }
-    void event_draw() {
-        f_clear("#0c1429");
-        double b_lane = 24.0;
-        for (double i61=0, n61=f_floor(13.0); i61<n61; ++i61) {
-            f_box(b_lane, 70.0, 1.0, 470.0, "#192644");
-            b_lane = (b_lane + 76.0);
-        }
-        double b_row = (70.0 + ((b_clock * 80.0) % 54.0));
-        for (double i65=0, n65=f_floor(9.0); i65<n65; ++i65) {
-            f_box(24.0, b_row, 912.0, 1.0, "#192644");
-            b_row = (b_row + 54.0);
-        }
-        f_box(20.0, 70.0, 4.0, 470.0, "#314969");
-        f_box(936.0, 70.0, 4.0, 470.0, "#314969");
-        f_box(24.0, b_y, ((b_gate - b_gap) - 24.0), 22.0, "#ff5974");
-        f_box((b_gate + b_gap), b_y, ((936.0 - b_gate) - b_gap), 22.0, "#ff5974");
-        f_box(((b_gate - b_gap) - 9.0), b_y, 9.0, 22.0, "#ffced3");
-        f_box((b_gate + b_gap), b_y, 9.0, 22.0, "#ffced3");
-        f_ship(b_x, 430.0);
-        f_box(0.0, 0.0, 960.0, 70.0, "#101d37");
-        f_label("SLIPSTREAM", 28.0, 20.0, 23.0, "#86ffed");
-        f_label(("GATES   " + show(b_score)), 630.0, 23.0, 18.0, "#ffffff");
-        f_label(("BEST   " + show(b_best)), 810.0, 23.0, 18.0, "#86ffed");
-        if ((!b_running)) {
-            f_box(205.0, 211.0, 550.0, 164.0, "#101d37");
-            f_box(205.0, 211.0, 5.0, 164.0, "#86ffed");
-            if ((b_y == 182.0)) {
-                f_label("Fly through the gaps", 243.0, 230.0, 34.0, "#ffffff");
-            }
-            else {
-                f_label("Flight over", 243.0, 230.0, 34.0, "#ffffff");
-            }
-            f_label("Steer with A / D or the arrow keys", 245.0, 286.0, 20.0, "#b6c8e4");
-            f_label("SPACE  /  TAP TO LAUNCH", 245.0, 331.0, 17.0, "#86ffed");
-        }
-    }
-void Update() { event_update(Time.deltaTime); }
-void OnGUI() { event_draw(); }
+public double b_x;
+public double b_gate;
+public double b_y;
+public double b_gap;
+public double b_speed;
+public double b_score;
+public double b_best;
+public bool b_running;
+public bool b_ready;
+public double b_clock;
+void br_init() {
+
+b_x = 480.0;
+b_gate = 480.0;
+b_y = 182.0;
+b_gap = 116.0;
+b_speed = 210.0;
+b_score = 0.0;
+b_best = 0.0;
+b_running = false;
+b_ready = true;
+b_clock = 0.0;
+}
+void f_ship(double b_cx, double b_cy) {
+
+f_box((b_cx - 4.0), (b_cy + 18.0), 8.0, (24.0 + (6.0 * f_sin((b_clock * 30.0)))), "#296b87");
+f_box((b_cx - 2.0), (b_cy + 18.0), 4.0, 15.0, "#7cf9ef");
+f_box((b_cx - 17.0), (b_cy + 9.0), 34.0, 10.0, "#59e9d3");
+f_box((b_cx - 10.0), (b_cy - 2.0), 20.0, 18.0, "#86ffed");
+f_box((b_cx - 5.0), (b_cy - 15.0), 10.0, 23.0, "#f4ffff");
+f_box((b_cx - 4.0), b_cy, 8.0, 9.0, "#142642");
+}
+void event_update(double b_delta) {
+
+b_clock = (b_clock + b_delta);
+if ((!f_held("space"))) {
+b_ready = true;
+}
+if (b_running) {
+if ((f_held("left") || f_held("a"))) {
+b_x = (b_x - (470.0 * b_delta));
+}
+if ((f_held("right") || f_held("d"))) {
+b_x = (b_x + (470.0 * b_delta));
+}
+if ((b_x < 42.0)) {
+b_x = 42.0;
+}
+if ((b_x > 918.0)) {
+b_x = 918.0;
+}
+b_y = (b_y + (b_speed * b_delta));
+if (((((b_y + 22.0) > 415.0) && (b_y < 449.0)) && ((f_abs((b_x - b_gate)) + 17.0) > b_gap))) {
+b_running = false;
+}
+if ((b_y > 464.0)) {
+b_score = (b_score + 1.0);
+if ((b_score > b_best)) {
+b_best = b_score;
+}
+b_gate = f_random(174.0, 786.0);
+b_y = 70.0;
+if ((b_speed < 360.0)) {
+b_speed = (b_speed + 10.0);
+}
+if ((b_gap > 80.0)) {
+b_gap = (b_gap - 2.0);
+}
+}
+}
+else {
+if ((f_held("space") && b_ready)) {
+b_ready = false;
+b_running = true;
+b_score = 0.0;
+b_y = 90.0;
+b_x = 480.0;
+b_gate = 480.0;
+b_speed = 210.0;
+b_gap = 116.0;
+}
+}
+}
+void event_draw() {
+
+f_clear("#0c1429");
+double b_lane = 24.0;
+for(double i13=0,n13=f_floor(13.0);i13<n13;++i13){
+f_box(b_lane, 70.0, 1.0, 470.0, "#192644");
+b_lane = (b_lane + 76.0);
+}
+double b_row = (70.0 + ((b_clock * 80.0) % 54.0));
+for(double i14=0,n14=f_floor(9.0);i14<n14;++i14){
+f_box(24.0, b_row, 912.0, 1.0, "#192644");
+b_row = (b_row + 54.0);
+}
+f_box(20.0, 70.0, 4.0, 470.0, "#314969");
+f_box(936.0, 70.0, 4.0, 470.0, "#314969");
+f_box(24.0, b_y, ((b_gate - b_gap) - 24.0), 22.0, "#ff5974");
+f_box((b_gate + b_gap), b_y, ((936.0 - b_gate) - b_gap), 22.0, "#ff5974");
+f_box(((b_gate - b_gap) - 9.0), b_y, 9.0, 22.0, "#ffced3");
+f_box((b_gate + b_gap), b_y, 9.0, 22.0, "#ffced3");
+f_ship(b_x, 430.0);
+f_box(0.0, 0.0, 960.0, 70.0, "#101d37");
+f_label("SLIPSTREAM", 28.0, 20.0, 23.0, "#86ffed");
+f_label(("GATES   " + show(b_score)), 630.0, 23.0, 18.0, "#ffffff");
+f_label(("BEST   " + show(b_best)), 810.0, 23.0, 18.0, "#86ffed");
+if ((!b_running)) {
+f_box(205.0, 211.0, 550.0, 164.0, "#101d37");
+f_box(205.0, 211.0, 5.0, 164.0, "#86ffed");
+if ((b_y == 182.0)) {
+f_label("Fly through the gaps", 243.0, 230.0, 34.0, "#ffffff");
+}
+else {
+f_label("Flight over", 243.0, 230.0, 34.0, "#ffffff");
+}
+f_label("Steer with A / D or the arrow keys", 245.0, 286.0, 20.0, "#b6c8e4");
+f_label("SPACE  /  TAP TO LAUNCH", 245.0, 331.0, 17.0, "#86ffed");
+}
+}
+void Awake(){br_init();}
+
+void Update(){ event_update(Time.deltaTime); }
+void OnGUI(){ event_draw(); }
 }

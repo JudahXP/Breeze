@@ -96,127 +96,140 @@ public sealed class Arena : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    public enum E_Round { v_Ready, v_Live, v_Over }
-    public E_Round b_mode;
-    public List<C_Gem> b_gems;
-    public Dictionary<string,double> b_stats;
-    public Vector3 b_paddle;
-    public bool b_released = true;
-    public sealed class C_Gem {
-        public readonly Arena host;
-        public Vector3 b_pos = f_vec3(0.0, 0.0, 0.0);
-        public double b_speed = 0.0;
-        public C_Gem(Arena context, double b_x, double b_y) {
-            host = context;
-            this.b_pos = f_vec3(b_x, b_y, 0.0);
-            this.b_speed = f_random(135.0, 220.0);
-        }
-        public void f_reset() {
-            this.b_pos = f_vec3(f_random(65.0, 895.0), (-32.0), 0.0);
-            this.b_speed = f_random(165.0, 275.0);
-        }
-        public void f_fall(double b_seconds) {
-            this.b_pos = v_add(this.b_pos,f_vec3(0.0, (this.b_speed * b_seconds), 0.0));
-        }
-    }
-    void event_start() {
-        m_push(b_gems, new C_Gem(this, 240.0, 40.0));
-        m_push(b_gems, new C_Gem(this, 650.0, (-320.0)));
-    }
-    void event_caught() {
-        b_stats["score"] = (b_stats["score"] + 1.0);
-        if ((b_stats["score"] > b_stats["best"])) {
-            b_stats["best"] = b_stats["score"];
-        }
-    }
-    void event_update(double b_delta) {
-        if ((!f_held("space"))) {
-            b_released = true;
-        }
-        var match_38 = b_mode;
-        if (match_38 == E_Round.v_Ready) {
-            if ((b_released && f_held("space"))) {
-                b_mode = E_Round.v_Live;
-                b_released = false;
-            }
-        }
-        else if (match_38 == E_Round.v_Live) {
-            double b_dx = 0.0;
-            if ((f_held("left") || f_held("a"))) {
-                b_dx = (-1.0);
-            }
-            if ((f_held("right") || f_held("d"))) {
-                b_dx = 1.0;
-            }
-            Vector3 b_next_pos = v_add(b_paddle,v_scale(f_vec3(b_dx, 0.0, 0.0),(b_delta * 620.0)));
-            if ((((b_next_pos).x > 77.0) && ((b_next_pos).x < 883.0))) {
-                b_paddle = b_next_pos;
-            }
-            foreach (var b_gem in b_gems.ToArray()) {
-                b_gem.f_fall(b_delta);
-                if ((((b_gem.b_pos).y >= 442.0) && ((b_gem.b_pos).y < 470.0) && (f_abs(((b_gem.b_pos).x - (b_paddle).x)) < 78.0))) {
-                    event_caught();
-                    b_gem.f_reset();
-                }
-                if (((b_gem.b_pos).y > 535.0)) {
-                    b_gem.f_reset();
-                    b_stats["lives"] = (b_stats["lives"] - 1.0);
-                    if ((b_stats["lives"] <= 0.0)) {
-                        b_mode = E_Round.v_Over;
-                    }
-                }
-            }
-        }
-        else if (match_38 == E_Round.v_Over) {
-            if ((b_released && f_held("space"))) {
-                b_stats["score"] = 0.0;
-                b_stats["lives"] = 3.0;
-                b_paddle = f_vec3(480.0, 456.0, 0.0);
-                b_gems = new List<C_Gem> { new C_Gem(this, 240.0, 40.0), new C_Gem(this, 650.0, (-320.0)) };
-                b_released = false;
-                b_mode = E_Round.v_Live;
-            }
-        }
-    }
-    void event_draw() {
-        f_clear("#10142c");
-        double b_column = 0.0;
-        for (double i74=0, n74=f_floor(20.0); i74<n74; ++i74) {
-            f_box(b_column, 72.0, 1.0, 468.0, "#1c2345");
-            b_column = (b_column + 48.0);
-        }
-        f_box(0.0, 494.0, 960.0, 46.0, "#171e3b");
-        f_box(((b_paddle).x - 76.0), 456.0, 152.0, 17.0, "#42dec5");
-        f_box(((b_paddle).x - 69.0), 456.0, 138.0, 5.0, "#d7fff6");
-        if ((b_mode == E_Round.v_Live)) {
-            foreach (var b_gem in b_gems.ToArray()) {
-                f_box(((b_gem.b_pos).x - 13.0), ((b_gem.b_pos).y - 13.0), 26.0, 26.0, "#ffb549");
-                f_box(((b_gem.b_pos).x - 7.0), ((b_gem.b_pos).y - 7.0), 14.0, 14.0, "#fff8b0");
-            }
-        }
-        else {
-            if ((b_mode == E_Round.v_Ready)) {
-                f_label("Catch the gold", 311.0, 170.0, 46.0, "#ffffff");
-            }
-            else {
-                f_label("Try again", 365.0, 170.0, 46.0, "#ffb549");
-            }
-            f_label("SPACE OR TAP TO PLAY", 359.0, 245.0, 20.0, "#42dec5");
-            f_label("Steer with A / D, arrows or hold either side", 268.0, 294.0, 19.0, "#b4c6e4");
-        }
-        f_box(0.0, 0.0, 960.0, 72.0, "#1b2346");
-        f_label("ARENA", 34.0, 19.0, 27.0, "#42dec5");
-        f_label(("SCORE   " + show(b_stats["score"])), 438.0, 25.0, 18.0, "#ffffff");
-        f_label(("LIVES   " + show(b_stats["lives"])), 627.0, 25.0, 18.0, "#ffb549");
-        f_label(("BEST   " + show(b_stats["best"])), 807.0, 25.0, 18.0, "#42dec5");
-    }
-    void Awake() {
-        b_mode = E_Round.v_Ready;
-        b_gems = new List<C_Gem> {  };
-        b_stats = new Dictionary<string,double> { {"score", 0.0}, {"lives", 3.0}, {"best", 0.0} };
-        b_paddle = f_vec3(480.0, 456.0, 0.0);
-    }
-void Start() { event_start(); }
-void Update() { event_update(Time.deltaTime); }
-void OnGUI() { event_draw(); }
+public Round b_mode;
+public List<Gem> b_gems;
+public Dictionary<string,double> b_stats;
+public Vector3 b_paddle;
+public bool b_released;
+void br_init() {
+
+b_mode = new Round("Ready");
+b_gems = new List<Gem>{};
+b_stats = new Dictionary<string,double>{{"score",0.0},{"lives",3.0},{"best",0.0}};
+b_paddle = f_vec3(480.0, 456.0, 0.0);
+b_released = true;
+}
+public sealed class Round { public string tag; public object[] data; public Round(string t, params object[] d){tag=t;data=d;} public override string ToString()=>tag; }
+Gem f_Gem(double b_x, double b_y) {
+
+Gem b_self = new Gem();
+b_self.b_pos = f_vec3(0.0, 0.0, 0.0);
+b_self.b_speed = 0.0;
+b_self.b_pos = f_vec3(b_x, b_y, 0.0);
+b_self.b_speed = f_random(135.0, 220.0);
+return b_self;
+}
+public sealed class Gem {
+public Vector3 b_pos;
+public double b_speed;
+}
+void f_Gem_reset(Gem b_self) {
+
+b_self.b_pos = f_vec3(f_random(65.0, 895.0), (-32.0), 0.0);
+b_self.b_speed = f_random(165.0, 275.0);
+}
+void f_Gem_fall(Gem b_self, double b_seconds) {
+
+b_self.b_pos = v_add(b_self.b_pos,f_vec3(0.0, (b_self.b_speed * b_seconds), 0.0));
+}
+void event_start() {
+
+m_push(b_gems, f_Gem(240.0, 40.0));
+m_push(b_gems, f_Gem(650.0, (-320.0)));
+}
+void event_caught() {
+
+b_stats["score"] = (b_stats["score"] + 1.0);
+if ((b_stats["score"] > b_stats["best"])) {
+b_stats["best"] = b_stats["score"];
+}
+}
+void event_update(double b_delta) {
+
+if ((!f_held("space"))) {
+b_released = true;
+}
+var matched3 = b_mode;
+if (matched3.tag == "Ready"){
+if ((b_released && f_held("space"))) {
+b_mode = new Round("Live");
+b_released = false;
+}
+}
+else if (matched3.tag == "Live"){
+double b_dx = 0.0;
+if ((f_held("left") || f_held("a"))) {
+b_dx = (-1.0);
+}
+if ((f_held("right") || f_held("d"))) {
+b_dx = 1.0;
+}
+Vector3 b_next_pos = v_add(b_paddle,v_scale(f_vec3(b_dx, 0.0, 0.0),(b_delta * 620.0)));
+if (((b_next_pos.x > 77.0) && (b_next_pos.x < 883.0))) {
+b_paddle = b_next_pos;
+}
+foreach(var b_gem in b_gems.ToArray()){
+f_Gem_fall(b_gem, b_delta);
+if ((((b_gem.b_pos.y >= 442.0) && (b_gem.b_pos.y < 470.0)) && (f_abs((b_gem.b_pos.x - b_paddle.x)) < 78.0))) {
+event_caught();
+f_Gem_reset(b_gem);
+}
+if ((b_gem.b_pos.y > 535.0)) {
+f_Gem_reset(b_gem);
+b_stats["lives"] = (b_stats["lives"] - 1.0);
+if ((b_stats["lives"] <= 0.0)) {
+b_mode = new Round("Over");
+}
+}
+}
+}
+else if (matched3.tag == "Over"){
+if ((b_released && f_held("space"))) {
+b_stats["score"] = 0.0;
+b_stats["lives"] = 3.0;
+b_paddle = f_vec3(480.0, 456.0, 0.0);
+b_gems = new List<Gem>{f_Gem(240.0, 40.0),f_Gem(650.0, (-320.0))};
+b_released = false;
+b_mode = new Round("Live");
+}
+}
+}
+void event_draw() {
+
+f_clear("#10142c");
+double b_column = 0.0;
+for(double i16=0,n16=f_floor(20.0);i16<n16;++i16){
+f_box(b_column, 72.0, 1.0, 468.0, "#1c2345");
+b_column = (b_column + 48.0);
+}
+f_box(0.0, 494.0, 960.0, 46.0, "#171e3b");
+f_box((b_paddle.x - 76.0), 456.0, 152.0, 17.0, "#42dec5");
+f_box((b_paddle.x - 69.0), 456.0, 138.0, 5.0, "#d7fff6");
+if ((b_mode.tag == new Round("Live").tag)) {
+foreach(var b_gem in b_gems.ToArray()){
+f_box((b_gem.b_pos.x - 13.0), (b_gem.b_pos.y - 13.0), 26.0, 26.0, "#ffb549");
+f_box((b_gem.b_pos.x - 7.0), (b_gem.b_pos.y - 7.0), 14.0, 14.0, "#fff8b0");
+}
+}
+else {
+if ((b_mode.tag == new Round("Ready").tag)) {
+f_label("Catch the gold", 311.0, 170.0, 46.0, "#ffffff");
+}
+else {
+f_label("Try again", 365.0, 170.0, 46.0, "#ffb549");
+}
+f_label("SPACE OR TAP TO PLAY", 359.0, 245.0, 20.0, "#42dec5");
+f_label("Steer with A / D, arrows or hold either side", 268.0, 294.0, 19.0, "#b4c6e4");
+}
+f_box(0.0, 0.0, 960.0, 72.0, "#1b2346");
+f_label("ARENA", 34.0, 19.0, 27.0, "#42dec5");
+f_label(("SCORE   " + show(b_stats["score"])), 438.0, 25.0, 18.0, "#ffffff");
+f_label(("LIVES   " + show(b_stats["lives"])), 627.0, 25.0, 18.0, "#ffb549");
+f_label(("BEST   " + show(b_stats["best"])), 807.0, 25.0, 18.0, "#42dec5");
+}
+void Awake(){br_init();}
+
+void Start(){ event_start(); }
+void Update(){ event_update(Time.deltaTime); }
+void OnGUI(){ event_draw(); }
 }

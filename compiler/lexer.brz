@@ -1,0 +1,60 @@
+fn tokenize(raw: text, path: text, row: number) -> Line:
+    let line = Line()
+    line.file = path
+    line.row = row
+    let col = 0
+    while raw.char_at(col) == " ":
+        col += 1
+    line.depth = col / 4
+    while col < raw.length:
+        let start = col
+        let ch = raw.char_at(col)
+        col += 1
+        if ch == "#":
+            col = raw.length
+        else:
+            if ch.trim() != "":
+                if ch == quote:
+                    while col < raw.length and raw.char_at(col) != quote:
+                        if raw.char_at(col) == slash:
+                            col += 1
+                        col += 1
+                    if col >= raw.length:
+                        fail(path + ": line " + str(row) + ": unterminated string")
+                    col += 1
+                if is_alpha(ch) or ch == "_":
+                    while is_alpha(raw.char_at(col)) or is_digit(raw.char_at(col)) or raw.char_at(col) == "_":
+                        col += 1
+                if is_digit(ch) or (ch == "." and is_digit(raw.char_at(col))):
+                    while is_digit(raw.char_at(col)) or raw.char_at(col) == ".":
+                        col += 1
+                if (raw.char_at(col) == "=" and "=!<>+-".contains(ch)) or (ch == "-" and raw.char_at(col) == ">"):
+                    col += 1
+                line.words.push(raw.slice(start, col))
+    if line.words.length > 0 and (line.depth != floor(line.depth) or raw.starts_with("\t")):
+        fail(path + ": line " + str(row) + ": indent with four spaces")
+    return line
+
+fn load_file(input_path: text):
+    let path = absolute(input_path)
+    if loaded.has(path):
+        check(loaded[path], "import cycle: " + path)
+    else:
+        loaded[path] = false
+        let content = ""
+        if buffers.has(path):
+            content = buffers[path]
+        else:
+            check(file_exists(path), "cannot open " + path)
+            content = read_file(path)
+        let index = 0
+        for raw in content.split("\n"):
+            index += 1
+            let line = tokenize(raw, path, index)
+            if line.words.length > 0:
+                if line.words[0] == "import":
+                    check(line.words.length == 2 and line.words[1].starts_with(quote), "invalid import")
+                    load_file(directory(path) + decode(line.words[1]))
+                else:
+                    lines.push(line)
+        loaded[path] = true

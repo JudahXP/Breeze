@@ -4,8 +4,8 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parents[1])
 
 
-def brz(*args, error=None):
-    p = subprocess.run(["./brz", *args], text=True, capture_output=True)
+def brz(*args, error=None, tool=None):
+    p = subprocess.run([tool or os.environ.get("BRZ","./brz"), *args], text=True, capture_output=True)
     if error:
         assert (
             p.returncode and error in p.stderr and "Traceback" not in p.stderr
@@ -63,7 +63,12 @@ with tempfile.TemporaryDirectory() as tmp:
         ("apply_force(1,2,3)", "web or unity"),
     ]:
         path.write_text(head + "    " + line)
-        brz("run", path, error=message)
+        if line.startswith("apply_force"):
+            # The 0.3 console restriction now only applies to the legacy seed.
+            brz("run",path,error=message,tool="./bootstrap/seed")
+            assert brz("run",path)==""
+        else:
+            brz("run", path, error=message)
     path.write_text(head + "    trigger ping(item.read())")
     assert brz("run", path) == "0\n"
     path.write_text('on collide:\n    print "hit"')

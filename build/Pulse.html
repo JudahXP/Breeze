@@ -89,126 +89,148 @@ const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m
 const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
 const show_optional=x=>x==null?'none':String(x);
 let b_runner;
-let b_barrier = 820.0;
-let b_speed = 320.0;
-let b_started = false;
-let b_ready = true;
-let b_flash = 0.0;
-let b_time = 0.0;
-class C_Runner {
-    b_points = 0.0;
-    b_best = 0.0;
-    b_alive = true;
-    constructor(b_initial) {
-        this.b_best = b_initial;
-    }
-    f_pass_gate() {
-        this.b_points = (this.b_points + 1.0);
-        if ((this.b_points > this.b_best)) {
-            this.b_best = this.b_points;
-        }
-        event_accelerate();
-    }
-    f_height() {
-        return (f_body_y() - 98.0);
-    }
+let b_barrier;
+let b_speed;
+let b_started;
+let b_ready;
+let b_flash;
+let b_time;
+function br_init() {
+
+b_runner = f_Runner(0);
+b_barrier = 820;
+b_speed = 320;
+b_started = false;
+b_ready = true;
+b_flash = 0;
+b_time = 0;
+}
+function f_Runner(b_initial) {
+
+let b_self = {};
+b_self.b_points = 0;
+b_self.b_best = 0;
+b_self.b_alive = true;
+b_self.f_pass_gate = (...args) => f_Runner_pass_gate(b_self,...args);
+b_self.f_height = (...args) => f_Runner_height(b_self,...args);
+b_self.b_best = b_initial;
+return b_self;
+}
+function f_Runner_pass_gate(b_self) {
+
+b_self.b_points = (b_self.b_points + 1);
+if ((b_self.b_points > b_self.b_best)) {
+b_self.b_best = b_self.b_points;
+}
+event_accelerate();
+}
+function f_Runner_height(b_self) {
+
+return (f_body_y() - 98);
 }
 function event_start() {
-    f_body(190.0, 100.0, 44.0, 44.0);
-    f_platform("track", 480.0, 38.0, 960.0, 76.0);
-    f_set_gravity(1300.0);
+
+f_body(190, 100, 44, 44);
+f_platform("track", 480, 38, 960, 76);
+f_set_gravity(1300);
 }
 function event_accelerate() {
-    if ((b_speed < 580.0)) {
-        b_speed = (b_speed + 18.0);
-    }
+
+if ((b_speed < 580)) {
+b_speed = (b_speed + 18);
+}
 }
 function event_collide(b_other) {
-    if ((b_other == "track")) {
-        event_landed(0.18);
-    }
+
+if ((b_other == "track")) {
+event_landed(0.18);
+}
 }
 function event_landed(b_duration) {
-    b_flash = b_duration;
+
+b_flash = b_duration;
 }
 function event_update(b_delta) {
-    b_time = (b_time + b_delta);
-    if ((b_flash > 0.0)) {
-        b_flash = (b_flash - b_delta);
-    }
-    if ((!f_held("space"))) {
-        b_ready = true;
-    }
-    if ((b_ready && f_held("space") && f_is_grounded())) {
-        b_ready = false;
-        if ((!b_runner.b_alive)) {
-            b_runner = new C_Runner(b_runner.b_best);
-            b_speed = 320.0;
-            b_barrier = 820.0;
-            b_started = false;
-        }
-        else {
-            b_started = true;
-            f_set_velocity(0.0, 0.0, 0.0);
-            f_apply_force(0.0, 540.0, 0.0);
-        }
-    }
-    if ((b_started && b_runner.b_alive)) {
-        b_barrier = (b_barrier - (b_speed * b_delta));
-        if (((f_abs((b_barrier - f_body_x())) < 40.0) && (b_runner.f_height() < 50.0))) {
-            b_runner.b_alive = false;
-        }
-        if ((b_barrier < (-24.0))) {
-            b_runner.f_pass_gate();
-            b_barrier = f_random(830.0, 980.0);
-        }
-    }
+
+b_time = (b_time + b_delta);
+if ((b_flash > 0)) {
+b_flash = (b_flash - b_delta);
+}
+if ((!f_held("space"))) {
+b_ready = true;
+}
+if (((b_ready && f_held("space")) && f_is_grounded())) {
+b_ready = false;
+if ((!b_runner.b_alive)) {
+b_runner = f_Runner(b_runner.b_best);
+b_speed = 320;
+b_barrier = 820;
+b_started = false;
+}
+else {
+b_started = true;
+f_set_velocity(0, 0, 0);
+f_apply_force(0, 540, 0);
+}
+}
+if ((b_started && b_runner.b_alive)) {
+b_barrier = (b_barrier - (b_speed * b_delta));
+if (((f_abs((b_barrier - f_body_x())) < 40) && (f_Runner_height(b_runner) < 50))) {
+b_runner.b_alive = false;
+}
+if ((b_barrier < (-24))) {
+f_Runner_pass_gate(b_runner);
+b_barrier = f_random(830, 980);
+}
+}
 }
 function event_draw() {
-    f_clear("#101123");
-    let b_px = 0.0;
-    for (let i71=0, n71=f_floor(40.0); i71<n71; ++i71) {
-        let b_high = ((55.0 + (38.0 * f_sin((b_px * 0.06)))) + (20.0 * f_sin((b_px * 0.27))));
-        f_box(b_px, (464.0 - b_high), 21.0, b_high, "#202042");
-        b_px = (b_px + 24.0);
-    }
-    f_box(0.0, 464.0, 960.0, 76.0, "#292850");
-    f_box(0.0, 464.0, 960.0, 4.0, "#a28aff");
-    let b_stripe = 0.0;
-    for (let i78=0, n78=f_floor(24.0); i78<n78; ++i78) {
-        f_box(b_stripe, 490.0, 3.0, 18.0, "#4a4684");
-        b_stripe = (b_stripe + 40.0);
-    }
-    f_label("PULSE", 42.0, 34.0, 32.0, "#a990ff");
-    f_label(("SCORE   " + show(b_runner.b_points)), 605.0, 41.0, 20.0, "#ffffff");
-    f_label(("BEST   " + show(b_runner.b_best)), 800.0, 41.0, 20.0, "#74f1cf");
-    if ((!b_started)) {
-        f_label("Jump the pulse", 290.0, 144.0, 46.0, "#faf8ff");
-        f_label("SPACE  /  TAP TO JUMP", 351.0, 215.0, 21.0, "#74f1cf");
-    }
-    if ((!b_runner.b_alive)) {
-        f_label("Signal lost", 350.0, 144.0, 46.0, "#ff748b");
-        f_label("SPACE  /  TAP TO RESET", 348.0, 215.0, 21.0, "#faf8ff");
-    }
-    if ((b_flash > 0.0)) {
-        f_box(152.0, 464.0, 76.0, 5.0, "#74f1cf");
-    }
-    let b_top = ((540.0 - f_body_y()) - 22.0);
-    f_box(168.0, b_top, 44.0, 44.0, "#74f1cf");
-    f_box(184.0, (b_top + 9.0), 28.0, 15.0, "#151832");
-    f_box(200.0, (b_top + 11.0), 6.0, 8.0, "#ffffff");
-    f_box((b_barrier - 18.0), 414.0, 36.0, 50.0, "#ff526f");
-    f_box((b_barrier - 18.0), 414.0, 36.0, 6.0, "#ffb0b3");
-    f_box((b_barrier - 6.0), (398.0 + (5.0 * f_sin((b_time * 6.0)))), 12.0, 8.0, "#ff748b");
+
+f_clear("#101123");
+let b_px = 0;
+for(let i11=0,n11=f_floor(40);i11<n11;++i11){
+let b_high = ((55 + (38 * f_sin((b_px * 0.06)))) + (20 * f_sin((b_px * 0.27))));
+f_box(b_px, (464 - b_high), 21, b_high, "#202042");
+b_px = (b_px + 24);
 }
-b_runner = new C_Runner(0.0);
+f_box(0, 464, 960, 76, "#292850");
+f_box(0, 464, 960, 4, "#a28aff");
+let b_stripe = 0;
+for(let i12=0,n12=f_floor(24);i12<n12;++i12){
+f_box(b_stripe, 490, 3, 18, "#4a4684");
+b_stripe = (b_stripe + 40);
+}
+f_label("PULSE", 42, 34, 32, "#a990ff");
+f_label(("SCORE   " + show(b_runner.b_points)), 605, 41, 20, "#ffffff");
+f_label(("BEST   " + show(b_runner.b_best)), 800, 41, 20, "#74f1cf");
+if ((!b_started)) {
+f_label("Jump the pulse", 290, 144, 46, "#faf8ff");
+f_label("SPACE  /  TAP TO JUMP", 351, 215, 21, "#74f1cf");
+}
+if ((!b_runner.b_alive)) {
+f_label("Signal lost", 350, 144, 46, "#ff748b");
+f_label("SPACE  /  TAP TO RESET", 348, 215, 21, "#faf8ff");
+}
+if ((b_flash > 0)) {
+f_box(152, 464, 76, 5, "#74f1cf");
+}
+let b_top = ((540 - f_body_y()) - 22);
+f_box(168, b_top, 44, 44, "#74f1cf");
+f_box(184, (b_top + 9), 28, 15, "#151832");
+f_box(200, (b_top + 11), 6, 8, "#ffffff");
+f_box((b_barrier - 18), 414, 36, 50, "#ff526f");
+f_box((b_barrier - 18), 414, 36, 6, "#ffb0b3");
+f_box((b_barrier - 6), (398 + (5 * f_sin((b_time * 6)))), 12, 8, "#ff748b");
+}
+br_init();
+
 
 if(typeof event_start==='function')event_start();
 function frame(now){
  if(!paused){
    const dt=Math.min((now-(last??now))/1000,.05);
    if(typeof event_update==="function")event_update(dt);
-   stepPhysics(dt);
+stepPhysics(dt);
    if(typeof event_draw==='function')event_draw();
  }
  last=now;requestAnimationFrame(frame);

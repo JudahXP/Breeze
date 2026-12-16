@@ -1,0 +1,362 @@
+fn priority(op: text) -> number:
+    let rank = 0
+    if op == "or":
+        rank = 1
+    if op == "and":
+        rank = 2
+    if op == "==" or op == "!=" or op == "<=" or op == ">=" or op == ">" or op == "<":
+        rank = 3
+    if op == "+" or op == "-":
+        rank = 4
+    if op == "*" or op == "/" or op == "%":
+        rank = 5
+    return rank
+
+fn binary(left: Value, op: text, right: Value) -> Value:
+    let ty = left.kind
+    let a = left.code
+    let b = right.code
+    let code = "(" + a + " " + op + " " + b + ")"
+    if op == "*" and ty == "number" and (right.kind == "vec2" or right.kind == "vec3"):
+        let swap = left
+        left = right
+        right = swap
+        ty = left.kind
+        a = left.code
+        b = right.code
+    let vector = ty == "vec2" or ty == "vec3"
+    if priority(op) <= 3:
+        if target == "unity" and enums.has(left.kind) and left.kind == right.kind:
+            code = "(" + a + ".tag " + op + " " + b + ".tag)"
+        ty = "bool"
+        if op == "and" or op == "or":
+            verify("bool", left.kind)
+            verify("bool", right.kind)
+            code = "(" + a + choose(op == "and", " && ", " || ") + b + ")"
+    else:
+        if vector:
+            check((left.kind == right.kind or (right.kind == "number" and (op == "*" or op == "/"))) and op != "%","invalid vector operation")
+            let method = "add"
+            if op == "-":
+                method = "sub"
+            if op == "*":
+                method = choose(right.kind == "number", "scale", "mul")
+            if op == "/":
+                method = choose(right.kind == "number", "divide", "div")
+            code = "v_" + method + "(" + a + "," + b + ")"
+        else:
+            check(ty == right.kind and (ty == "number" or (ty == "text" and op == "+")), "invalid binary operation")
+    if target == "native":
+        if left.kind == "number" and right.kind == "number" and numeric.has(op):
+            code = arithmetic(op,a,b)
+        else:
+            code = runtime(op, [a,b])
+    return Value(ty,code)
+
+fn lookup(name: text) -> Value:
+    let ty = ""
+    let slot = "b_" + name
+    if locals.has(name):
+        ty = locals[name]
+        if target == "native":
+            slot = local_slot(name)
+    else:
+        check(globals.has(name), "unknown variable " + name)
+        ty = globals[name]
+        if target == "native":
+            slot = "@" + slot
+    let node = Value(ty, load(slot))
+    node.place = slot
+    return node
+
+fn declare(name: text, ty: text, code: text, top: bool):
+    let slot = "b_" + name
+    symbols[name] = ty
+    definitions[name] = current
+    if top:
+        check(not globals.has(name), "duplicate variable " + name)
+        globals[name] = ty
+        if target == "native":
+            slot = "@" + slot
+            header.push(slot + " = global ptr null")
+            header.push("@root_" + name + " = private constant ptr " + slot)
+            let registered = ins("call ptr @root(ptr " + slot + ")")
+        else:
+            header.push(choose(target == "unity", "public " + cs_type(ty), "let") + " " + slot + ";")
+    else:
+        locals[name] = ty
+        if target == "native":
+            slot = local_slot(name)
+        else:
+            slot = choose(target == "unity", cs_type(ty), "let") + " " + slot
+    store(slot, code)
+
+fn collection(opening: text, hint: text) -> Value:
+    let mapping = opening == "{"
+    let close = choose(mapping, "}", "]")
+    let ty = hint
+    let item_type = ""
+    let key_type = ""
+    if ty != "":
+        item_type = element_of(ty)
+        key_type = key_of(ty)
+    let pieces: list<text> = []
+    let result = ""
+    if target == "native":
+        let empty: list<text> = []
+        result = runtime(choose(mapping, "map", "list"), empty)
+    while peek() != close:
+        let key = ""
+        if mapping:
+            let index_node = expression(1, key_type)
+            verify(key_type, index_node.kind)
+            key_type = index_node.kind
+            key = index_node.code
+            need(":")
+        let value = expression(1, item_type)
+        verify(item_type, value.kind)
+        item_type = value.kind
+        if target == "native":
+            let ignored = runtime(choose(mapping, "put", "push"), [result, choose(mapping, key, value.code), value.code])
+        else:
+            let part = value.code
+            if mapping:
+                part = choose(target == "unity", "{", "[") + key + "," + part + choose(target == "unity", "}", "]")
+            pieces.push(part)
+        if peek() != close:
+            need(",")
+    need(close)
+    check(item_type != "", "empty collection needs a type")
+    ty = choose(mapping, "map<" + key_type + ",", "list<") + item_type + ">"
+    if target != "native":
+        result = "[" + join_text(pieces, ",") + "]"
+        if mapping:
+            result = "new Map(" + result + ")"
+        if target == "unity":
+            result = "new " + cs_type(ty) + "{" + join_text(pieces, ",") + "}"
+    return Value(ty,result)
+
+fn call_node(name: text, receiver: Value) -> Value:
+    let member = receiver.kind != ""
+    let base = receiver.kind
+    let key = choose(member, base + ".", "") + name
+    let params: list<text> = []
+    let types: list<text> = []
+    let ty = "void"
+    let builtin = not functions.has(key)
+    if member:
+        params.push(receiver.code)
+    if builtin:
+        let spec = ""
+        if builtins.has(name):
+            spec = builtins[name]
+        if member:
+            spec = ""
+            if base == "text" and builtins.has(name):
+                spec = builtins[name]
+            if base.starts_with("list<"):
+                if name == "push" or name == "remove":
+                    spec = "void " + element_of(base)
+                if name == "pop":
+                    spec = element_of(base)
+            if base.starts_with("map<"):
+                if name == "has" or name == "remove":
+                    spec = choose(name == "has", "bool ", "void ") + key_of(base)
+                if name == "keys":
+                    spec = "list<" + key_of(base) + ">"
+            if base == "vec2" or base == "vec3":
+                if name == "length":
+                    spec = "number"
+                if name == "normalized":
+                    spec = base
+                if name == "distance":
+                    spec = "number " + base
+        check(spec != "", choose(member, base + " has no method ", "unknown function ") + name)
+        let parts = spec.split(" ")
+        ty = parts[0]
+        let pos = 1
+        while pos < parts.length:
+            types.push(parts[pos])
+            pos += 1
+        if name == "body" or name == "set_gravity" or name == "set_velocity" or name == "apply_force" or name == "is_grounded" or name == "platform" or name == "body_x" or name == "body_y":
+            physics = true
+        if mode != "lsp":
+            check(target == "unity" or (name != "move" and name != "rotate"), name + " requires Unity")
+            if target == "web":
+                check(name != "args" and name != "read_file" and name != "write_file" and name != "file_exists" and name != "run_command", name + " unavailable in browsers")
+    else:
+        let sig = functions[key]
+        types = sig.types
+        ty = sig.result
+        if classes.has(name):
+            ty = name
+    let count = 0
+    need("(")
+    while peek() != ")":
+        check(count < types.length, name + " expects " + str(types.length) + " arguments")
+        let arg = expression(1, types[count])
+        verify(types[count], arg.kind)
+        params.push(arg.code)
+        count += 1
+        if peek() != ")":
+            need(",")
+    need(")")
+    check(count == types.length, name + " expects " + str(types.length) + " arguments")
+    let code = ""
+    if builtin:
+        let actual = name
+        if name == "remove" and base.starts_with("map<"):
+            actual = "erase"
+        code = external(actual, params, member)
+    else:
+        code = user_call("f_" + key.replace(".", "_"), params)
+    return Value(ty, code)
+
+fn variant_node(ty: text) -> Value:
+    need(".")
+    let name = ident()
+    let key = ty + "." + name
+    check(functions.has(key), "unknown variant " + key)
+    let sig = functions[key]
+    let params: list<text> = []
+    if eat("("):
+        while peek() != ")":
+            check(params.length < sig.types.length, "too many payload values")
+            let want = sig.types[params.length]
+            let item = expression(1, want)
+            verify(want, item.kind)
+            params.push(item.code)
+            if peek() != ")":
+                need(",")
+        need(")")
+    check(params.length == sig.types.length, "invalid payload")
+    let code = "E_" + ty + ".v_" + name
+    if target == "unity":
+        code = "new " + ty + "(" + quoted(name) + choose(params.length > 0, ",", "") + join_text(params, ",") + ")"
+    if target == "web" or target == "console":
+        if params.length > 0:
+            code = "({tag:" + quoted(name) + ",data:[" + join_text(params, ",") + "]})"
+    if target == "native":
+        code = runtime("variant", [literal(name,"text")])
+        for val in params:
+            let ignored = runtime("push", [code,val])
+    return Value(ty, code)
+
+fn property(receiver: Value, name: text) -> Value:
+    let ty = receiver.kind
+    let x = receiver.code
+    let code = x + ".b_" + name
+    let result = Value("number", "")
+    let key = ty + "." + name
+    if name == "length" and (ty == "text" or ty.starts_with("list<") or ty.starts_with("map<")):
+        code = x + choose(ty.starts_with("map<"), ".size", ".length")
+        if target == "unity":
+            code = "((double)" + x + choose(ty == "text", ".Length)", ".Count)")
+        if target == "native":
+            code = runtime("length", [x])
+    else:
+        if (ty == "vec2" and "xy".contains(name)) or (ty == "vec3" and "xyz".contains(name)):
+            code = x + "." + name
+            if target == "native":
+                code = runtime(name,[x])
+        else:
+            check(fields.has(key), ty + " has no field " + name)
+            result.kind = fields[key]
+            result.place = code
+            if target == "native":
+                result.base = x
+                result.key = literal(name,"text")
+                code = runtime("field", [x,result.key])
+    result.code = code
+    return result
+
+fn index_at(obj: Value, index: Value) -> Value:
+    let ty = obj.kind
+    check(ty.starts_with("list<") or ty.starts_with("map<"), "index requires collection")
+    verify(key_of(ty), index.kind)
+    let key = index.code
+    if target == "unity" and ty.starts_with("list"):
+        key = "(int)(" + key + ")"
+    let val = Value(element_of(ty), obj.code + "[" + key + "]")
+    val.place = val.code
+    if target == "native" or (target != "unity" and ty.starts_with("map")):
+        val.base = obj.code
+        val.key = key
+        val.code = obj.code + ".get(" + key + ")"
+        if target == "native":
+            val.code = runtime("field", [obj.code,key])
+    return val
+
+fn primary(hint: text) -> Value:
+    let token = take()
+    let node = Value("", "")
+    if token == "(":
+        node = expression(1, hint)
+        need(")")
+    if token == "[" or token == "{":
+        node = collection(token, hint)
+    if token == "not" or token == "-":
+        let arg = expression(decimal(choose(token == "-", "6", "3")), "")
+        node = Value(arg.kind, "(" + choose(token == "-", "-", "!") + arg.code + ")")
+        if target == "native":
+            node.code = runtime(choose(token == "-", "neg", "not"), [arg.code])
+    if token.starts_with(quote):
+        node = Value("text", literal(decode(token),"text"))
+    if is_digit(token.char_at(0)) or token.starts_with("."):
+        node = Value("number", literal(token,"number"))
+    if token == "true" or token == "false":
+        node = Value("bool", literal(token,"bool"))
+    if token == "embed" and eat("("):
+        let resource = take()
+        check(resource.starts_with(quote), "embed expects a string literal")
+        need(")")
+        let content = ""
+        if mode != "lsp":
+            content = read_file(directory(lines[current].file) + decode(resource))
+        node = Value("text",literal(content,"text"))
+    if token == "none":
+        node = Value("none", "null")
+    if node.kind == "":
+        if enums.has(token):
+            node = variant_node(token)
+        else:
+            if peek() == "(":
+                node = call_node(token, Value("", ""))
+            else:
+                if not locals.has(token) and not globals.has(token) and fields.has(owner + "." + token):
+                    node = property(lookup("self"),token)
+                else:
+                    node = lookup(choose(token == "this", "self", token))
+    while peek() == "." or peek() == "[":
+        if eat("."):
+            let name = ident()
+            if peek() == "(":
+                node = call_node(name,node)
+            else:
+                node = property(node,name)
+        else:
+            need("[")
+            let idx = expression(1,"")
+            need("]")
+            node = index_at(node,idx)
+    return node
+
+fn expression(minimum: number, hint: text) -> Value:
+    let node = primary(hint)
+    while priority(peek()) >= minimum:
+        let op = take()
+        if target == "native" and (op == "and" or op == "or"):
+            let id = unique()
+            let slot = local_slot("short_" + id)
+            store(slot,node.code)
+            branch(node.code,choose(op == "and","rhs","end") + id,choose(op == "and","end","rhs") + id)
+            mark_block("rhs" + id)
+            let rhs = expression(priority(op) + 1,"")
+            store(slot,rhs.code)
+            jump("end" + id)
+            mark_block("end" + id)
+            node = Value("bool",load(slot))
+        else:
+            let right = expression(priority(op) + 1,"")
+            node = binary(node,op,right)
+    return node

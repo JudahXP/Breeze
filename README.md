@@ -1,53 +1,91 @@
-# Breeze 0.3 · .brz
+# Breeze 0.4 · .brz
 
-Breeze compiles readable, event-driven scripts into native executables via Rust, JavaScript for Node and browsers, or C# components for Unity. Its syntax draws on [Skript's event and function structures](https://docs.skriptlang.org/structures.html) and C# and C++ typed functions and operators. It has its own grammar and does not load Minecraft plugins or existing .sk files.
+Breeze is a typed, event-driven language for native applications, browser games and Unity. Its syntax draws on [Skript](https://docs.skriptlang.org/structures.html), C# and C++. The compiler, its language server and all three code generators are written in [Breeze](compiler/main.brz).
 
-## Try it
+## Quick start on Apple Silicon Macs
 
-**[Arena](build/Arena.html)** is the new 0.3 demo. Download the HTML file and open it locally. Press Space to start, then steer with A/D, the arrow keys or either side of the touchscreen. Catch gold squares before you lose three lives. The [project](examples/Arena/) combines two modules, classes, events, lists, a score map, vectors and an enum state machine.
-
-Open **[Pulse](build/Pulse.html)** and press Space or tap to jump. Jump again as each red barrier approaches. After a crash, tap once to reset and again to launch. The [game source](examples/Pulse.brz) uses classes, custom events and physics. The browser games run offline.
-
-Open **build/Slipstream.html** directly in a browser. Press Space to launch, then use A/D or the arrow keys to steer. On touchscreens, hold either half of the game. Each gate adds a point. Press Space again after a crash.
-
-To build from source, use Python 3.9+ and Node.js 18+ for the console. No third-party Python packages are needed. Run from this folder.
-
-```sh
-./brz run examples/hello.brz
-./brz run examples/arena.brz
-./brz web examples/Pulse.brz -o build/Pulse.html
-./brz unity examples/Pulse.brz -o build/Pulse.cs
-./brz web examples/Slipstream.brz -o build/Slipstream.html
-./brz unity examples/Spinner.brz -o build/Spinner.cs
-./brz unity examples/Slipstream.brz -o build/Slipstream.cs
-```
-
-On Windows use `py -3 brz` instead of `./brz`. Build commands replace the destination file. Keep edits in the .brz source.
-
-## Breeze 0.3 guide
-
-### Build and run
-
-Python 3.9+ drives the compiler. Node 18+ is used by the console runner. For native builds install Rust with `brew install rust` or [rustup](https://rustup.rs). Only rustc and a working system linker are required for native compilation. rustfmt is optional. Once installed, compilation needs no network, Cargo packages or third-party Python libraries. The executable runs without Python, Rust or Node on a compatible machine.
+The included **brz** is an arm64 macOS executable. Native builds need Clang and the macOS SDK from Apple's command line tools. Run `xcode-select --install` if Clang is missing. The compiler runs independently of Python, Rust and Node. Copy the executable alone to a directory on your PATH or run it from this folder.
 
 ```sh
 ./brz --version
-./brz build examples/MiniTokenizer.brz --native
+./brz run examples/hello.brz
+./brz run examples/Pulse.brz
+./brz build examples/MiniTokenizer.brz
 ./build/MiniTokenizer examples/hello.brz
-./brz run examples/MiniTokenizer.brz --native -- examples/Pulse.brz --count
 ./brz run examples/MiniTokenizer.brz -- examples/Pulse.brz --count
+./brz web examples/Arena/Game.brz -o build/Arena.html
 ./brz unity examples/Arena/Game.brz -o build/Arena.cs
-(cd examples/Arena && ../../brz build)
+./brz test
 ```
 
-- `run file.brz` keeps the 0.1 Node console behavior. Arguments after `--` go to the program.
-- `build file.brz --native` writes optimized Rust and the executable in build/. Native programs enter at `on start:`. Use loops for simulations. Native windowing and the game event loop are outside this release. Use web or Unity for graphics and input.
-- `web` and `unity` still export directly. With a manifest, `run` launches console/native programs or opens the browser export. Unity projects generate C# to attach in the editor.
-- [MiniTokenizer](examples/MiniTokenizer.brz) recognizes identifiers, integers, strings, comments and symbols. This is a lexer written in Breeze. The compiler itself is still Python.
+`run` and `build` default to native. `--native` remains valid. A build writes an executable and readable LLVM IR under build/. Use `-o` for a custom destination and `--` before arguments to a program. Output files are replaced. `brz test` runs the repository's native smoke tests. `brz test file.brz` runs an individual test program and propagates its exit status.
+
+The [MiniTokenizer](examples/MiniTokenizer.brz) recognizes identifiers, integers, strings, comments and symbols. Compare its [generated IR](build/MiniTokenizer.ll) with the compiler's own [lexer](compiler/lexer.brz).
+
+### Play the games
+
+- **[Arena](build/Arena.html)** uses a [multi-file project](examples/Arena/). Press Space and steer with A/D or arrows to catch gold squares.
+- **[Pulse](build/Pulse.html)** uses gravity and collision events. Press Space to jump over the red barriers.
+- **[Slipstream](build/Slipstream.html)** uses a scrolling track. Press Space to launch and steer through the gaps.
+
+Use `./brz run examples/Arena/Game.brz` for the native window. Escape closes it. The HTML files run offline in a browser and also support touch. The native renderer implements keyboard input, boxes, text and clearing on a 960 × 540 Cocoa view. The physics helpers simulate one moving rectangular body against static platforms. Native 3D rendering, image sprites and builds for Windows or Linux are outside this release.
+
+## New language features
+
+### Tagged enums and recursive data
+
+```brz
+enum Expr:
+    Number(value: number)
+    Binary(left: Expr, op: string, right: Expr)
+
+fn evaluate(term: Expr) -> number:
+    let total = 0
+    match term:
+        case Expr.Number(value):
+            total = value
+        case Expr.Binary(left, symbol, right):
+            if symbol == "+":
+                total = evaluate(left) + evaluate(right)
+    return total
+
+on start:
+    let tree = Expr.Binary(Expr.Number(10), "+", Expr.Number(32))
+    print evaluate(tree)
+```
+
+Use one variant per line. Bind the payload fields in order and cover all variants or finish with `case _:`. Class fields can hold recursive links such as `next: Node? = none` and `children: list<Node>`. See [the recursive enum test](tests/recursive.brz) and [the standalone test](tests/test04.py).
+
+### Handling errors
+
+```brz
+on start:
+    try:
+        let source = read_file("settings.txt")
+        if source.length == 0:
+            throw "Empty settings"
+        print source
+    catch message:
+        print "Could not load settings: " + message
+```
+
+`throw` and `fail(message)` raise text errors. Calls propagate errors to the nearest enclosing catch. Native file I/O failures are catchable. A nonzero shell exit remains a numeric result. Use `exit(1)` to fail a CLI test. Compiler errors normally include the file and line. The checker stops at the first error. Use trusted source files only. Scripts can write files and execute shell commands. `embed("relative/path")` reads a text resource during compilation and includes it as a literal.
+
+## How it works
+
+1. [Import and lexing](compiler/lexer.brz) load each file once and retain file and line positions. [Declaration scanning](compiler/typechecker.brz) records function signatures, types, fields, events and payloads before checking bodies.
+2. [Expression parsing](compiler/parser.brz) constructs typed expression nodes and lowers them as it parses. [Statement generation](compiler/statements.brz) handles control flow, matching and recovery. The compiler uses a single pass over bodies with immediate lowering instead of retaining a full syntax tree.
+3. [LLVM emission](compiler/codegen_llvm.brz) produces direct function calls, numeric instructions, branches and runtime calls. Clang optimizes and links the resulting .ll with the embedded [C runtime](runtime/breeze_rt.c) and [Cocoa bindings](runtime/window.m). The compiler writes these resources into a private temporary directory for linking. The [operation list](runtime/ops.def) defines the ABI shared by the runtime and compiler.
+4. The native runtime stores values in an arena of pages. At the end of each game frame or language-server request it traces globals and recycles unreachable cells, including cycles. Console programs release the arena at exit. Long, allocation-heavy console loops can retain substantial memory until then. Maps use linear lookup. Native string lengths and indexing count UTF-8 bytes.
+5. [Web](compiler/codegen_web.brz) and [Unity](compiler/codegen_unity.brz) use the same front end with embedded export templates. The [language server](compiler/lsp.brz) uses the same compiler and communicates over stdio.
+
+This preview has regression coverage for the original games and language examples. It does not guarantee every possible 0.3 program. The checker has limited control-flow analysis, including narrowing of optional references. Prefer explicit types for empty collections, distinct local names and simple matches. Some malformed input can still reach the target compiler.
+
+## Projects and language reference
 
 ### Projects and imports
 
-Put a file named `breeze.toml` in your project directory and run `brz build` or `brz run` there. The manifest accepts these quoted string keys, optionally under [project]. Only entry is required. Targets are native, console, web and unity. Without target, build defaults to native and run to console. Supplying a source file bypasses the manifest.
+Put a file named `breeze.toml` in your project directory and run `brz build` or `brz run` there. The manifest accepts these quoted string keys, optionally under [project]. Only entry is required. Targets are native, console, web and unity. Without a target both commands use native code. The legacy console target exports JavaScript with build and uses native execution with run. A web manifest opens the exported file with run. Supplying a source file bypasses the manifest.
 
 ```toml
 name = "Arena"
@@ -103,7 +141,7 @@ Use plain enum variants with no payload. Cover every variant or finish with `cas
 
 ### Text and system calls
 
-Strings support `.length`, `.split(separator)`, `.trim()`, `.starts_with(prefix)`, `.ends_with(suffix)`, `.contains(part)`, `.replace(old, new)`, `.slice(start, end)` and `.char_at(index)`. Slice uses a nonnegative start and exclusive end within bounds. For portable indexing use ASCII. JavaScript and C# count UTF-16 units, while native Rust counts Unicode scalar values. `is_alpha(ch)` and `is_digit(ch)` test ASCII characters.
+Strings support `.length`, `.split(separator)`, `.trim()`, `.starts_with(prefix)`, `.ends_with(suffix)`, `.contains(part)`, `.replace(old, new)`, `.slice(start, end)` and `.char_at(index)`. Slice uses a nonnegative start and exclusive end within bounds. For portable indexing use ASCII. JavaScript and C# count UTF-16 units, while native Breeze counts UTF-8 bytes. `is_alpha(ch)` and `is_digit(ch)` test ASCII characters.
 
 | Call | Result |
 |---|---|
@@ -146,7 +184,7 @@ on start:
 - Games use held("left"), held("space") or lowercase letter keys. Use clear(color), box(x, y, width, height, color), label(text, x, y, size, color). Coordinates start at the upper left of a 960 × 540 canvas. Use quoted hex colors.
 - Unity adds move(x, y, z) in local units and rotate(x, y, z) in degrees. Multiply rates by delta for steady motion.
 
-## What's new in 0.2
+## Objects and games
 
 ### Classes and events
 
@@ -216,35 +254,45 @@ The browser simulates one moving axis-aligned rectangle against static rectangle
 ### Automatic import in Unity 6
 
 1. Keep the Breeze compiler folder outside Assets. Copy only [BreezeImporter.cs](unity/Editor/BreezeImporter.cs) to **Assets/Editor/** and let Unity finish compiling.
-2. Choose **Tools → Breeze → Select compiler** and select the file named `brz`. The importer remembers this path and reimports existing Breeze files. It also checks the BRZ_PATH environment variable and the default ~/Documents/Codex/Breeze/brz location. Set BRZ_PYTHON to an absolute Python 3.9+ executable path before starting Unity if needed.
+2. Choose **Tools → Breeze → Select compiler** and select the file named `brz`. The importer remembers this path and reimports existing Breeze files. It also checks the BRZ_PATH environment variable and the default ~/Documents/Codex/Breeze/brz location. The editor invokes the native compiler directly.
 3. Copy **examples/Pulse.brz** into Assets. After import, attach **Pulse.cs** to an empty GameObject. Press Play and focus the Game view. Saving edits regenerates the adjacent script and requests an asset import when its content changes.
 
 Use unique PascalCase filenames across your project. The importer capitalizes the first letter and replaces punctuation with underscores. A generated file has a source GUID comment. Keep edits in the .brz file. The importer preserves files without the matching marker, including manual CLI exports. Choose either manual export or automatic import for a given destination. Syntax errors appear in the Unity Console with the line number and leave the last successful script in place. After renaming, moving or deleting a .brz file, check for leftover generated scripts and remove obsolete ones manually. Only import trusted projects and select a trusted compiler.
 
 ### VS Code
 
-Copy [vscode-breeze](vscode-breeze/) into your user extensions directory as a folder, then run **Developer: Reload Window**. On macOS or Linux, from this repository, run
+Copy [vscode-breeze](vscode-breeze/) into your user extensions directory as a folder, then run **Developer: Reload Window**. On macOS, from this repository, run
 
 ```sh
 mkdir -p ~/.vscode/extensions
 cp -R vscode-breeze ~/.vscode/extensions/
 ```
 
-On Windows the destination is `%USERPROFILE%\.vscode\extensions\vscode-breeze`. Open a .brz file, check that the language mode says Breeze, and use **Insert Snippet** for start, update, collide, class or fn. Set **Breeze: Compiler Path** in User Settings to the absolute path of the trusted `brz` script, or put `brz` on PATH. Set **Breeze: Python Path** if python3 is unavailable in the editor. Reload the window after changing these settings.
+Open a .brz file, check that the language mode says Breeze, and use **Insert Snippet** for start, update, collide, class or fn. Set **Breeze: Compiler Path** in User Settings to the absolute path of the trusted `brz` executable, or put `brz` on PATH. Reload the window after changing these settings.
 
 The extension launches `brz lsp` over stdio without npm dependencies. It sends full text on edits. The server uses the compiler for diagnostics and offers completions, hover and definitions across relative imports. Type a dot after a named string, collection, vector or object to see members. The server reports the first compiler error per project and checks target-independent language rules. Build for your chosen target to check platform availability. Symbol lookup is best for distinct names and simple receivers. Shadowed names and complex chained expressions can give incomplete results.
 
-## Verification
+## Rebuilding and verification
 
-Run from the repository root in this order.
+The checked-in binary can build another compiler directly. This path requires Clang and the SDK. It does not use the historical bootstrap tools.
 
 ```sh
-python3 tests/test.py
-python3 tests/test03.py
-bash tests/unity.sh
-python3 tests/benchmark.py
+./brz build compiler/main.brz -o build/rebuilt
+cmp brz build/rebuilt
 ```
 
-The first suite covers 0.1/0.2 and rebuilds Slipstream and Pulse. The second checks Node and Rust output, imports, diagnostics, editor protocol requests, the tokenizer, and Arena gameplay. The macOS Unity script compiles the C# exports and editor importer with warnings treated as errors. It uses Unity 6000.7.0f1 by default. Set UNITY_SCRIPTING to a different editor's Unity.app/Contents/Resources/Scripting directory if needed. Importer tests use simulated editor callbacks. The benchmark times one warmup and seven measured subprocess runs per target and checks token counts. Native compilation is excluded. Node timings include the Python front end.
+Identical executable bytes depend on the same toolchain, target and runtime sources. The linker uses a stable final output name for the embedded macOS ad hoc signature. The build never patches either binary for comparison.
 
-The repository contains portable game exports and the tokenizer's generated Rust. Rebuild native executables on your own platform.
+To rebuild from the 0.3 seed, install Python 3.9+ and rustc, then run `bootstrap/build.sh`. The seed under bootstrap/ includes extensions for payloads, recursive references, error handling and compile-time resources. It only establishes the first native compiler. Its historical Python front end and Rust output are not used by the installed compiler. The intermediate Stage 1 is for bootstrapping only and lacks the native language-server transport.
+
+| Stage | Builder | Result |
+|---|---|---|
+| 1 | Extended 0.3 seed and rustc | brz-stage1 |
+| 2 | brz-stage1 and Clang | brz-stage2.ll and brz-stage2 |
+| 3 | brz-stage2 and Clang | brz-stage3.ll and brz-stage3 |
+
+The script checks both pairs with `cmp` before installing Stage 3 as `./brz`. It leaves the intermediates locally for inspection.
+
+Run `tests/release.sh` for both stages' full development suites. Python orchestrates the regression tests. Node checks the exported JavaScript, and the Unity 6 compiler validates C# and the editor importer with warnings treated as errors. Set UNITY_SCRIPTING to the editor's Unity.app/Contents/Resources/Scripting directory when using another installation. The importer harness simulates editor callbacks. It does not exercise Unity Play Mode. The native tests use BRZ_HEADLESS_FRAMES for deterministic simulation. Set BRZ_WINDOW_FRAMES to a positive integer for a bounded graphical run.
+
+Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warmup and seven measured runs on 100 copies of Pulse, including process startup and excluding compilation. The benchmark checks that token counts stay consistent.

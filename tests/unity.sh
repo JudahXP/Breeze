@@ -17,6 +17,6 @@ fi
     "-r:$root/Managed/UnityEngine/UnityEditor.CoreModule.dll" unity/Editor/BreezeImporter.cs
 echo "Unity compilation passed"
 "$root/MonoBleedingEdge/bin/mcs" -warnaserror -out:"$tmp/Harness.exe" tests/ImporterHarness.cs unity/Editor/BreezeImporter.cs
-export BRZ_PATH="$PWD/brz"
-export BRZ_PYTHON="$(command -v python3)"
+export BRZ_PATH="${BRZ:-$PWD/brz}"
+
 (cd "$tmp" && "$root/MonoBleedingEdge/bin/mono" Harness.exe)

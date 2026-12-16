@@ -96,15 +96,23 @@ public sealed class Hello : MonoBehaviour {
     static double m_length(Vector3 a) => a.magnitude;
     static double m_distance(Vector3 a,Vector3 b) => Vector3.Distance(a,b);
     static Vector3 m_normalized(Vector3 a) => a.normalized;
-    double f_square(double b_x) {
-        return (b_x * b_x);
-    }
-    void event_start() {
-        double b_count = 1.0;
-        for (double i6=0, n6=f_floor(5.0); i6<n6; ++i6) {
-            log(show(((show(b_count) + " squared is ") + show(f_square(b_count)))));
-            b_count = (b_count + 1.0);
-        }
-    }
-void Start() { event_start(); }
+void br_init() {
+
+
+}
+double f_square(double b_x) {
+
+return (b_x * b_x);
+}
+void event_start() {
+
+double b_count = 1.0;
+for(double i1=0,n1=f_floor(5.0);i1<n1;++i1){
+log(show(((show(b_count) + " squared is ") + show(f_square(b_count)))));
+b_count = (b_count + 1.0);
+}
+}
+void Awake(){br_init();}
+
+void Start(){ event_start(); }
 }

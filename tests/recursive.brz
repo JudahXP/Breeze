@@ -1,0 +1,21 @@
+enum Expr:
+    Number(val: number)
+    Binary(left: Expr, op: string, right: Expr)
+
+fn evaluate(term: Expr) -> number:
+    let total = 0
+    match term:
+        case Expr.Number(value):
+            total = value
+        case Expr.Binary(left, symbol, right):
+            if symbol == "+":
+                total = evaluate(left) + evaluate(right)
+    return total
+
+on start:
+    let tree = Expr.Binary(Expr.Number(10), "+", Expr.Number(32))
+    print evaluate(tree)
+    try:
+        fail("recover")
+    catch message:
+        print message

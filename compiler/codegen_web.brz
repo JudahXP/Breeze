@@ -1,0 +1,26 @@
+fn web_export(body_text: text) -> text:
+    let script = embed("../runtime/common.js") + body_text + "\n"
+    let step = ""
+    if physics:
+        script = embed("../runtime/physics.js") + script
+        step = "stepPhysics(dt);"
+    if target == "console":
+        script = embed("../runtime/node.js") + script + "event_start();"
+    else:
+        script = embed("../runtime/web.html").replace("@STEP", step).replace("@BODY", script)
+    return script
+
+fn external(name: text, params: list<text>, member: bool) -> text:
+    let code = ""
+    if target == "native":
+        code = runtime(name, params)
+        if name == "read_file" or name == "write_file" or name == "fail" or name == "pop" or name == "get" or name == "slice":
+            propagate()
+    else:
+        let fn_name = choose(member, "m_", "f_") + name
+        if name == "str":
+            fn_name = "show"
+        if name == "fail":
+            fn_name = choose(target == "unity", "throw new System.Exception", "throw new Error")
+        code = fn_name + "(" + join_text(params, ", ") + ")"
+    return code
