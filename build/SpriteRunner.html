@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breeze · Arcade</title>
+<style>
+body{margin:0;background:#070b16;color:#bbc6de;display:grid;place-content:center;height:100dvh;font:14px system-ui}
+main{width:min(94vw,1100px,147vh)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+b{color:#78f3da;letter-spacing:3px}canvas{display:block;width:100%;border-radius:14px;box-shadow:0 0 0 1px #27354f,0 20px 80px #030510;touch-action:none}
+button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px;padding:8px 16px;cursor:pointer}
+</style>
+<main><header><b>≈ BREEZE</b><button id="pause">Pause</button></header>
+<canvas width="960" height="540"></canvas><footer><span>Keyboard or touch · Tap to send Space</span><span>.brz</span></footer></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
+const f_held=k=>keys.has(k);
+function f_box(x,y,w,h,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_clear(c){f_box(0,0,960,540,c)}
+function f_label(s,x,y,size,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
+addEventListener('keyup',e=>keys.delete(key(e)));
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);keys.add('space');keys.add(e.offsetX<canvas.clientWidth/2?'left':'right')};
+canvas.onlostpointercapture=()=>keys.clear();
+let paused=false,last;
+const button=document.querySelector('button');
+button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause'};
+addEventListener('blur',()=>{keys.clear();if(!paused)button.click()});
+const show = String, log = console.log, f_abs = Math.abs, f_floor = Math.floor, f_sin = Math.sin;
+const f_random = (a,b) => a + Math.random()*(b-a);
+const f_vec2=(x,y)=>({x,y}), f_vec3=(x,y,z)=>({x,y,z});
+const zipVec=(a,b,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,f(a[k],typeof b==='number'?b:b[k])]));
+const v_add=(a,b)=>zipVec(a,b,(x,y)=>x+y), v_sub=(a,b)=>zipVec(a,b,(x,y)=>x-y);
+const v_mul=(a,b)=>zipVec(a,b,(x,y)=>x*y), v_div=(a,b)=>zipVec(a,b,(x,y)=>x/y);
+const v_scale=v_mul, v_divide=v_div;
+const m_length=a=>Math.hypot(...Object.values(a)), m_distance=(a,b)=>m_length(v_sub(a,b));
+const m_normalized=a=>v_div(a,m_length(a)||1);
+const m_push=(a,x)=>a.push(x), m_pop=a=>a.pop();
+function m_remove(a,x){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}
+const m_has=(m,k)=>m.has(k), m_erase=(m,k)=>m.delete(k), m_keys=m=>Array.from(m.keys());
+const m_trim=s=>s.trim(), m_split=(s,p)=>p?s.split(p):Array.from(s);
+const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_ends_with=(s,p)=>s.endsWith(p);
+const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
+const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
+const show_optional=x=>x==null?'none':String(x);
+const f_seconds=()=>performance.now()/1000;
+// Composite a depth-buffered WebGL pass before the next Canvas overlay.
+const textures=new Map();
+function f_load_texture(path){
+  if(!textures.has(path)){
+    const image=new Image();
+    image.src=path;
+    textures.set(path,image);
+  }
+  return path;
+}
+function f_draw_sprite(path,x,y,w,h,angle){
+  flushScene();
+  const image=textures.get(path);
+  if(!image?.naturalWidth)return;
+  ctx.save();
+  ctx.translate(x+w/2,y+h/2);
+  ctx.rotate(angle*Math.PI/180);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,-w/2,-h/2,w,h);
+  ctx.restore();
+}
+function f_draw_text(...args){f_label(...args)}
+let scene, pending=false;
+function flushScene(){
+  if(pending)ctx.drawImage(scene.canvas,0,0);
+  pending=false;
+}
+function createScene(){
+  const surface=document.createElement('canvas');
+  surface.width=960; surface.height=540;
+  const gl=surface.getContext('webgl');
+  if(!gl)throw Error('Breeze needs WebGL for 3D');
+  const program=gl.createProgram();
+  function shader(type,source){
+    const s=gl.createShader(type);
+    gl.shaderSource(s,source);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);
+  }
+  shader(gl.VERTEX_SHADER,`
+    attribute vec3 point, normal;
+    uniform vec3 eye, rightAxis, upAxis, forwardAxis, light, tint;
+    uniform float zoom;
+    varying vec3 color;
+    void main(){
+      vec3 v=point-eye;
+      float z=dot(v,forwardAxis);
+      gl_Position=vec4(dot(v,rightAxis)*zoom*.5625,dot(v,upAxis)*zoom,1.0004*z-.20004,z);
+      color=tint*(vec3(.34,.34,.38)+.76*max(0.,dot(light,normal)));
+    }`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec3 color;
+    void main(){gl_FragColor=vec4(color,1.);}`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  for(const [name,offset] of [['point',0],['normal',12]]){
+    const loc=gl.getAttribLocation(program,name);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,offset);
+  }
+  return gl;
+}
+function uniform(name,v){scene.uniform3f(scene.getUniformLocation(scene.getParameter(scene.CURRENT_PROGRAM),name),v.x,v.y,v.z)}
+const cross3=(a,b)=>f_vec3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+let sunlight=f_vec3(-.45,.9,.5);
+function f_set_light_dir(dir){sunlight=dir}
+function f_set_camera_3d(eye,target,fov){
+  scene??=createScene();
+  pending=true;
+  scene.clear(scene.COLOR_BUFFER_BIT|scene.DEPTH_BUFFER_BIT);
+  const f=m_normalized(v_sub(target,eye));
+  const r=m_normalized(cross3(f,Math.abs(f.y)>.999?f_vec3(0,0,1):f_vec3(0,1,0)));
+  uniform('eye',eye);uniform('forwardAxis',f);uniform('rightAxis',r);uniform('upAxis',cross3(r,f));
+  scene.uniform1f(scene.getUniformLocation(scene.getParameter(scene.CURRENT_PROGRAM),'zoom'),1/Math.tan(fov*Math.PI/360));
+}
+function f_draw_mesh(vertices,p,size,rot,color){
+  const [x,y,z]=[rot.x,rot.y,rot.z].map(a=>a*Math.PI/180);
+  const [sx,sy,sz]=[x,y,z].map(Math.sin),[cx,cy,cz]=[x,y,z].map(Math.cos);
+  function transform(v){
+    const a=v.x*size.x,b=v.y*size.y,c=v.z*size.z;
+    const d=b*cx-c*sx,e=b*sx+c*cx,g=a*cy+e*sy;
+    return f_vec3(p.x+g*cz-d*sz,p.y+d*cz+g*sz,p.z+e*cy-a*sy);
+  }
+  const data=[];
+  for(let i=0;i+2<vertices.length;i+=3){
+    const a=transform(vertices[i]),b=transform(vertices[i+1]),c=transform(vertices[i+2]);
+    const n=m_normalized(cross3(v_sub(b,a),v_sub(c,a)));
+    for(const v of [a,b,c])data.push(v.x,v.y,v.z,n.x,n.y,n.z);
+  }
+  const rgb=parseInt(color.replace('#',''),16);
+  uniform('tint',f_vec3((rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255));
+  uniform('light',m_normalized(sunlight));
+  scene.bufferData(scene.ARRAY_BUFFER,new Float32Array(data),scene.STREAM_DRAW);
+  scene.drawArrays(scene.TRIANGLES,0,data.length/6);
+}
+const zero3=f_vec3(0,0,0);
+const corners=Array.from({length:8},(_,i)=>f_vec3((i&1)-.5,((i>>1)&1)-.5,(i>>2)-.5));
+const quad=(a,b,c,d)=>[a,b,c,a,c,d];
+const block=[[4,5,7,6],[1,0,2,3],[0,4,6,2],[5,1,3,7],[2,6,7,3],[0,1,5,4]].flatMap(q=>quad(...q).map(i=>corners[i]));
+function f_draw_cube(p,s,r,c){f_draw_mesh(block,p,s,r,c)}
+function f_draw_plane(p,s,c){f_draw_mesh(block.slice(24,30),p,f_vec3(s.x,0,s.y),zero3,c)}
+const globe=[];
+function latitude(i,j){
+  const u=i*Math.PI/10,v=j*Math.PI/12;
+  return f_vec3(Math.cos(u)*Math.cos(v),Math.sin(v),Math.sin(u)*Math.cos(v));
+}
+for(let i=0;i<20;i++)for(let j=-6;j<6;j++)
+  globe.push(...quad(latitude(i,j),latitude(i,j+1),latitude(i+1,j+1),latitude(i+1,j)));
+function f_draw_sphere(p,r,c){f_draw_mesh(globe,p,f_vec3(r,r,r),zero3,c)}
+let b_hero;
+let b_y;
+let b_velocity;
+let b_vent;
+let b_points;
+let b_best;
+let b_running;
+let b_ready;
+let b_time;
+let b_scroll;
+function br_init() {
+
+b_hero = f_load_texture("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAQCAYAAAAWGF8bAAAAlklEQVR4nGNgIAJIiJr+B2FCYkQBkKb/a73BGMZGFyPbQFyYaEPhhn04jB8TayiygdY64Sg49tMrOBskT5GBIIDCJ8dAfBirYf8Dsv/DMFZDcUQGXpf9L4n5D8dIFmDDOA3C5TIUF1ISswTDEM27pKdBNAORDSDaQLBh0LBEdgl6BJFlGKnyWA3E5xVkA4k2lBRL0Q0EAHsUfl5UMpl1AAAAAElFTkSuQmCC");
+b_y = 0;
+b_velocity = 0;
+b_vent = 727;
+b_points = 0;
+b_best = 0;
+b_running = false;
+b_ready = true;
+b_time = 0;
+b_scroll = 0;
+}
+function event_update(b_delta) {
+
+b_time = (b_time + b_delta);
+if ((!f_held("space"))) {
+b_ready = true;
+}
+if ((f_held("space") && b_ready)) {
+b_ready = false;
+if ((!b_running)) {
+b_running = true;
+b_points = 0;
+b_vent = 820;
+b_y = 0;
+}
+if ((b_y == 0)) {
+b_velocity = 730;
+}
+}
+if (b_running) {
+let b_step = ((350 + ((230 * b_points) / (b_points + 8))) * b_delta);
+b_vent = (b_vent - b_step);
+b_scroll = (b_scroll + b_step);
+if ((b_scroll > 48)) {
+b_scroll = (b_scroll - 48);
+}
+b_velocity = (b_velocity - (1800 * b_delta));
+b_y = (b_y + (b_velocity * b_delta));
+if ((b_y < 0)) {
+b_y = 0;
+b_velocity = 0;
+}
+if ((((b_vent < 234) && (b_vent > 138)) && (b_y < 51))) {
+b_running = false;
+b_ready = false;
+}
+if ((b_vent < (-60))) {
+b_points = (b_points + 1);
+if ((b_points > b_best)) {
+b_best = b_points;
+}
+b_vent = f_random(765, 980);
+}
+}
+}
+function event_draw() {
+
+f_clear("#272058");
+let b_star = 0;
+for(let i11=0,n11=f_floor(45);i11<n11;++i11){
+f_box(b_star, (80 + (74 * f_sin((b_star * 5)))), 3, 3, "#ada4ed");
+b_star = (b_star + 23);
+}
+f_box(0, 193, 960, 66, "#69418c");
+f_box(0, 259, 960, 161, "#ff887a");
+f_box(774, 110, 72, 100, "#ffde93");
+f_box(759, 124, 102, 73, "#ffde93");
+let b_x = 0;
+for(let i12=0,n12=f_floor(24);i12<n12;++i12){
+let b_roof = (286 + (62 * f_sin((b_x * 0.12))));
+f_box(b_x, b_roof, 38, (430 - b_roof), "#403573");
+f_box((b_x + 6), (b_roof + 10), 7, 13, "#ffb18f");
+f_box((b_x + 19), (b_roof + 10), 7, 13, "#8377b7");
+b_x = (b_x + 40);
+}
+f_box(0, 414, 960, 126, "#181535");
+f_box(0, 414, 960, 7, "#60f5d6");
+let b_tile = (0 - b_scroll);
+for(let i13=0,n13=f_floor(22);i13<n13;++i13){
+f_box(b_tile, 425, 42, 14, "#2d4e68");
+b_tile = (b_tile + 48);
+}
+f_box(b_vent, 363, 44, 51, "#ff506b");
+f_box((b_vent - 4), 359, 52, 9, "#ffdc9a");
+f_box((b_vent + 7), 375, 30, 6, "#5c2951");
+f_box((b_vent + 7), 387, 30, 6, "#5c2951");
+f_draw_sprite(b_hero, 158, ((350 - b_y) + (3 * f_sin((b_time * 15)))), 80, 64, (b_velocity * (-0.026)));
+f_draw_text("SPRITE RUNNER", 36, 28, 28, "#60f5d6");
+f_draw_text(((("SCORE   " + show(b_points)) + "      BEST   ") + show(b_best)), 675, 32, 20, "#fff0c3");
+if ((!b_running)) {
+f_draw_text("ROOFTOP DASH", 276, 125, 48, "#fff0c3");
+f_draw_text("SPACE  /  TAP TO JUMP", 353, 196, 21, "#ffffff");
+}
+}
+br_init();
+
+
+if(typeof event_start==='function')event_start();
+function frame(now){
+ if(!paused){
+   const dt=Math.min((now-(last??now))/1000,.05);
+   if(typeof event_update==="function")event_update(dt);
+
+   if(typeof event_draw==='function')event_draw();
+   if(typeof flushScene==='function')flushScene();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></html>

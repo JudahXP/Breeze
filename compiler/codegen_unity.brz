@@ -21,11 +21,22 @@ fn unity_export(body_text: text) -> text:
         result = result + "\nvoid Start(){ event_start(); }"
     if events.has("update"):
         result = result + "\nvoid Update(){ event_update(Time.deltaTime); }"
-    if events.has("draw"):
+    let template = embed("../runtime/Unity.cs.in")
+    if graphics:
+        template = template.replace("static void f_box(", "static void paintBox(").replace("static void f_label(", "static void paintLabel(").replace("    static void f_clear(string color) => f_box(0,0,960,540,color);","")
+        result = result + "\n" + embed("../runtime/Graphics.cs.in")
+        if events.has("draw"):
+            result = result + "\nvoid LateUpdate(){ beginScene(); event_draw(); endScene(); }"
+        if not physics:
+            result = result + "\nvoid OnDestroy(){releaseTextures();}"
+    if events.has("draw") and not graphics:
         result = result + "\nvoid OnGUI(){ event_draw(); }"
     if physics:
         let hook = ""
         if events.has("collide"):
             hook = "event_collide(" + choose(functions["event_collide"].names.length > 0, "hit.gameObject.name", "") + ");"
-        result = result + "\n" + embed("../runtime/Physics.cs.in").replace("@HOOK", hook)
-    return embed("../runtime/Unity.cs.in").replace("@CLASS", component).replace("@BODY", result)
+        let support = embed("../runtime/Physics.cs.in").replace("@HOOK", hook)
+        if graphics:
+            support = support.replace("void OnDestroy() {","void OnDestroy() { releaseTextures();")
+        result = result + "\n" + support
+    return template.replace("@CLASS", component).replace("@BODY", result)

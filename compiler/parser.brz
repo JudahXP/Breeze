@@ -147,6 +147,8 @@ fn call_node(name: text, receiver: Value) -> Value:
     if member:
         params.push(receiver.code)
     if builtin:
+        if name == "set_camera_3d" or name == "set_light_dir" or name.starts_with("draw_") or name == "load_texture":
+            graphics = true
         let spec = ""
         if builtins.has(name):
             spec = builtins[name]
@@ -194,7 +196,13 @@ fn call_node(name: text, receiver: Value) -> Value:
     need("(")
     while peek() != ")":
         check(count < types.length, name + " expects " + str(types.length) + " arguments")
-        let arg = expression(1, types[count])
+        let arg = Value("","")
+        if name == "load_texture" and mode != "lsp" and peek().starts_with(quote) and word(at + 1) == ")":
+            let resource_path = directory(lines[current].file) + decode(take())
+            check(file_exists(resource_path),"missing texture " + resource_path)
+            arg = Value("text",literal(asset_data(resource_path),"text"))
+        else:
+            arg = expression(1, types[count])
         verify(types[count], arg.kind)
         params.push(arg.code)
         count += 1
@@ -237,7 +245,9 @@ fn variant_node(ty: text) -> Value:
         if params.length > 0:
             code = "({tag:" + quoted(name) + ",data:[" + join_text(params, ",") + "]})"
     if target == "native":
-        code = runtime("variant", [literal(name,"text")])
+        code = literal(name,"text")
+        if params.length > 0:
+            code = runtime("variant", [code])
         for val in params:
             let ignored = runtime("push", [code,val])
     return Value(ty, code)

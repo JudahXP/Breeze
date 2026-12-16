@@ -1,4 +1,4 @@
-# Breeze 0.4 · .brz
+# Breeze 0.5 · .brz
 
 Breeze is a typed, event-driven language for native applications, browser games and Unity. Its syntax draws on [Skript](https://docs.skriptlang.org/structures.html), C# and C++. The compiler, its language server and all three code generators are written in [Breeze](compiler/main.brz).
 
@@ -22,13 +22,101 @@ The included **brz** is an arm64 macOS executable. Native builds need Clang and 
 
 The [MiniTokenizer](examples/MiniTokenizer.brz) recognizes identifiers, integers, strings, comments and symbols. Compare its [generated IR](build/MiniTokenizer.ll) with the compiler's own [lexer](compiler/lexer.brz).
 
-### Play the games
+## Build on macOS, Linux or Windows
+
+The [portable bootstrap](bootstrap/brz.ll) contains the self-hosted compiler with the host triple and layout omitted. Each script links it with [the C runtime](runtime/breeze_rt.c), then uses that compiler to rebuild `compiler/main.brz` for the current host. Use a recent Clang with LLVM opaque pointers and the `memory(...)` attribute (Clang 17+ recommended). The scripts replace the local `brz` or `brz.exe`. Console builds and browser or Unity exports need no SDL installation.
+
+### macOS ARM64 and x64
+
+Install Apple's command line tools. To build the two new native games, install the SDL packages for your Mac's architecture. The original 2D games still use Cocoa on macOS.
+
+```sh
+brew install pkg-config sdl2 sdl2_image sdl2_ttf
+./scripts/build_macos.sh
+./brz run examples/Vortex3D.brz
+```
+
+### Linux x64 and ARM64
+
+On recent Ubuntu or Debian systems use the following packages. Check `clang --version` and put a recent Clang on PATH. Windowed apps need an OpenGL display.
+
+```sh
+sudo apt install clang build-essential pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libgl1-mesa-dev fonts-dejavu-core
+./scripts/build_linux.sh
+./brz run examples/SpriteRunner.brz
+```
+
+### Windows x64
+
+Use MSYS2 CLANG64. In its CLANG64 terminal, install the toolchain and game libraries.
+
+```sh
+pacman -S --needed mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-pkgconf mingw-w64-clang-x86_64-SDL2 mingw-w64-clang-x86_64-SDL2_image mingw-w64-clang-x86_64-SDL2_ttf
+```
+
+From PowerShell in the Breeze folder, run the script. Pass `-MsysRoot D:\msys64` for a custom location. In subsequent shells keep the CLANG64 bin directory first on PATH, followed by MSYS2 usr\bin for sh and coreutils. The SDL DLLs must be available when running games.
+
+```powershell
+.\scripts\build_windows.ps1
+.\brz.exe run examples/hello.brz
+.\brz.exe run examples/Vortex3D.brz
+```
+
+### Native targets and optimization
+
+Native builds use `-O3` by default. `--debug` and `-O0` disable optimization and pass `-g` to Clang. Breeze source-level debug mapping is still unavailable. Use `--target auto` for the host, or specify `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. The compiler selects a [triple and data layout](compiler/targets.brz) for each. Use native toolchains for complete links. Cross-linking also needs the target SDK, linker and any target libraries.
+
+```sh
+./brz run examples/hello.brz --debug
+./brz build examples/hello.brz --target linux-arm64 --emit-llvm -o build/arm.ll
+./brz build examples/Vortex3D.brz --target windows-x64 --emit-object -o build/game.obj
+```
+
+Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.5 release checks emitted all five object formats and linked the compiler for all five targets. Execution was verified on Apple Silicon and under Rosetta for Intel macOS. Linux and Windows builds still need on-device verification, including the window and input drivers.
+
+## Play the games
+
+- **[Vortex3D](build/Vortex3D.html)** · Press Space, then steer with A/D or the arrow keys to pass through the open lane. [Source](examples/Vortex3D.brz)
+- **[SpriteRunner](build/SpriteRunner.html)** · Tap or press Space to jump rooftop vents. Release before jumping again. [Source](examples/SpriteRunner.brz)
 
 - **[Arena](build/Arena.html)** uses a [multi-file project](examples/Arena/). Press Space and steer with A/D or arrows to catch gold squares.
 - **[Pulse](build/Pulse.html)** uses gravity and collision events. Press Space to jump over the red barriers.
 - **[Slipstream](build/Slipstream.html)** uses a scrolling track. Press Space to launch and steer through the gaps.
 
-Use `./brz run examples/Arena/Game.brz` for the native window. Escape closes it. The HTML files run offline in a browser and also support touch. The native renderer implements keyboard input, boxes, text and clearing on a 960 × 540 Cocoa view. The physics helpers simulate one moving rectangular body against static platforms. Native 3D rendering, image sprites and builds for Windows or Linux are outside this release.
+Use `./brz run examples/Arena/Game.brz` for a native window. Escape closes it. The HTML files run offline and support touch. The original physics helpers simulate a moving rectangle against static platforms. Vortex3D checks the player's position against the gate in Breeze.
+
+### Drawing with sprites and 3D
+
+```brz
+let angle = 0
+on update:
+    angle += delta * 60
+
+on draw:
+    clear("#171329")
+    set_camera_3d(vec3(0,3,6), vec3(0,0,0), 55)
+    set_light_dir(vec3(-1,2,1))
+    draw_plane(vec3(0,-1,0), vec2(9,9), "#584a82")
+    draw_cube(vec3(0,0,0), vec3(2,2,2), vec3(0,angle,0), "#66ffdb")
+    draw_text("Breeze", 30, 24, 28, "#ffffff")
+```
+
+Draw a background first, then a single depth-tested 3D pass, then any sprites and text. Use `#RRGGBB` colors. World coordinates are right-handed with +Y up. Rotations are degrees around X, Y and Z in that order. The 960 × 540 overlay starts at the top left with +Y down.
+
+| Call | Behavior |
+|---|---|
+| `set_camera_3d(eye, target, fov)` | Two vec3 positions and a vertical field of view in degrees between 0 and 180. Use distinct positions. |
+| `set_light_dir(direction)` | A nonzero vec3 pointing toward the directional light. |
+| `draw_cube(pos, size, rotation, color)` | Center, full dimensions and Euler rotation are vec3 values. |
+| `draw_plane(pos, size, color)` | Center on the XZ plane at pos.y with vec2 width and depth. |
+| `draw_sphere(pos, radius, color)` | A vec3 center and numeric radius. |
+| `draw_mesh(vertices, pos, size, rotation, color)` | Each three entries of a list of vec3 form a triangle. Use counterclockwise winding viewed from the front. Size scales local vertices. |
+| `load_texture("assets/runner.png")` | Returns a text handle. Literal PNG paths are relative to the importing source and embedded at compile time. Dynamic paths depend on the target's filesystem or URL rules. |
+| `draw_sprite(tex, x, y, w, h, rotation)` | Size in overlay pixels and clockwise rotation about the center. |
+| `draw_text(text, x, y, size, color)` | Draw top-aligned text. For SDL games set BRZ_FONT to a TTF file to override the system default. |
+| `seconds()` | Monotonic time in seconds. Use differences for elapsed time. |
+
+Native games using these calls use SDL2, SDL2_image, SDL2_ttf and OpenGL 2.1. HTML combines WebGL with Canvas 2D. Unity 6 uses a camera, directional light, pooled GameObjects with MeshRenderers and a GUI overlay. Attach the exported component to an empty GameObject in a clean scene using the built-in renderer or URP. Include the appropriate Standard or URP Lit shader in player builds. Generated visuals do not automatically add physics colliders.
 
 ## New language features
 
@@ -75,7 +163,7 @@ on start:
 
 1. [Import and lexing](compiler/lexer.brz) load each file once and retain file and line positions. [Declaration scanning](compiler/typechecker.brz) records function signatures, types, fields, events and payloads before checking bodies.
 2. [Expression parsing](compiler/parser.brz) constructs typed expression nodes and lowers them as it parses. [Statement generation](compiler/statements.brz) handles control flow, matching and recovery. The compiler uses a single pass over bodies with immediate lowering instead of retaining a full syntax tree.
-3. [LLVM emission](compiler/codegen_llvm.brz) produces direct function calls, numeric instructions, branches and runtime calls. Clang optimizes and links the resulting .ll with the embedded [C runtime](runtime/breeze_rt.c) and [Cocoa bindings](runtime/window.m). The compiler writes these resources into a private temporary directory for linking. The [operation list](runtime/ops.def) defines the ABI shared by the runtime and compiler.
+3. [LLVM emission](compiler/codegen_llvm.brz) produces direct function calls, numeric instructions, branches and runtime calls. Clang optimizes and links the resulting .ll with the embedded [C runtime](runtime/breeze_rt.c) and the selected [SDL/OpenGL](runtime/graphics.h) or [Cocoa](runtime/window.m) bindings. The compiler writes these resources into a private temporary directory for linking. The [operation list](runtime/ops.def) defines the ABI shared by the runtime and compiler.
 4. The native runtime stores values in an arena of pages. At the end of each game frame or language-server request it traces globals and recycles unreachable cells, including cycles. Console programs release the arena at exit. Long, allocation-heavy console loops can retain substantial memory until then. Maps use linear lookup. Native string lengths and indexing count UTF-8 bytes.
 5. [Web](compiler/codegen_web.brz) and [Unity](compiler/codegen_unity.brz) use the same front end with embedded export templates. The [language server](compiler/lsp.brz) uses the same compiler and communicates over stdio.
 
@@ -89,7 +177,7 @@ Put a file named `breeze.toml` in your project directory and run `brz build` or 
 
 ```toml
 name = "Arena"
-version = "0.3.0"
+version = "0.5.0"
 entry = "Game.brz"
 target = "web"
 ```
@@ -295,4 +383,14 @@ The script checks both pairs with `cmp` before installing Stage 3 as `./brz`. It
 
 Run `tests/release.sh` for both stages' full development suites. Python orchestrates the regression tests. Node checks the exported JavaScript, and the Unity 6 compiler validates C# and the editor importer with warnings treated as errors. Set UNITY_SCRIPTING to the editor's Unity.app/Contents/Resources/Scripting directory when using another installation. The importer harness simulates editor callbacks. It does not exercise Unity Play Mode. The native tests use BRZ_HEADLESS_FRAMES for deterministic simulation. Set BRZ_WINDOW_FRAMES to a positive integer for a bounded graphical run.
 
-Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warmup and seven measured runs on 100 copies of Pulse, including process startup and excluding compilation. The benchmark checks that token counts stay consistent.
+Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warmup and seven measured runs on 100 copies of Pulse, including process startup and excluding compilation. The benchmark checks for 270,400 input bytes and 64,900 tokens.
+
+### MiniTokenizer results
+
+| Backend | Median wall time |
+|---|---:|
+| 0.3 Rust, historical reference | 49.58 ms |
+| 0.4 LLVM, local baseline | 72.24 ms |
+| 0.5 LLVM, local release suite | 39.77 ms |
+
+The 0.5 run took 19.8% less time than the historical Rust measurement on this workload. The complete token stream matched 0.4 byte for byte. Results depend on the host and load. The runtime now caches string lengths, keeps short concatenations inline, shares backing storage for slices, and reserves list snapshot space up front. Native list iteration uses direct indexed loads from that snapshot.

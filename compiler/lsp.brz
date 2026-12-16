@@ -18,6 +18,7 @@ fn reset_analysis():
     slots = {}
     serial = 0
     physics = false
+    graphics = false
     go(0)
 
 fn analyze(path: text) -> text:

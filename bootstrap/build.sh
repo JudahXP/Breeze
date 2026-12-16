@@ -10,3 +10,4 @@ shasum -a 256 brz-stage2 brz-stage3
 mkdir -p build
 cp brz-stage3 build/verified-brz
 mv build/verified-brz brz
+sed '/^target /d' brz-stage3.ll > bootstrap/brz.ll

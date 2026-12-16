@@ -117,33 +117,3 @@ void window_run(void) {
     [NSApp run];
   }
 }
-
-// Cocoa's JSON reader supplies the same primitive to any native program.
-char *br_json(const char *data, const char *key) {
-  @autoreleasepool {
-    NSData *bytes = [NSData dataWithBytes:data length:strlen(data)];
-    id obj = [NSJSONSerialization JSONObjectWithData:bytes
-                                             options:0
-                                               error:NULL];
-    for (NSString *name in [[NSString stringWithUTF8String:key]
-             componentsSeparatedByString:@"."]) {
-      if ([obj isKindOfClass:[NSDictionary class]])
-        obj = [obj objectForKey:name];
-      else if ([obj isKindOfClass:[NSArray class]] &&
-               (NSUInteger)name.integerValue < [obj count])
-        obj = [obj objectAtIndex:name.integerValue];
-      else
-        obj = nil;
-    }
-    if (!obj || obj == [NSNull null])
-      return strdup("");
-    if (!strcmp(key, "id") && [obj isKindOfClass:[NSString class]]) {
-      NSData *encoded =
-          [NSJSONSerialization dataWithJSONObject:obj
-                                          options:NSJSONWritingFragmentsAllowed
-                                            error:NULL];
-      return strndup(encoded.bytes, encoded.length);
-    }
-    return strdup([[obj description] UTF8String]);
-  }
-}

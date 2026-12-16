@@ -1,26 +1,38 @@
+#define _GNU_SOURCE 1
 // Breeze native value ABI. A process arena is swept at frame boundaries.
 // Only slots registered by br_init survive the sweep, including object cycles.
 #include <ctype.h>
 #include <limits.h>
-#include <mach-o/dyld.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <unistd.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
+#include "platform.h"
+#include "json.h"
 typedef struct Cell *V;
-enum Kind { NUM, BOOL, TEXT, LIST, MAP, TAG, VECTOR };
+enum Kind { NUM, BBOOL, TEXT, LIST, MAP, TAG, VECTOR };
 struct Cell {
   V next;
   int type, mark;
   double x;
   char *s;
-  size_t n, cap;
-  V *data;
+  size_t n;
+  union {
+    struct {
+      size_t cap;
+      V *data;
+    };
+    char small[16];
+    struct {
+      V parent;
+      size_t offset;
+    } view;
+  };
+  bool borrowed;
 };
 static V arena, **roots;
 // Batch small allocations into pages. Sweep unreachable cells onto a freelist.
@@ -32,12 +44,13 @@ struct Page {
 };
 static struct Page *pages;
 static V reusable;
-static struct Cell flags[2] = {{.type = BOOL}, {.type = BOOL, .x = 1}};
+static struct Cell flags[2] = {{.type = BBOOL}, {.type = BBOOL, .x = 1}};
 static struct Cell ascii[128];
 static char chars[128][2];
 static V character(unsigned char c) {
   chars[c][0] = (char)c;
   ascii[c].type = TEXT;
+  ascii[c].n = c != 0;
   ascii[c].s = chars[c];
   return &ascii[c];
 }
@@ -47,7 +60,7 @@ V br_error;
 static V cli;
 static bool streaming;
 extern V event_packet(V);
-extern char *br_json(const char *, const char *);
+
 static V create(int kind) {
   V v = reusable;
   if (v) {
@@ -77,6 +90,11 @@ static void mark(V v) {
   if (!v || v->mark)
     return;
   v->mark = 1;
+  if (v->type == TEXT) {
+    if (v->borrowed)
+      mark(v->view.parent);
+    return;
+  }
   for (size_t i = 0; i < v->n; i++)
     mark(v->data[i]);
 }
@@ -95,8 +113,10 @@ static void collect(bool all) {
       p = &v->next;
     } else {
       *p = v->next;
-      free(v->data);
-      free(v->s);
+      if (v->type != TEXT)
+        free(v->data);
+      if (v->s && v->s != v->small && !v->borrowed)
+        free(v->s);
       v->next = reusable;
       reusable = v;
     }
@@ -107,11 +127,12 @@ static V num(double x) {
   v->x = x;
   return v;
 }
-static V boolean(bool x) { return &flags[x]; }
-bool truth(V v) { return v && (v->type != BOOL || v->x != 0); }
+static V br_boolean(bool x) { return &flags[x]; }
+bool truth(V v) { return v && (v->type != BBOOL || v->x != 0); }
 static V owned(char *s) {
   V v = create(TEXT);
   v->s = s;
+  v->n = strlen(s);
   return v;
 }
 static V text(const char *s) {
@@ -125,15 +146,18 @@ static V literal_string(char *s) {
   static struct Cell pool[8192];
   size_t pos = ((uintptr_t)s * 2654435761u) % 8192;
   V v = &pool[pos];
+  if (v->s == s)
+    return v;
   if (v->s && v->s != s)
     return text(s);
   v->type = TEXT;
   v->s = s;
+  v->n = strlen(s);
   return v;
 }
 V br_num(double x) { return num(x); }
 double br_float(V v) { return v ? v->x : 0; }
-V br_bool(bool b) { return boolean(b); }
+V br_bool(bool b) { return br_boolean(b); }
 static V error(const char *msg) {
   if (!br_error)
     br_error = text(msg);
@@ -142,18 +166,54 @@ static V error(const char *msg) {
 static const char *str(V v) {
   if (!v)
     return "none";
-  if (v->type == BOOL)
+  if (v->type == BBOOL)
     return v->x ? "true" : "false";
-  if (v->type == NUM && !v->s)
-    asprintf(&v->s, "%.15g", v->x);
+  if (v->type == TEXT && v->borrowed) {
+    char *copy = strndup(v->s, v->n);
+    v->s = copy;
+    v->borrowed = false;
+  }
+  if (v->type == NUM && !v->s) {
+    v->s = malloc(48);
+    snprintf(v->s, 48, "%.15g", v->x);
+  }
   if (v->s)
     return v->s;
   return "[object]";
 }
+// Views keep the backing cell alive. Only C APIs requiring a terminator
+// materialize.
+static V slice_text(V a, size_t from, size_t n) {
+  if (!n)
+    return character(0);
+  if (n == 1 && (unsigned char)a->s[from] < 128)
+    return character(a->s[from]);
+  if (!from && n == a->n)
+    return a;
+  V v = create(TEXT);
+  v->s = a->s + from;
+  v->n = n;
+  v->borrowed = true;
+  v->view.parent = a->borrowed ? a->view.parent : a;
+  v->view.offset = (a->borrowed ? a->view.offset : 0) + from;
+  return v;
+}
+size_t br_size(V v) { return v->n; }
+V *br_items(V v) { return v->data; }
+static void reserve(V v, size_t n) {
+  if (n <= v->cap)
+    return;
+  if (n > SIZE_MAX / sizeof(V))
+    abort();
+  V *next = realloc(v->data, n * sizeof(V));
+  if (!next)
+    abort();
+  v->data = next;
+  v->cap = n;
+}
 static V push(V v, V x) {
   if (v->n == v->cap) {
-    v->cap = v->cap ? v->cap * 2 : 4;
-    v->data = realloc(v->data, v->cap * sizeof(V));
+    reserve(v, v->cap ? v->cap * 2 : 8);
   }
   v->data[v->n++] = x;
   return v;
@@ -163,9 +223,11 @@ static bool eq(V a, V b) {
     return true;
   if (!a || !b || a->type != b->type)
     return false;
-  if (a->type == TEXT || a->type == TAG)
+  if (a->type == TEXT)
+    return a->n == b->n && !memcmp(a->s, b->s, a->n);
+  if (a->type == TAG)
     return strcmp(a->s, b->s) == 0;
-  return (a->type == NUM || a->type == BOOL) && a->x == b->x;
+  return (a->type == NUM || a->type == BBOOL) && a->x == b->x;
 }
 static long indexof(V v, V k) {
   if (v->type == MAP) {
@@ -200,6 +262,7 @@ static V split(const char *s, const char *sep) {
   V out = create(LIST);
   size_t n = strlen(sep);
   if (!n) {
+    reserve(out, strlen(s));
     while (*s) {
       const char *p = s++;
       while ((*s & 192) == 128)
@@ -220,10 +283,23 @@ static V split(const char *s, const char *sep) {
 extern V br_init(void), event_start(void), event_update(V), event_draw(void),
     event_collide(V);
 extern int br_game(void);
+#if !defined(BR_GL) && !defined(BR_COCOA)
+static void window_run(void) {
+  fprintf(stderr, "This build has no window backend.\n");
+  exit(1);
+}
+static bool window_key(const char *key) {
+  return getenv("BRZ_HEADLESS_FRAMES") && !strcmp(key, "space");
+}
+static void window_box(double x, double y, double w, double h, const char *s) {}
+static void window_label(const char *s, double x, double y, double size,
+                         const char *c) {}
+#else
 extern void window_run(void);
 extern bool window_key(const char *);
 extern void window_box(double, double, double, double, const char *);
 extern void window_label(const char *, double, double, double, const char *);
+#endif
 struct Rect {
   double x, y, w, h;
 };
@@ -306,19 +382,61 @@ enum Opcode {
 #undef OP
 };
 #define X(v) ((v) ? (v)->x : 0)
-V rt(int op, V a, V b, V c, V d, V e) {
+#ifdef BR_GL
+#include "graphics.h"
+#endif
+V rt(int op, V a, V b, V c, V d, V e, V f) {
+  if (op == BR_asset) {
+    FILE *in = fopen(str(a), "rb");
+    if (!in)
+      return error(str(a));
+    const char *alphabet =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    fseek(in, 0, SEEK_END);
+    long len = ftell(in);
+    rewind(in);
+    if (len < 0 || len > 64 * 1024 * 1024) {
+      fclose(in);
+      return error("invalid texture size");
+    }
+    char *out = malloc(24 + 4 * ((len + 2) / 3));
+    strcpy(out, "data:image/png;base64,");
+    char *p = out + strlen(out);
+    for (long i = 0; i < len; i += 3) {
+      unsigned x = (unsigned)fgetc(in) << 16;
+      if (i + 1 < len)
+        x |= (unsigned)fgetc(in) << 8;
+      if (i + 2 < len)
+        x |= (unsigned)fgetc(in);
+      for (int j = 0; j < 4; j++)
+        *p++ = (i + j > len) ? '=' : alphabet[(x >> (18 - 6 * j)) & 63];
+    }
+    *p = 0;
+    fclose(in);
+    return owned(out);
+  }
+  if (op == BR_texture)
+    return a;
+  if (op == BR_drawtext)
+    op = BR_label;
+  if (op >= BR_camera) {
+#ifdef BR_GL
+    graphics(op, a, b, c, d, e, f);
+#endif
+    return NULL;
+  }
   if (op == BR_text)
     return literal_string((char *)a);
   if (op == BR_number)
     return num(strtod((char *)a, NULL));
   if (op == BR_bool)
-    return boolean(!strcmp((char *)a, "true"));
+    return br_boolean(!strcmp((char *)a, "true"));
   if (op == BR_equal)
-    return boolean(eq(a, b));
+    return br_boolean(eq(a, b));
   if (op == BR_unequal)
-    return boolean(!eq(a, b));
+    return br_boolean(!eq(a, b));
   if (op == BR_not)
-    return boolean(!truth(a));
+    return br_boolean(!truth(a));
   if (op == BR_list)
     return create(LIST);
   if (op == BR_map)
@@ -326,10 +444,11 @@ V rt(int op, V a, V b, V c, V d, V e) {
   if (op == BR_variant) {
     V v = owned(strdup(str(a)));
     v->type = TAG;
+    v->n = 0;
     return v;
   }
   if (op == BR_tag_is)
-    return boolean(!strcmp(str(a), str(b)));
+    return br_boolean(!strcmp(str(a), str(b)));
   if (op == BR_args)
     return cli;
   if (op == BR_print) {
@@ -346,17 +465,18 @@ V rt(int op, V a, V b, V c, V d, V e) {
     return error(str(a));
   if (op == BR_str)
     return text(str(a));
+  if (op == BR_host)
+    return text(host_target());
+  if (op == BR_time)
+    return num(seconds());
   if (op == BR_exe_dir) {
-    char path[PATH_MAX], buf[PATH_MAX];
-    uint32_t n = sizeof path;
-    if (_NSGetExecutablePath(path, &n) || !realpath(path, buf))
-      return error("cannot locate executable");
-    *strrchr(buf, '/') = 0;
-    return text(buf);
+    char buf[PATH_MAX];
+    return program_dir(buf) ? text(buf) : error("cannot locate executable");
   }
   if (op == BR_temp_dir) {
-    char dir[]="/tmp/breeze.XXXXXX";
-    return mkdtemp(dir) ? text(dir) : error("cannot create temporary directory");
+    char buf[PATH_MAX];
+    return scratch(buf) ? text(buf)
+                        : error("cannot create temporary directory");
   }
   if (op == BR_json_field)
     return owned(br_json(str(a), str(b)));
@@ -386,7 +506,7 @@ V rt(int op, V a, V b, V c, V d, V e) {
     return NULL;
   }
   if (op == BR_is_grounded)
-    return boolean(grounded);
+    return br_boolean(grounded);
   if (op == BR_body_x)
     return num(body.x);
   if (op == BR_body_y)
@@ -394,7 +514,7 @@ V rt(int op, V a, V b, V c, V d, V e) {
   if (!a)
     return error("unexpected none");
   if (op == BR_held)
-    return boolean(window_key(str(a)));
+    return br_boolean(window_key(str(a)));
   if (op == BR_box) {
     window_box(X(a), X(b), X(c), X(d), str(e));
     return NULL;
@@ -442,7 +562,7 @@ V rt(int op, V a, V b, V c, V d, V e) {
       (op == BR_erase)) {
     long i = indexof(a, b);
     if (op == BR_has)
-      return boolean(i >= 0);
+      return br_boolean(i >= 0);
     if (op == BR_put) {
       if (i >= 0)
         a->data[i] = c;
@@ -474,6 +594,13 @@ V rt(int op, V a, V b, V c, V d, V e) {
   }
   if ((op == BR_keys) || (op == BR_snapshot)) {
     V list = create(LIST);
+    reserve(list, a->n);
+    if (op == BR_snapshot) {
+      list->n = a->n;
+      if (a->n)
+        memcpy(list->data, a->data, sizeof(V) * a->n);
+      return list;
+    }
     for (size_t i = 0; i < a->n; i += (op == BR_keys) ? 2 : 1)
       push(list, a->data[i]);
     return list;
@@ -509,16 +636,20 @@ V rt(int op, V a, V b, V c, V d, V e) {
     return out;
   }
   if (op == BR_length)
-    return num(a->type == TEXT  ? strlen(a->s)
-               : a->type == MAP ? a->n / 2
-                                : a->n);
+    return num(a->type == TEXT ? a->n : a->type == MAP ? a->n / 2 : a->n);
   if ((op == BR_add) && a->type == TEXT) {
-    const char *right = str(b);
-    size_t n = strlen(a->s), m = strlen(right);
-    char *out = malloc(n + m + 1);
-    memcpy(out, a->s, n);
-    memcpy(out + n, right, m + 1);
-    return owned(out);
+    size_t n = a->n, m = b->n;
+    if (!m)
+      return a;
+    if (!n)
+      return b;
+    V v = create(TEXT);
+    v->n = n + m;
+    v->s = v->n < sizeof(v->small) ? v->small : malloc(v->n + 1);
+    memcpy(v->s, a->s, n);
+    memcpy(v->s + n, b->s, m);
+    v->s[v->n] = 0;
+    return v;
   }
   if (op == BR_add)
     return num(X(a) + X(b));
@@ -533,13 +664,13 @@ V rt(int op, V a, V b, V c, V d, V e) {
   if (op == BR_neg)
     return num(-X(a));
   if (op == BR_less)
-    return boolean(X(a) < X(b));
+    return br_boolean(X(a) < X(b));
   if (op == BR_greater)
-    return boolean(X(a) > X(b));
+    return br_boolean(X(a) > X(b));
   if (op == BR_le)
-    return boolean(X(a) <= X(b));
+    return br_boolean(X(a) <= X(b));
   if (op == BR_ge)
-    return boolean(X(a) >= X(b));
+    return br_boolean(X(a) >= X(b));
   if (op == BR_abs)
     return num(fabs(X(a)));
   if (op == BR_floor)
@@ -547,25 +678,25 @@ V rt(int op, V a, V b, V c, V d, V e) {
   if (op == BR_sin)
     return num(sin(X(a)));
   if (op == BR_random)
-    return num(X(a) + (X(b) - X(a)) * arc4random() / 4294967296.);
-  const char *s = str(a);
-  size_t n = strlen(s);
+    return num(X(a) +
+               (X(b) - X(a)) * ((double)rand() / ((double)RAND_MAX + 1)));
+  const char *s = a->type == TEXT ? a->s : str(a);
+  size_t n = a->type == TEXT ? a->n : strlen(s);
   if (op == BR_byte_count)
     return num(n);
   if (op == BR_decimal)
-    return num(strtod(s, NULL));
+    return num(strtod(str(a), NULL));
   if (op == BR_is_alpha)
-    return boolean(n == 1 && isalpha((unsigned char)*s));
+    return br_boolean(n == 1 && isalpha((unsigned char)*s));
   if (op == BR_is_digit)
-    return boolean(n == 1 && isdigit((unsigned char)*s));
+    return br_boolean(n == 1 && isdigit((unsigned char)*s));
   if (op == BR_char_at)
-    return X(b) >= 0 && X(b) < n ? owned(strndup(s + (size_t)X(b), 1))
-                                 : text("");
+    return X(b) >= 0 && X(b) < n ? slice_text(a, (size_t)X(b), 1) : text("");
   if (op == BR_slice) {
     long i = X(b), j = X(c);
     if (i < 0 || j < i || (size_t)j > n)
       return error("invalid slice");
-    return owned(strndup(s + i, j - i));
+    return slice_text(a, i, j - i);
   }
   if (op == BR_trim) {
     while (n && isspace((unsigned char)*s)) {
@@ -574,17 +705,16 @@ V rt(int op, V a, V b, V c, V d, V e) {
     }
     while (n && isspace((unsigned char)s[n - 1]))
       n--;
-    if (s == a->s && !s[n])
-      return a;
-    return owned(strndup(s, n));
+    return slice_text(a, s - a->s, n);
   }
+  s = str(a);
   if (op == BR_contains)
-    return boolean(strstr(s, str(b)) != NULL);
+    return br_boolean(strstr(s, str(b)) != NULL);
   if (op == BR_starts_with)
-    return boolean(strncmp(s, str(b), strlen(str(b))) == 0);
+    return br_boolean(strncmp(s, str(b), strlen(str(b))) == 0);
   if (op == BR_ends_with) {
     size_t m = strlen(str(b));
-    return boolean(m <= n && !strcmp(s + n - m, str(b)));
+    return br_boolean(m <= n && !strcmp(s + n - m, str(b)));
   }
   if (op == BR_split)
     return split(s, str(b));
@@ -592,15 +722,14 @@ V rt(int op, V a, V b, V c, V d, V e) {
     return join(split(s, str(b)), str(c));
   if (op == BR_file_exists) {
     struct stat st;
-    return boolean(!stat(s, &st) && S_ISREG(st.st_mode));
+    return br_boolean(!stat(s, &st) && S_ISREG(st.st_mode));
   }
   if (op == BR_absolute) {
     char path[PATH_MAX];
-    return text(realpath(s, path) ? path : s);
+    return text(absolute_path(s, path) ? path : s);
   }
   if (op == BR_run_command) {
-    int rc = system(s);
-    return num(rc >= 0 && WIFEXITED(rc) ? WEXITSTATUS(rc) : 1);
+    return num(exec_shell(s));
   }
   if (op == BR_read_file) {
     FILE *f = fopen(s, "rb");
@@ -630,6 +759,11 @@ V rt(int op, V a, V b, V c, V d, V e) {
   return error("unsupported operation");
 }
 int main(int argc, char **argv) {
+#ifdef _WIN32
+  _setmode(_fileno(stdin), _O_BINARY);
+  _setmode(_fileno(stdout), _O_BINARY);
+#endif
+  srand((unsigned)(seconds() * 1e6));
   cli = create(LIST);
   for (int i = 1; i < argc; i++)
     push(cli, text(argv[i]));
@@ -638,7 +772,7 @@ int main(int argc, char **argv) {
   event_start();
   report();
   while (streaming) {
-    V packet = rt(BR_read_packet, NULL, NULL, NULL, NULL, NULL);
+    V packet = rt(BR_read_packet, NULL, NULL, NULL, NULL, NULL, NULL);
     if (!packet->s[0])
       break;
     event_packet(packet);

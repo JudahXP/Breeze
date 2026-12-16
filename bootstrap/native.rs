@@ -276,3 +276,18 @@ fn f_temp_dir()->String{
  std::fs::create_dir(&p).unwrap();
  p.to_string_lossy().into_owned()
 }
+
+fn f_host_target()->String {
+    let os = if cfg!(windows) {"windows"} else if cfg!(target_os="macos") {"macos"} else {"linux"};
+    format!("{}-{}",os,if cfg!(target_arch="aarch64") {"arm64"} else {"x64"})
+}
+fn f_asset_data(path:String)->String {
+    let bytes = std::fs::read(path).expect("missing texture");
+    let table = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out=String::from("data:image/png;base64,");
+    for part in bytes.chunks(3) {
+        let x=((part[0] as usize)<<16)|((*part.get(1).unwrap_or(&0) as usize)<<8)|(*part.get(2).unwrap_or(&0) as usize);
+        for i in 0..4 {out.push(if i>part.len(){'='}else{table[(x>>(18-i*6))&63] as char});}
+    }
+    out
+}

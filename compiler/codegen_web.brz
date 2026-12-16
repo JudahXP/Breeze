@@ -1,5 +1,7 @@
 fn web_export(body_text: text) -> text:
     let script = embed("../runtime/common.js") + body_text + "\n"
+    if graphics:
+        script = embed("../runtime/common.js") + embed("../runtime/graphics.js") + body_text + "\n"
     let step = ""
     if physics:
         script = embed("../runtime/physics.js") + script

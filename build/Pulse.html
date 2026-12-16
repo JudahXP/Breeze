@@ -12,9 +12,9 @@ button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
 const f_held=k=>keys.has(k);
-function f_box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_box(x,y,w,h,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
 function f_clear(c){f_box(0,0,960,540,c)}
-function f_label(s,x,y,size,color){ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+function f_label(s,x,y,size,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
 const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
 addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
 addEventListener('keyup',e=>keys.delete(key(e)));
@@ -88,6 +88,7 @@ const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_e
 const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
 const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
 const show_optional=x=>x==null?'none':String(x);
+const f_seconds=()=>performance.now()/1000;
 let b_runner;
 let b_barrier;
 let b_speed;
@@ -232,6 +233,7 @@ function frame(now){
    if(typeof event_update==="function")event_update(dt);
 stepPhysics(dt);
    if(typeof event_draw==='function')event_draw();
+   if(typeof flushScene==='function')flushScene();
  }
  last=now;requestAnimationFrame(frame);
 }

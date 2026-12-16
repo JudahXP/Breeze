@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breeze · Arcade</title>
+<style>
+body{margin:0;background:#070b16;color:#bbc6de;display:grid;place-content:center;height:100dvh;font:14px system-ui}
+main{width:min(94vw,1100px,147vh)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+b{color:#78f3da;letter-spacing:3px}canvas{display:block;width:100%;border-radius:14px;box-shadow:0 0 0 1px #27354f,0 20px 80px #030510;touch-action:none}
+button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px;padding:8px 16px;cursor:pointer}
+</style>
+<main><header><b>≈ BREEZE</b><button id="pause">Pause</button></header>
+<canvas width="960" height="540"></canvas><footer><span>Keyboard or touch · Tap to send Space</span><span>.brz</span></footer></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
+const f_held=k=>keys.has(k);
+function f_box(x,y,w,h,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_clear(c){f_box(0,0,960,540,c)}
+function f_label(s,x,y,size,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
+addEventListener('keyup',e=>keys.delete(key(e)));
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);keys.add('space');keys.add(e.offsetX<canvas.clientWidth/2?'left':'right')};
+canvas.onlostpointercapture=()=>keys.clear();
+let paused=false,last;
+const button=document.querySelector('button');
+button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause'};
+addEventListener('blur',()=>{keys.clear();if(!paused)button.click()});
+const show = String, log = console.log, f_abs = Math.abs, f_floor = Math.floor, f_sin = Math.sin;
+const f_random = (a,b) => a + Math.random()*(b-a);
+const f_vec2=(x,y)=>({x,y}), f_vec3=(x,y,z)=>({x,y,z});
+const zipVec=(a,b,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,f(a[k],typeof b==='number'?b:b[k])]));
+const v_add=(a,b)=>zipVec(a,b,(x,y)=>x+y), v_sub=(a,b)=>zipVec(a,b,(x,y)=>x-y);
+const v_mul=(a,b)=>zipVec(a,b,(x,y)=>x*y), v_div=(a,b)=>zipVec(a,b,(x,y)=>x/y);
+const v_scale=v_mul, v_divide=v_div;
+const m_length=a=>Math.hypot(...Object.values(a)), m_distance=(a,b)=>m_length(v_sub(a,b));
+const m_normalized=a=>v_div(a,m_length(a)||1);
+const m_push=(a,x)=>a.push(x), m_pop=a=>a.pop();
+function m_remove(a,x){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}
+const m_has=(m,k)=>m.has(k), m_erase=(m,k)=>m.delete(k), m_keys=m=>Array.from(m.keys());
+const m_trim=s=>s.trim(), m_split=(s,p)=>p?s.split(p):Array.from(s);
+const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_ends_with=(s,p)=>s.endsWith(p);
+const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
+const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
+const show_optional=x=>x==null?'none':String(x);
+const f_seconds=()=>performance.now()/1000;
+// Composite a depth-buffered WebGL pass before the next Canvas overlay.
+const textures=new Map();
+function f_load_texture(path){
+  if(!textures.has(path)){
+    const image=new Image();
+    image.src=path;
+    textures.set(path,image);
+  }
+  return path;
+}
+function f_draw_sprite(path,x,y,w,h,angle){
+  flushScene();
+  const image=textures.get(path);
+  if(!image?.naturalWidth)return;
+  ctx.save();
+  ctx.translate(x+w/2,y+h/2);
+  ctx.rotate(angle*Math.PI/180);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,-w/2,-h/2,w,h);
+  ctx.restore();
+}
+function f_draw_text(...args){f_label(...args)}
+let scene, pending=false;
+function flushScene(){
+  if(pending)ctx.drawImage(scene.canvas,0,0);
+  pending=false;
+}
+function createScene(){
+  const surface=document.createElement('canvas');
+  surface.width=960; surface.height=540;
+  const gl=surface.getContext('webgl');
+  if(!gl)throw Error('Breeze needs WebGL for 3D');
+  const program=gl.createProgram();
+  function shader(type,source){
+    const s=gl.createShader(type);
+    gl.shaderSource(s,source);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);
+  }
+  shader(gl.VERTEX_SHADER,`
+    attribute vec3 point, normal;
+    uniform vec3 eye, rightAxis, upAxis, forwardAxis, light, tint;
+    uniform float zoom;
+    varying vec3 color;
+    void main(){
+      vec3 v=point-eye;
+      float z=dot(v,forwardAxis);
+      gl_Position=vec4(dot(v,rightAxis)*zoom*.5625,dot(v,upAxis)*zoom,1.0004*z-.20004,z);
+      color=tint*(vec3(.34,.34,.38)+.76*max(0.,dot(light,normal)));
+    }`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec3 color;
+    void main(){gl_FragColor=vec4(color,1.);}`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  for(const [name,offset] of [['point',0],['normal',12]]){
+    const loc=gl.getAttribLocation(program,name);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,offset);
+  }
+  return gl;
+}
+function uniform(name,v){scene.uniform3f(scene.getUniformLocation(scene.getParameter(scene.CURRENT_PROGRAM),name),v.x,v.y,v.z)}
+const cross3=(a,b)=>f_vec3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+let sunlight=f_vec3(-.45,.9,.5);
+function f_set_light_dir(dir){sunlight=dir}
+function f_set_camera_3d(eye,target,fov){
+  scene??=createScene();
+  pending=true;
+  scene.clear(scene.COLOR_BUFFER_BIT|scene.DEPTH_BUFFER_BIT);
+  const f=m_normalized(v_sub(target,eye));
+  const r=m_normalized(cross3(f,Math.abs(f.y)>.999?f_vec3(0,0,1):f_vec3(0,1,0)));
+  uniform('eye',eye);uniform('forwardAxis',f);uniform('rightAxis',r);uniform('upAxis',cross3(r,f));
+  scene.uniform1f(scene.getUniformLocation(scene.getParameter(scene.CURRENT_PROGRAM),'zoom'),1/Math.tan(fov*Math.PI/360));
+}
+function f_draw_mesh(vertices,p,size,rot,color){
+  const [x,y,z]=[rot.x,rot.y,rot.z].map(a=>a*Math.PI/180);
+  const [sx,sy,sz]=[x,y,z].map(Math.sin),[cx,cy,cz]=[x,y,z].map(Math.cos);
+  function transform(v){
+    const a=v.x*size.x,b=v.y*size.y,c=v.z*size.z;
+    const d=b*cx-c*sx,e=b*sx+c*cx,g=a*cy+e*sy;
+    return f_vec3(p.x+g*cz-d*sz,p.y+d*cz+g*sz,p.z+e*cy-a*sy);
+  }
+  const data=[];
+  for(let i=0;i+2<vertices.length;i+=3){
+    const a=transform(vertices[i]),b=transform(vertices[i+1]),c=transform(vertices[i+2]);
+    const n=m_normalized(cross3(v_sub(b,a),v_sub(c,a)));
+    for(const v of [a,b,c])data.push(v.x,v.y,v.z,n.x,n.y,n.z);
+  }
+  const rgb=parseInt(color.replace('#',''),16);
+  uniform('tint',f_vec3((rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255));
+  uniform('light',m_normalized(sunlight));
+  scene.bufferData(scene.ARRAY_BUFFER,new Float32Array(data),scene.STREAM_DRAW);
+  scene.drawArrays(scene.TRIANGLES,0,data.length/6);
+}
+const zero3=f_vec3(0,0,0);
+const corners=Array.from({length:8},(_,i)=>f_vec3((i&1)-.5,((i>>1)&1)-.5,(i>>2)-.5));
+const quad=(a,b,c,d)=>[a,b,c,a,c,d];
+const block=[[4,5,7,6],[1,0,2,3],[0,4,6,2],[5,1,3,7],[2,6,7,3],[0,1,5,4]].flatMap(q=>quad(...q).map(i=>corners[i]));
+function f_draw_cube(p,s,r,c){f_draw_mesh(block,p,s,r,c)}
+function f_draw_plane(p,s,c){f_draw_mesh(block.slice(24,30),p,f_vec3(s.x,0,s.y),zero3,c)}
+const globe=[];
+function latitude(i,j){
+  const u=i*Math.PI/10,v=j*Math.PI/12;
+  return f_vec3(Math.cos(u)*Math.cos(v),Math.sin(v),Math.sin(u)*Math.cos(v));
+}
+for(let i=0;i<20;i++)for(let j=-6;j<6;j++)
+  globe.push(...quad(latitude(i,j),latitude(i,j+1),latitude(i+1,j+1),latitude(i+1,j)));
+function f_draw_sphere(p,r,c){f_draw_mesh(globe,p,f_vec3(r,r,r),zero3,c)}
+let b_ship;
+let b_wing;
+let b_gate;
+let b_gap;
+let b_score;
+let b_best;
+let b_playing;
+let b_ready;
+let b_clock;
+let b_bank;
+function br_init() {
+
+b_ship = f_vec3(0, 0.55, 0);
+b_wing = [f_vec3((-0.9), 0, 0.5),f_vec3(0, 0.33, 0.4),f_vec3(0, 0, (-1)),f_vec3(0, 0.33, 0.4),f_vec3(0.9, 0, 0.5),f_vec3(0, 0, (-1))];
+b_gate = (-17);
+b_gap = 3;
+b_score = 0;
+b_best = 0;
+b_playing = false;
+b_ready = true;
+b_clock = 0;
+b_bank = 0;
+}
+function event_update(b_delta) {
+
+b_clock = (b_clock + b_delta);
+if ((!f_held("space"))) {
+b_ready = true;
+}
+if (((b_ready && f_held("space")) && (!b_playing))) {
+b_ready = false;
+b_playing = true;
+b_score = 0;
+b_gate = (-22);
+b_ship = f_vec3(0, 0.55, 0);
+}
+if (b_playing) {
+let b_steer = 0;
+if ((f_held("left") || f_held("a"))) {
+b_steer = (b_steer - 1);
+}
+if ((f_held("right") || f_held("d"))) {
+b_steer = (b_steer + 1);
+}
+b_bank = (b_steer * (-19));
+let b_next = v_add(b_ship,f_vec3(((b_steer * 10) * b_delta), 0, 0));
+if ((f_abs(b_next.x) < 3.75)) {
+b_ship = b_next;
+}
+b_gate = (b_gate + ((12 + f_floor(((10 * b_score) / (b_score + 10)))) * b_delta));
+if (((f_abs(b_gate) < 1.05) && (f_abs((b_ship.x - b_gap)) > 0.95))) {
+b_playing = false;
+b_bank = 0;
+b_ready = false;
+}
+if ((b_gate > 2)) {
+b_score = (b_score + 1);
+if ((b_score > b_best)) {
+b_best = b_score;
+}
+b_gap = (3 * (f_floor(f_random(0, 3)) - 1));
+b_gate = (-23);
+}
+}
+}
+function event_draw() {
+
+f_clear("#120e33");
+f_set_camera_3d(f_vec3(0, 4.8, 7), f_vec3(0, 0, (-6)), 56);
+f_set_light_dir(f_vec3((-0.4), 1, 0.7));
+let b_flat = f_vec3(0, 0, 0);
+f_draw_sphere(f_vec3(0, 5, (-44)), 6, "#ff9259");
+f_draw_plane(f_vec3(0, 0, (-19)), f_vec2(9, 50), "#332368");
+for(const b_x of Array.from([(-4.5),(-1.5),1.5,4.5])){
+f_draw_cube(f_vec3(b_x, 0, (-19)), f_vec3(0.055, 0.05, 50), b_flat, "#59f6ff");
+}
+let b_z = 4;
+for(let i11=0,n11=f_floor(15);i11<n11;++i11){
+f_draw_cube(f_vec3(0, 0, b_z), f_vec3(9, 0.03, 0.034), b_flat, "#7959de");
+for(const b_side of Array.from([(-1),1])){
+let b_h = (3 + (2 * f_sin((b_z + b_clock))));
+f_draw_cube(f_vec3((b_side * 6.5), 0, b_z), f_vec3(1.2, (b_h * 2), 1.2), f_vec3(0, (b_clock * 32), 0), "#723ddd");
+f_draw_sphere(f_vec3((b_side * 6.5), (b_h + 0.42), b_z), 0.24, "#fd7bea");
+}
+b_z = (b_z - 3);
+}
+for(const b_lane of Array.from([(-3),0,3])){
+if ((b_lane != b_gap)) {
+f_draw_cube(f_vec3(b_lane, 0.78, b_gate), f_vec3(2.83, 1.56, 1), b_flat, "#ff235f");
+f_draw_cube(f_vec3(b_lane, 1.6, b_gate), f_vec3(2.85, 0.12, 1), b_flat, "#ffdf9b");
+}
+}
+f_draw_mesh(b_wing, b_ship, f_vec3(1, 1, 1), f_vec3(0, 0, b_bank), "#46ffec");
+f_draw_sphere(v_add(b_ship,f_vec3(0, 0.1, 0.4)), 0.2, "#ffffff");
+f_box(24, 20, 208, 44, "#140e32");
+f_box(654, 20, 284, 44, "#140e32");
+f_draw_text("VORTEX   /   3D", 34, 26, 26, "#68ffed");
+f_draw_text(((("GATES   " + show(b_score)) + "       BEST   ") + show(b_best)), 675, 29, 20, "#ffffff");
+if ((!b_playing)) {
+f_box(260, 436, 440, 72, "#140e32");
+f_draw_text("SPACE    /    LAUNCH", 352, 445, 23, "#ffffff");
+f_draw_text("STEER WITH A + D OR ARROW KEYS", 320, 478, 17, "#68ffed");
+}
+}
+br_init();
+
+
+if(typeof event_start==='function')event_start();
+function frame(now){
+ if(!paused){
+   const dt=Math.min((now-(last??now))/1000,.05);
+   if(typeof event_update==="function")event_update(dt);
+
+   if(typeof event_draw==='function')event_draw();
+   if(typeof flushScene==='function')flushScene();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></html>

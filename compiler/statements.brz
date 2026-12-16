@@ -163,6 +163,7 @@ fn condition(level: number):
 fn iteration(level: number, kind: text):
     let id = unique()
     let index = ""
+    let data_ptr = ""
     let limit = ""
     let name = ""
     let values = Value("","")
@@ -173,7 +174,8 @@ fn iteration(level: number, kind: text):
         check(values.kind.starts_with("list<"), "expected list")
         if target == "native":
             values.code = runtime("snapshot",[values.code])
-            limit = runtime("length",[values.code])
+            limit = ins("call i64 @br_size(ptr " + values.code + ")")
+            data_ptr = ins("call ptr @br_items(ptr " + values.code + ")")
         else:
             locals[name] = element_of(values.kind)
             if target == "unity":
@@ -187,7 +189,11 @@ fn iteration(level: number, kind: text):
         if target != "native":
             emit("for(" + choose(target == "unity","double","let") + " i" + id + "=0,n" + id + "=" + limit + ";i" + id + "<n" + id + ";++i" + id + "){")
     if target == "native":
-        if kind != "while":
+        if kind == "for":
+            index = "%index" + id
+            prologue.push("  " + index + " = alloca i64")
+            emit("  store i64 0, ptr " + index)
+        if kind != "while" and kind != "for":
             index = local_slot("index_" + id)
             store(index,literal("0","number"))
         jump("test" + id)
@@ -199,15 +205,25 @@ fn iteration(level: number, kind: text):
         if target != "native":
             emit("while(" + test + "){")
     if target == "native":
-        if kind != "while":
-            test = runtime("<",[load(index),limit])
-        branch(test,"loop" + id,"exit" + id)
-        mark_block("loop" + id)
         if kind == "for":
-            declare(name,element_of(values.kind),runtime("get",[values.code,load(index)]),false)
+            let position = ins("load i64, ptr " + index)
+            let inside = ins("icmp ult i64 " + position + ", " + limit)
+            emit("  br i1 " + inside + ", label %loop" + id + ", label %exit" + id)
+            mark_block("loop" + id)
+            let cell = ins("getelementptr inbounds ptr, ptr " + data_ptr + ", i64 " + position)
+            declare(name,element_of(values.kind),load(cell),false)
+        else:
+            if kind != "while":
+                test = runtime("<",[load(index),limit])
+            branch(test,"loop" + id,"exit" + id)
+            mark_block("loop" + id)
     suite(level)
     if target == "native":
-        if kind != "while":
+        if kind == "for":
+            let prev = ins("load i64, ptr " + index)
+            let after = ins("add nuw i64 " + prev + ", 1")
+            emit("  store i64 " + after + ", ptr " + index)
+        if kind != "while" and kind != "for":
             store(index,runtime("+",[load(index),literal("1","number")]))
         jump("test" + id)
         mark_block("exit" + id)

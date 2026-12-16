@@ -26,6 +26,18 @@ fn command(argv: list<text>):
         else:
             if arg == "--":
                 rest = true
+            if arg == "--target":
+                index += 1
+                check(index < argv.length,"missing target")
+                machine = argv[index]
+                force = true
+            if arg == "-O0" or arg == "--debug":
+                optimize = "-O0 -g"
+            if arg == "-O3":
+                optimize = "-O3"
+            if arg == "--emit-llvm" or arg == "--emit-object":
+                emit_kind = choose(arg == "--emit-llvm","llvm","object")
+                force = true
             if arg == "--native":
                 force = true
             if arg == "-o" or arg == "--output":
@@ -35,6 +47,13 @@ fn command(argv: list<text>):
             if not arg.starts_with("-"):
                 src = arg
         index += 1
+    if host_target() == "windows-x64":
+        src = src.replace("\\","/")
+        dest = dest.replace("\\","/")
+    if machine == "auto":
+        machine = host_target()
+    check(targets.has(machine),"unsupported target " + machine)
+    check(mode != "run" or (machine == host_target() and emit_kind == "binary"),"run requires a host binary")
     if src == "" and file_exists("breeze.toml"):
         for raw in read_file("breeze.toml").split("\n"):
             let pair = raw.split("=")
@@ -57,7 +76,7 @@ fn command(argv: list<text>):
     if dest == "":
         let suffix = ".html"
         if target == "native":
-            suffix = ""
+            suffix = choose(emit_kind == "llvm",".ll",choose(emit_kind == "object",".o",""))
         if target == "unity":
             suffix = ".cs"
         if target == "console":
@@ -71,8 +90,8 @@ fn command(argv: list<text>):
             check(word_char(ch), "invalid component name")
     if target == "web":
         check(dest.ends_with(".html"), "expected .html output")
-    if target == "native":
-        check(run_command("command -v clang >/dev/null") == 0,"clang missing. Install the Xcode command line tools.")
+    if target == "native" and emit_kind != "llvm":
+        check(run_command("command -v clang >/dev/null") == 0,"clang missing. Install Clang and the target SDK.")
     load_file(src)
     generate()
     let body_text = join_text(header,"\n") + "\n"
@@ -80,23 +99,12 @@ fn command(argv: list<text>):
     if folder != "":
         check(run_command("mkdir -p " + shell(folder)) == 0,"cannot create output directory")
     if target == "native":
-        let ir = dest + ".ll"
-        write_file(ir,body_text)
-        let temp = temp_dir()
-        write_file(temp + "/breeze_rt.c",embed("../runtime/breeze_rt.c"))
-        write_file(temp + "/window.m",embed("../runtime/window.m"))
-        write_file(temp + "/ops.def",embed("../runtime/ops.def"))
-        let link = "clang -O2 -Wl,-final_output,brz -Wno-override-module " + shell(ir) + " " + shell(temp + "/breeze_rt.c") + " " + shell(temp + "/window.m") + " -framework Cocoa -o " + shell(dest)
-        let status = run_command(link)
-        let cleanup = run_command("cd " + shell(temp) + " && rm -f breeze_rt.c window.m ops.def && rmdir " + shell(temp))
-        check(status == 0,"clang failed. Install the Xcode command line tools.")
-        if mode == "run":
-            exit(run_command(shell(absolute(dest)) + params))
+        link_native(body_text,dest,params)
     else:
         if target == "unity":
             write_file(dest,unity_export(body_text))
         else:
             write_file(dest,web_export(body_text))
             if mode == "run" and target == "web":
-                check(run_command("open " + shell(absolute(dest))) == 0, "could not open browser")
-    print dest
+                check(run_command(choose(host_target().starts_with("linux"),"xdg-open ",choose(host_target().starts_with("windows"),"start ","open ")) + shell(absolute(dest))) == 0, "could not open browser")
+        print dest

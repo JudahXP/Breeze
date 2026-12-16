@@ -35,7 +35,7 @@ fn runtime(op: text, params: list<text>) -> text:
     check(opcodes.has(op), "unknown runtime operation " + op)
     let actual = "i32 " + opcodes[op]
     let i = 0
-    repeat 5 times:
+    repeat 6 times:
         let val = "null"
         if i < params.length:
             val = params[i]

@@ -1,0 +1,78 @@
+# Jump the rooftop vents. The PNG is bundled into each export.
+let hero = load_texture("assets/runner.png")
+let y = 0
+let velocity = 0
+let vent = 727
+let points = 0
+let best = 0
+let running = false
+let ready = true
+let time = 0
+let scroll = 0
+
+on update:
+    time += delta
+    if not held("space"):
+        ready = true
+    if held("space") and ready:
+        ready = false
+        if not running:
+            running = true
+            points = 0
+            vent = 820
+            y = 0
+        if y == 0:
+            velocity = 730
+    if running:
+        let step = (350 + 230 * points / (points + 8)) * delta
+        vent -= step
+        scroll += step
+        if scroll > 48:
+            scroll -= 48
+        velocity -= 1800 * delta
+        y += velocity * delta
+        if y < 0:
+            y = 0
+            velocity = 0
+        if vent < 234 and vent > 138 and y < 51:
+            running = false
+            ready = false
+        if vent < -60:
+            points += 1
+            if points > best:
+                best = points
+            vent = random(765,980)
+
+on draw:
+    clear("#272058")
+    let star = 0
+    repeat 45 times:
+        box(star,80 + 74 * sin(star * 5),3,3,"#ada4ed")
+        star += 23
+    box(0,193,960,66,"#69418c")
+    box(0,259,960,161,"#ff887a")
+    box(774,110,72,100,"#ffde93")
+    box(759,124,102,73,"#ffde93")
+    let x = 0
+    repeat 24 times:
+        let roof = 286 + 62 * sin(x * 0.12)
+        box(x,roof,38,430 - roof,"#403573")
+        box(x + 6,roof + 10,7,13,"#ffb18f")
+        box(x + 19,roof + 10,7,13,"#8377b7")
+        x += 40
+    box(0,414,960,126,"#181535")
+    box(0,414,960,7,"#60f5d6")
+    let tile = 0 - scroll
+    repeat 22 times:
+        box(tile,425,42,14,"#2d4e68")
+        tile += 48
+    box(vent,363,44,51,"#ff506b")
+    box(vent - 4,359,52,9,"#ffdc9a")
+    box(vent + 7,375,30,6,"#5c2951")
+    box(vent + 7,387,30,6,"#5c2951")
+    draw_sprite(hero,158,350 - y + 3 * sin(time * 15),80,64,velocity * -0.026)
+    draw_text("SPRITE RUNNER",36,28,28,"#60f5d6")
+    draw_text("SCORE   " + str(points) + "      BEST   " + str(best),675,32,20,"#fff0c3")
+    if not running:
+        draw_text("ROOFTOP DASH",276,125,48,"#fff0c3")
+        draw_text("SPACE  /  TAP TO JUMP",353,196,21,"#ffffff")

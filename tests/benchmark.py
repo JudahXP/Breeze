@@ -30,4 +30,4 @@ with tempfile.TemporaryDirectory() as folder:
             round(statistics.median(elapsed[1:]), 2),
             "ms median",
         )
-    assert len(counts) == 1
+    assert counts == {64900} and source.stat().st_size == 270400

@@ -5,6 +5,7 @@ public sealed class @CLASS : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_abs(double x) => System.Math.Abs(x);
     static double f_floor(double x) => System.Math.Floor(x);
     static double f_sin(double x) => System.Math.Sin(x);

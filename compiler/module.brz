@@ -107,7 +107,7 @@ fn factory(name: text):
 fn generate():
     scan()
     if target == "native":
-        header.push("declare ptr @rt(i32,ptr,ptr,ptr,ptr,ptr)\ndeclare double @br_float(ptr)\ndeclare ptr @br_num(double)\ndeclare ptr @br_bool(i1)\ndeclare i1 @truth(ptr)\ndeclare ptr @root(ptr)\n@br_error = external global ptr")
+        header.push("declare ptr @rt(i32,ptr,ptr,ptr,ptr,ptr,ptr)\ndeclare i64 @br_size(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare ptr @br_items(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare double @br_float(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare ptr @br_num(double)\ndeclare ptr @br_bool(i1) nounwind memory(none)\ndeclare i1 @truth(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare ptr @root(ptr)\n@br_error = external global ptr")
     let start = Signature()
     begin_fn("br_init",start,false)
     go(0)

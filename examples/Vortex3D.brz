@@ -1,0 +1,75 @@
+# Steer the glider through the gaps. A wave blocks two lanes at a time.
+let ship = vec3(0,0.55,0)
+let wing: list<vec3> = [vec3(-0.9,0,0.5),vec3(0,0.33,0.4),vec3(0,0,-1),vec3(0,0.33,0.4),vec3(0.9,0,0.5),vec3(0,0,-1)]
+let gate = -17
+let gap = 3
+let score = 0
+let best = 0
+let playing = false
+let ready = true
+let clock = 0
+let bank = 0
+
+on update:
+    clock += delta
+    if not held("space"):
+        ready = true
+    if ready and held("space") and not playing:
+        ready = false
+        playing = true
+        score = 0
+        gate = -22
+        ship = vec3(0,0.55,0)
+    if playing:
+        let steer = 0
+        if held("left") or held("a"):
+            steer -= 1
+        if held("right") or held("d"):
+            steer += 1
+        bank = steer * -19
+        let next = ship + vec3(steer * 10 * delta,0,0)
+        if abs(next.x) < 3.75:
+            ship = next
+        gate += (12 + floor(10 * score / (score + 10))) * delta
+        if abs(gate) < 1.05 and abs(ship.x - gap) > 0.95:
+            playing = false
+            bank = 0
+            ready = false
+        if gate > 2:
+            score += 1
+            if score > best:
+                best = score
+            gap = 3 * (floor(random(0,3)) - 1)
+            gate = -23
+
+on draw:
+    clear("#120e33")
+    set_camera_3d(vec3(0,4.8,7),vec3(0,0,-6),56)
+    set_light_dir(vec3(-0.4,1,0.7))
+    let flat = vec3(0,0,0)
+    draw_sphere(vec3(0,5,-44),6,"#ff9259")
+    draw_plane(vec3(0,0,-19),vec2(9,50),"#332368")
+    for x in [-4.5,-1.5,1.5,4.5]:
+        draw_cube(vec3(x,0,-19),vec3(0.055,0.05,50),flat,"#59f6ff")
+    let z = 4
+    repeat 15 times:
+        draw_cube(vec3(0,0,z),vec3(9,0.03,0.034),flat,"#7959de")
+        for side in [-1,1]:
+            let h = 3 + 2 * sin(z + clock)
+            draw_cube(vec3(side * 6.5,0,z),vec3(1.2,h * 2,1.2),vec3(0,clock * 32,0),"#723ddd")
+            draw_sphere(vec3(side * 6.5,h + 0.42,z),0.24,"#fd7bea")
+        z -= 3
+    for lane in [-3,0,3]:
+        if lane != gap:
+            draw_cube(vec3(lane,0.78,gate),vec3(2.83,1.56,1),flat,"#ff235f")
+            draw_cube(vec3(lane,1.6,gate),vec3(2.85,0.12,1),flat,"#ffdf9b")
+    draw_mesh(wing,ship,vec3(1,1,1),vec3(0,0,bank),"#46ffec")
+    draw_sphere(ship + vec3(0,0.1,0.4),0.2,"#ffffff")
+    box(24,20,208,44,"#140e32")
+    box(654,20,284,44,"#140e32")
+    draw_text("VORTEX   /   3D",34,26,26,"#68ffed")
+    draw_text("GATES   " + str(score) + "       BEST   " + str(best),675,29,20,"#ffffff")
+    if not playing:
+        box(260,436,440,72,"#140e32")
+        draw_text("SPACE    /    LAUNCH",352,445,23,"#ffffff")
+        draw_text("STEER WITH A + D OR ARROW KEYS",320,478,17,"#68ffed")

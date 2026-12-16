@@ -5,6 +5,7 @@ import re
 
 TYPE = r"[A-Za-z_]\w*(?:<[\w<>, ?]+>)?\??"
 SYSTEM = {
+    "asset_data":"text text","host_target":"text",
     "temp_dir":"text",
     "listen":"void","json_field":"text text text",
     "join_text":"text list<text> text", "exe_dir":"text", "warn":"void text",
