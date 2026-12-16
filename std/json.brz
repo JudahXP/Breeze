@@ -1,0 +1,158 @@
+# JsonValue keeps numeric lexemes so large integers survive a round trip.
+class JsonValue:
+    kind: text
+    value: text
+    items: list<JsonValue>
+    fields: map<text,JsonValue>
+    init(tag: text, raw: text):
+        self.kind = tag
+        self.value = raw
+
+fn json_expect(v: JsonValue, kind: text):
+    if v.kind != kind:
+        throw "expected JSON " + kind + ", got " + v.kind
+
+fn get_string(v: JsonValue) -> text:
+    json_expect(v,"string")
+    return v.value
+
+fn get_number(v: JsonValue) -> number:
+    json_expect(v,"number")
+    return decimal(v.value)
+
+fn get_bool(v: JsonValue) -> bool:
+    json_expect(v,"bool")
+    return v.value == "true"
+
+fn get_list(v: JsonValue) -> list<JsonValue>:
+    json_expect(v,"list")
+    return v.items
+
+fn get_map(v: JsonValue) -> map<text,JsonValue>:
+    json_expect(v,"map")
+    return v.fields
+
+class JsonReader:
+    source: text
+    pos: number
+
+    fn ch() -> text:
+        return self.source.char_at(self.pos)
+
+    fn skip():
+        while self.pos < self.source.length and " \r\n\t".contains(self.ch()):
+            self.pos += 1
+
+    fn accept(token: text) -> bool:
+        let ok = self.ch() == token
+        if ok:
+            self.pos += 1
+        return ok
+
+    fn require(token: text):
+        if not self.accept(token):
+            throw "expected " + token + " at " + str(self.pos)
+
+    fn quoted_text() -> text:
+        self.require("\"")
+        let first = self.pos
+        while self.pos < self.source.length and self.ch() != "\"":
+            if self.accept("\\"):
+                if self.ch() == "u":
+                    self.pos += 1
+                    repeat 4 times:
+                        if self.ch() == "" or not "0123456789abcdefABCDEF".contains(self.ch()):
+                            throw "invalid JSON unicode escape"
+                        self.pos += 1
+                else:
+                    if not "\"\\/bfnrt".contains(self.ch()):
+                        throw "invalid JSON escape"
+                    self.pos += 1
+            else:
+                self.pos += 1
+        let raw = self.source.slice(first,self.pos)
+        self.require("\"")
+        return json_unquote(raw)
+
+    fn digits():
+        if not is_digit(self.ch()):
+            throw "expected JSON digit"
+        while is_digit(self.ch()):
+            self.pos += 1
+
+    fn read(level: number) -> JsonValue:
+        if level > 128:
+            throw "JSON nesting too deep"
+        self.skip()
+        let result = JsonValue("null","null")
+        if self.accept("{"):
+            result.kind = "map"
+            self.skip()
+            if not self.accept("}"):
+                let more = true
+                while more:
+                    self.skip()
+                    let key = self.quoted_text()
+                    self.skip()
+                    self.require(":")
+                    result.fields[key] = self.read(level + 1)
+                    self.skip()
+                    more = self.accept(",")
+                self.require("}")
+            return result
+        if self.accept("["):
+            result.kind = "list"
+            self.skip()
+            if not self.accept("]"):
+                let again = true
+                while again:
+                    result.items.push(self.read(level + 1))
+                    self.skip()
+                    again = self.accept(",")
+                self.require("]")
+            return result
+        if self.ch() == "\"":
+            return JsonValue("string",self.quoted_text())
+        let start = self.pos
+        if is_alpha(self.ch()):
+            while is_alpha(self.ch()):
+                self.pos += 1
+            let word = self.source.slice(start,self.pos)
+            if word == "null":
+                return result
+            if word == "true" or word == "false":
+                return JsonValue("bool",word)
+            throw "invalid JSON literal"
+        self.accept("-")
+        if not self.accept("0"):
+            self.digits()
+        if self.accept("."):
+            self.digits()
+        if self.accept("e") or self.accept("E"):
+            if not self.accept("-"):
+                self.accept("+")
+            self.digits()
+        return JsonValue("number",self.source.slice(start,self.pos))
+
+fn json_parse(input: text) -> JsonValue:
+    let reader = JsonReader()
+    reader.source = input
+    let result = reader.read(0)
+    reader.skip()
+    if reader.pos != input.length:
+        throw "trailing JSON data"
+    return result
+
+fn json_stringify(v: JsonValue) -> text:
+    let parts: list<text> = []
+    if v.kind == "map":
+        for key in v.fields.keys():
+            parts.push(json_quote(key) + ":" + json_stringify(v.fields[key]))
+        return "{" + join_text(parts,",") + "}"
+    if v.kind == "list":
+        for item in v.items:
+            parts.push(json_stringify(item))
+        return "[" + join_text(parts,",") + "]"
+    if v.kind == "string":
+        return json_quote(v.value)
+    return v.value

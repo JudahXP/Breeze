@@ -149,6 +149,12 @@ fn call_node(name: text, receiver: Value) -> Value:
     if builtin:
         if name == "set_camera_3d" or name == "set_light_dir" or name.starts_with("draw_") or name == "load_texture":
             graphics = true
+        if uses_audio(name):
+            audio_api = true
+        if uses_net(name):
+            net_api = true
+            check(mode == "lsp" or classes.has("HttpResponse"),"import std/net first")
+            check(mode == "lsp" or target != "web" or (not name.starts_with("tcp_") and not name.starts_with("udp_") and name != "socket_port"),"raw sockets unavailable in browsers, use WebSocket")
         let spec = ""
         if builtins.has(name):
             spec = builtins[name]
@@ -197,10 +203,14 @@ fn call_node(name: text, receiver: Value) -> Value:
     while peek() != ")":
         check(count < types.length, name + " expects " + str(types.length) + " arguments")
         let arg = Value("","")
-        if name == "load_texture" and mode != "lsp" and peek().starts_with(quote) and word(at + 1) == ")":
+        if count == 0 and (name == "load_texture" or name == "load_sound" or name == "play_music") and mode != "lsp" and peek().starts_with(quote) and (word(at + 1) == ")" or word(at + 1) == ","):
             let resource_path = directory(lines[current].file) + decode(take())
             check(file_exists(resource_path),"missing texture " + resource_path)
-            arg = Value("text",literal(asset_data(resource_path),"text"))
+            let uri = asset_data(resource_path)
+            if name != "load_texture":
+                let mime = choose(resource_path.ends_with(".ogg"),"ogg",choose(resource_path.ends_with(".mp3"),"mpeg","wav"))
+                uri = uri.replace("data:image/png;","data:audio/" + mime + ";")
+            arg = Value("text",literal(uri,"text"))
         else:
             arg = expression(1, types[count])
         verify(types[count], arg.kind)
@@ -277,6 +287,8 @@ fn property(receiver: Value, name: text) -> Value:
                 result.base = x
                 result.key = literal(name,"text")
                 code = runtime("field", [x,result.key])
+    if target == "native":
+        propagate()
     result.code = code
     return result
 
@@ -294,7 +306,10 @@ fn index_at(obj: Value, index: Value) -> Value:
         val.key = key
         val.code = obj.code + ".get(" + key + ")"
         if target == "native":
-            val.code = runtime("field", [obj.code,key])
+            if peek() == "=" or peek() == "to":
+                val.code = "null"
+            else:
+                val.code = external("get",[obj.code,key],false)
     return val
 
 fn primary(hint: text) -> Value:

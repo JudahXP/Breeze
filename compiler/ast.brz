@@ -61,3 +61,13 @@ fn library():
     register("args:list<text>;read_file:text text;write_file:void text text;file_exists:bool text;run_command:number text;is_digit:bool text;is_alpha:bool text;vec2:vec2 number number;vec3:vec3 number number number")
     register("temp_dir:text;listen:void;json_field:text text text;decimal:number text;join_text:text list<text> text;exit:void number;absolute:text text;exe_dir:text;byte_count:number text;warn:void text;fail:void text;read_packet:text;send_packet:void text")
     register("trim:text;split:list<text> text;replace:text text text;contains:bool text;starts_with:bool text;ends_with:bool text;char_at:text number;slice:text number number")
+    register("json_quote:text text;json_unquote:text text;save_data:void text text;load_data:text text")
+    register("load_sound:Sound text;play_sound:void Sound number;play_music:void text bool number;stop_music:void;music_volume:void number")
+    register("net_request:HttpResponse text text text text;udp_bind:number number;udp_send:number number text number text;udp_recv:text number;socket_port:number number;socket_close:void number")
+    register("tcp_listen:number number;tcp_connect:number text number;tcp_accept:number number;tcp_send:number number text;tcp_recv:text number;socket_ready:bool number;ws_connect:number text;ws_send:number number text;ws_recv:text number")
+
+fn uses_net(name: text) -> bool:
+    return name.starts_with("net_") or name.starts_with("udp_") or name.starts_with("tcp_") or name.starts_with("ws_") or name.starts_with("socket_")
+
+fn uses_audio(name: text) -> bool:
+    return name == "load_sound" or name == "play_sound" or name == "play_music" or name == "stop_music" or name == "music_volume"

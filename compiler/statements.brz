@@ -3,6 +3,7 @@ fn assign_node(dest: Value, value: Value):
     if dest.base != "":
         if target == "native":
             let unused = runtime("put",[dest.base,dest.key,value.code])
+            propagate()
         else:
             emit(dest.base + ".set(" + dest.key + "," + value.code + ");")
     else:

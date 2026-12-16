@@ -38,6 +38,8 @@ fn command(argv: list<text>):
             if arg == "--emit-llvm" or arg == "--emit-object":
                 emit_kind = choose(arg == "--emit-llvm","llvm","object")
                 force = true
+            if arg == "--dev-build":
+                developing = true
             if arg == "--native":
                 force = true
             if arg == "-o" or arg == "--output":
@@ -55,7 +57,7 @@ fn command(argv: list<text>):
     check(targets.has(machine),"unsupported target " + machine)
     check(mode != "run" or (machine == host_target() and emit_kind == "binary"),"run requires a host binary")
     if src == "" and file_exists("breeze.toml"):
-        for raw in read_file("breeze.toml").split("\n"):
+        for raw in read_file("breeze.toml").split("[dependencies]")[0].split("\n"):
             let pair = raw.split("=")
             if pair.length == 2:
                 let key = pair[0].trim()

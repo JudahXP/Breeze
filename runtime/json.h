@@ -113,3 +113,21 @@ static char *br_json(const char *data, const char *key) {
     return decode_json(p + 1, end - 1);
   return strndup(p, end - p);
 }
+static char *quote_json(const char *s) {
+  char *out = malloc(6 * strlen(s) + 3), *p = out;
+  *p++ = '"';
+  for (; *s; s++) {
+    unsigned char c = *s;
+    if (c < 32) {
+      sprintf(p, "\\u%04x", c);
+      p += 6;
+    } else {
+      if (c == '"' || c == '\\')
+        *p++ = '\\';
+      *p++ = c;
+    }
+  }
+  *p++ = '"';
+  *p = 0;
+  return out;
+}

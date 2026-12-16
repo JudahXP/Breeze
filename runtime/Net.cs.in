@@ -1,0 +1,143 @@
+    HttpResponse f_net_request(string method,string url,string body,string type){
+        var response=f_HttpResponse();
+        StartCoroutine(request(method,url,body,type,response));
+        return response;
+    }
+    System.Collections.IEnumerator request(string method,string url,string body,string type,HttpResponse result){
+        using(var req=new UnityEngine.Networking.UnityWebRequest(url,method)){
+            req.downloadHandler=new UnityEngine.Networking.DownloadHandlerBuffer();
+            if(method=="POST"){
+                req.uploadHandler=new UnityEngine.Networking.UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body));
+                req.SetRequestHeader("Content-Type",type);
+            }
+            req.timeout=15;
+            yield return req.SendWebRequest();
+            result.b_body=req.downloadHandler.text;
+            result.b_status=req.responseCode;
+            result.b_error=req.error??"";
+            result.b_done=true;
+        }
+    }
+    int nextId;
+    readonly Dictionary<double,System.Net.Sockets.UdpClient> packets=new Dictionary<double,System.Net.Sockets.UdpClient>();
+    readonly Dictionary<double,System.Net.Sockets.Socket> streams=new Dictionary<double,System.Net.Sockets.Socket>();
+    static System.Net.IPAddress host(string name)=>System.Net.IPAddress.Parse(name=="localhost"?"127.0.0.1":name);
+    double f_udp_bind(double port){
+        var socket=new System.Net.Sockets.UdpClient((int)port);
+        socket.Client.Blocking=false;
+        packets[++nextId]=socket;
+        return nextId;
+    }
+    double f_socket_port(double id){
+        var socket=packets.ContainsKey(id)?packets[id].Client:streams[id];
+        return ((System.Net.IPEndPoint)socket.LocalEndPoint).Port;
+    }
+    double f_udp_send(double id,string address,double port,string message){
+        var data=System.Text.Encoding.UTF8.GetBytes(message);
+        return packets[id].Send(data,data.Length,new System.Net.IPEndPoint(host(address),(int)port));
+    }
+    string f_udp_recv(double id){
+        if(packets[id].Available==0)return "";
+        System.Net.IPEndPoint sender=null;
+        return System.Text.Encoding.UTF8.GetString(packets[id].Receive(ref sender));
+    }
+    double addStream(System.Net.Sockets.Socket socket){
+        socket.Blocking=false;
+        streams[++nextId]=socket;
+        return nextId;
+    }
+    static System.Net.Sockets.Socket stream()=>new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp);
+    double f_tcp_listen(double port){
+        var socket=stream();
+        socket.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Any,(int)port));
+        socket.Listen(16);
+        return addStream(socket);
+    }
+    double f_tcp_accept(double id)=>streams[id].Poll(0,System.Net.Sockets.SelectMode.SelectRead)?addStream(streams[id].Accept()):0;
+    double f_tcp_connect(string address,double port){
+        var socket=stream();
+        socket.Blocking=false;
+        try{socket.Connect(host(address),(int)port);}
+        catch(System.Net.Sockets.SocketException e){
+            if(e.SocketErrorCode!=System.Net.Sockets.SocketError.WouldBlock && e.SocketErrorCode!=System.Net.Sockets.SocketError.InProgress)throw;
+        }
+        return addStream(socket);
+    }
+    double f_tcp_send(double id,string message){
+        if(!f_socket_ready(id))return 0;
+        return streams[id].Send(System.Text.Encoding.UTF8.GetBytes(message));
+    }
+    string f_tcp_recv(double id){
+        var socket=streams[id];
+        if(!socket.Poll(0,System.Net.Sockets.SelectMode.SelectRead))return "";
+        var data=new byte[65535];
+        int count=socket.Receive(data);
+        if(count==0)throw new System.Exception("Peer disconnected");
+        return System.Text.Encoding.UTF8.GetString(data,0,count);
+    }
+    sealed class WebPeer:System.IDisposable {
+        public readonly System.Net.WebSockets.ClientWebSocket socket=new System.Net.WebSockets.ClientWebSocket();
+        public readonly Queue<string> messages=new Queue<string>();
+        public readonly System.Threading.CancellationTokenSource cancel=new System.Threading.CancellationTokenSource();
+        public volatile bool sending;
+        public volatile string failure;
+        public async void Run(string url){
+            try{
+                await socket.ConnectAsync(new System.Uri(url),cancel.Token);
+                var data=new byte[8192];
+                using(var frame=new System.IO.MemoryStream()){
+                    while(socket.State==System.Net.WebSockets.WebSocketState.Open){
+                        var result=await socket.ReceiveAsync(new System.ArraySegment<byte>(data),cancel.Token);
+                        if(result.MessageType==System.Net.WebSockets.WebSocketMessageType.Close)break;
+                        frame.Write(data,0,result.Count);
+                        if(frame.Length>16777216)throw new System.Exception("message too large");
+                        if(result.EndOfMessage){
+                            lock(messages)messages.Enqueue(System.Text.Encoding.UTF8.GetString(frame.ToArray()));
+                            frame.SetLength(0);
+                        }
+                    }
+                    failure="WebSocket closed";
+                }
+            }catch(System.Exception e){failure=e.Message;}
+        }
+        public async void Send(byte[] bytes){
+            sending=true;
+            try{await socket.SendAsync(new System.ArraySegment<byte>(bytes),System.Net.WebSockets.WebSocketMessageType.Text,true,cancel.Token);}
+            catch(System.Exception e){failure=e.Message;}
+            finally{sending=false;}
+        }
+        public void Dispose(){cancel.Cancel();socket.Dispose();cancel.Dispose();}
+    }
+    readonly Dictionary<double,WebPeer> webPeers=new Dictionary<double,WebPeer>();
+    double f_ws_connect(string url){
+        var peer=new WebPeer();
+        webPeers[++nextId]=peer;
+        peer.Run(url);
+        return nextId;
+    }
+    bool f_socket_ready(double id){
+        if(webPeers.ContainsKey(id))return webPeers[id].socket.State==System.Net.WebSockets.WebSocketState.Open;
+        return packets.ContainsKey(id)||streams[id].Poll(0,System.Net.Sockets.SelectMode.SelectWrite);
+    }
+    double f_ws_send(double id,string message){
+        if(!f_socket_ready(id)||webPeers[id].sending)return 0;
+        var data=System.Text.Encoding.UTF8.GetBytes(message);
+        webPeers[id].Send(data);
+        return data.Length;
+    }
+    string f_ws_recv(double id){
+        var peer=webPeers[id];
+        lock(peer.messages)if(peer.messages.Count>0)return peer.messages.Dequeue();
+        if(peer.failure!=null)throw new System.Exception(peer.failure);
+        return "";
+    }
+    void f_socket_close(double id){
+        if(webPeers.ContainsKey(id)){webPeers[id].Dispose();webPeers.Remove(id);}
+        else if(packets.ContainsKey(id)){packets[id].Close();packets.Remove(id);}
+        else{streams[id].Close();streams.Remove(id);}
+    }
+    void releaseNetwork(){
+        foreach(var peer in webPeers.Values)peer.Dispose();
+        foreach(var socket in packets.Values)socket.Close();
+        foreach(var socket in streams.Values)socket.Close();
+    }

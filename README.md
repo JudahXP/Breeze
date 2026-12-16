@@ -1,4 +1,4 @@
-# Breeze 0.5 · .brz
+# Breeze 0.6 · .brz
 
 Breeze is a typed, event-driven language for native applications, browser games and Unity. Its syntax draws on [Skript](https://docs.skriptlang.org/structures.html), C# and C++. The compiler, its language server and all three code generators are written in [Breeze](compiler/main.brz).
 
@@ -22,16 +22,140 @@ The included **brz** is an arm64 macOS executable. Native builds need Clang and 
 
 The [MiniTokenizer](examples/MiniTokenizer.brz) recognizes identifiers, integers, strings, comments and symbols. Compare its [generated IR](build/MiniTokenizer.ll) with the compiler's own [lexer](compiler/lexer.brz).
 
+## Install Breeze 0.6
+
+From an extracted release or checkout, run one command after installing the toolchain for your platform below. No admin access is needed for the installer itself.
+
+| Platform | Command |
+|---|---|
+| macOS or Linux | `sh scripts/install.sh` |
+| Windows PowerShell | `.\scripts\install.ps1` |
+
+The installer builds a native compiler, places it under `~/.breeze/bin`, installs runtime and standard library sources under `~/.breeze`, and copies the VS Code extension to `~/.vscode/extensions/vscode-breeze`. It adds the bin directory to the user's shell profile or Windows user PATH. Restart the shell and reload VS Code. Unix accepts `BREEZE_HOME` for a different installation prefix. PowerShell accepts `-Prefix` and `-MsysRoot`. Package downloads always use the home directory. Reinstalling replaces the installed Breeze files.
+
+## Create and develop a project
+
+```sh
+brz new Echo --template game
+cd Echo
+brz test tests/smoke.brz
+brz run
+brz dev src/main.brz
+```
+
+Choose `cli` (default), `game` (Pulse), or `3d` (Vortex3D). Each project includes a manifest, entry point, assets folder, smoke test and Git ignore file. The templates use the same syntax as the examples.
+
+`brz dev` checks source and manifest files every 250 ms under the nearest project root or source directory. It rebuilds the program's LLVM module in debug mode, reuses a cached native runtime object for the same feature set and restarts the process after a successful link. A bad edit leaves the previous process running. Save a source file after changing an asset. Ctrl+C ends the session. In-memory state resets on restart. Use `save_data` for persistent progress.
+
+Uncaught native exceptions include up to 64 call sites. For example, a failed index read inside a function can produce the following trace.
+
+```text
+list index out of bounds
+  at sample.brz:3 in f_bad
+  at sample.brz:5 in event_start
+```
+
+This uses compiler-emitted runtime locations for Breeze errors, including throws, invalid indexing and unexpected none values. It is separate from DWARF and does not symbolize arbitrary OS crashes. Caught errors still carry the original text.
+
+### Packages
+
+From the project root, use `brz add ../helpers` or `brz add owner/helpers`. The latter resolves a GitHub repository using Git over HTTPS. Packages expose `src/lib.brz`, `lib.brz` or `src/main.brz` in that order. Prefer declarations without a start event. Use `import "helpers"` at the top of the program.
+
+- Install Git and tar first. A local dependency is snapshotted by Git tree hash. A remote dependency is pinned to its Git commit.
+- Keep `[dependencies]` at the end of the simple `breeze.toml` manifest. The package name matches its directory or repository. Commit both the manifest and `breeze.lock`.
+- Run `brz install` in a fresh checkout to restore missing packages in `~/.breeze/packages/`. Keep local sources at the same relative paths. Run `brz add` again to update a pin.
+- Only direct dependencies are resolved. Use relative imports inside packages. Imports share one namespace. Review package code before running it, since Breeze programs have native file and process access.
+
+### Bundled standard library
+
+The compiler embeds these [Breeze modules](std/). Import them without the file extension.
+
+| Import | Functions |
+|---|---|
+| `std/math` | `clamp(value, lo, hi)`, `lerp(a, b, t)` |
+| `std/time` | `elapsed(started)` since an earlier `seconds()` reading |
+| `std/random` | `random_int(lo, exclusive)` for a nonempty integer range |
+| `std/json` | Structured parsing, typed getters and serialization |
+| `std/net` | HTTP responses, raw sockets and WebSocket clients |
+
+### Audio
+
+```brz
+let chime: Sound = load_sound("assets/hit.wav")
+on start:
+    play_music("assets/loop.ogg", true, 0.4)
+
+on update:
+    if held("space"):
+        music_volume(0.2)
+    else:
+        music_volume(0.4)
+```
+
+Call `play_sound(chime, 0.8)` once per trigger. Playback overlaps. `play_music(path, loop, volume)` replaces the current music track. `stop_music()` stops it. Volumes are clamped to 0–1. Literal paths are relative to the source and embedded in the export. Dynamic paths use the target's filesystem or browser URL rules.
+
+Native builds use SDL2_mixer with WAV, MP3 and OGG Vorbis support. They cache up to 256 clips and use 48 effect channels. Browser builds decode with Web Audio and may need a tap or keypress to resume playback. Unity uses AudioSource and UnityWebRequestMultimedia, loading embedded files via temporary local storage. Browser and Unity codec support varies by device.
+
+### JSON and high scores
+
+```brz
+import "std/json"
+
+on start:
+    let record = json_parse("{\"best\":12,\"bonus\":true}")
+    let fields = get_map(record)
+    print get_number(fields["best"])
+    fields["best"] = JsonValue("number","24")
+    save_data("score.json",json_stringify(record))
+```
+
+`json_parse` returns a recursive `JsonValue`. Its `kind` is `string`, `number`, `bool`, `list`, `map` or `null`. Use `get_string`, `get_number`, `get_bool`, `get_list` and `get_map` on a value. Invalid syntax and mismatched getters throw. Parsing retains numeric spellings, supports escaped strings and limits nesting to 128 levels. Native text cannot contain NUL. When constructing a value manually, supply a valid JSON spelling for numbers, booleans and null. Populate `.items` or `.fields` for collections.
+
+`save_data(key, text)` and `load_data(key)` use files relative to the working directory on native targets, localStorage in browsers and PlayerPrefs in Unity. Missing keys read as empty text. Use an application-controlled filename on native targets.
+
+### HTTP and multiplayer
+
+```brz
+import "std/net"
+
+on start:
+    let reply = http_get("http://127.0.0.1:8000/")
+    if reply.done:
+        print reply.status
+        print reply.body
+```
+
+`http_get(url)` and `http_post(url, body, content_type)` return an `HttpResponse` with `status`, `body`, `error` and `done`. Native HTTP uses libcurl synchronously, with a 15-second timeout and 16 MiB body limit. Keep requests out of the frame loop. Browser fetch and UnityWebRequest complete asynchronously. Store their response globally and check `.done` in `on update`. Browsers enforce CORS.
+
+| Transport | API and behavior |
+|---|---|
+| UDP | `udp_bind(port)`, `udp_send(id, host, port, text)`, `udp_recv(id)`. Use port 0 to allocate an available port. |
+| TCP | `tcp_listen(port)`, `tcp_accept(listener)`, `tcp_connect(host, port)`, `tcp_send(id, text)`, `tcp_recv(id)`. Accept returns 0 while waiting. TCP is a byte stream. Frame messages and handle partial writes. |
+| WebSocket | `ws_connect(url)`, `ws_send(id, text)`, `ws_recv(id)`. Native ws/wss connection setup can block for up to 10 seconds. Subsequent reads and writes poll the socket. Browser and Unity connections open asynchronously. |
+| Shared | `socket_ready(id)` checks connection readiness. `socket_port(id)` reports a raw socket's local port. `socket_close(id)` releases a handle. |
+
+Raw sockets use IPv4 addresses or `localhost`. Listeners bind all local interfaces. Use a trusted network. Poll once per frame. A receive returns empty text when nothing is ready, and sends report accepted byte counts. Use short UTF-8 messages without NUL. UDP is unreliable. Native uses BSD sockets or Winsock2. Unity maps raw traffic to UdpClient and Socket and WebSockets to ClientWebSocket. HTML exports support HTTP and WebSocket clients. Raw TCP and UDP produce a browser compile error.
+
+Run [NetChat](examples/NetChat.brz) with `./brz run examples/NetChat.brz` to ping yourself. For two local windows, build once and run the following commands in separate terminals. Type letters, numbers and spaces, then press Return.
+
+```sh
+./brz build examples/NetChat.brz
+./build/NetChat 4100 4101
+./build/NetChat 4101 4100
+```
+
 ## Build on macOS, Linux or Windows
 
 The [portable bootstrap](bootstrap/brz.ll) contains the self-hosted compiler with the host triple and layout omitted. Each script links it with [the C runtime](runtime/breeze_rt.c), then uses that compiler to rebuild `compiler/main.brz` for the current host. Use a recent Clang with LLVM opaque pointers and the `memory(...)` attribute (Clang 17+ recommended). The scripts replace the local `brz` or `brz.exe`. Console builds and browser or Unity exports need no SDL installation.
 
+Install SDL2_mixer for native audio and libcurl with WebSocket headers (7.86 or later, preferably 8.x) for std/net. Check that the linked curl build enables ws and wss for WebSocket clients. On macOS Breeze looks for Homebrew curl before the system library. These libraries are optional for programs that do not use those features.
+
 ### macOS ARM64 and x64
 
-Install Apple's command line tools. To build the two new native games, install the SDL packages for your Mac's architecture. The original 2D games still use Cocoa on macOS.
+Install Apple's command line tools. To build the native showcases, install the SDL packages for your Mac's architecture. The original 2D games still use Cocoa on macOS.
 
 ```sh
-brew install pkg-config sdl2 sdl2_image sdl2_ttf
+brew install pkg-config sdl2 sdl2_image sdl2_ttf sdl2_mixer curl
 ./scripts/build_macos.sh
 ./brz run examples/Vortex3D.brz
 ```
@@ -41,7 +165,7 @@ brew install pkg-config sdl2 sdl2_image sdl2_ttf
 On recent Ubuntu or Debian systems use the following packages. Check `clang --version` and put a recent Clang on PATH. Windowed apps need an OpenGL display.
 
 ```sh
-sudo apt install clang build-essential pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libgl1-mesa-dev fonts-dejavu-core
+sudo apt install clang build-essential pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libgl1-mesa-dev fonts-dejavu-core libsdl2-mixer-dev libcurl4-openssl-dev git
 ./scripts/build_linux.sh
 ./brz run examples/SpriteRunner.brz
 ```
@@ -51,7 +175,7 @@ sudo apt install clang build-essential pkg-config libsdl2-dev libsdl2-image-dev 
 Use MSYS2 CLANG64. In its CLANG64 terminal, install the toolchain and game libraries.
 
 ```sh
-pacman -S --needed mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-pkgconf mingw-w64-clang-x86_64-SDL2 mingw-w64-clang-x86_64-SDL2_image mingw-w64-clang-x86_64-SDL2_ttf
+pacman -S --needed mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-pkgconf mingw-w64-clang-x86_64-SDL2 mingw-w64-clang-x86_64-SDL2_image mingw-w64-clang-x86_64-SDL2_ttf mingw-w64-clang-x86_64-SDL2_mixer mingw-w64-clang-x86_64-curl git tar diffutils findutils
 ```
 
 From PowerShell in the Breeze folder, run the script. Pass `-MsysRoot D:\msys64` for a custom location. In subsequent shells keep the CLANG64 bin directory first on PATH, followed by MSYS2 usr\bin for sh and coreutils. The SDL DLLs must be available when running games.
@@ -72,10 +196,11 @@ Native builds use `-O3` by default. `--debug` and `-O0` disable optimization and
 ./brz build examples/Vortex3D.brz --target windows-x64 --emit-object -o build/game.obj
 ```
 
-Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.5 release checks emitted all five object formats and linked the compiler for all five targets. Execution was verified on Apple Silicon and under Rosetta for Intel macOS. Linux and Windows builds still need on-device verification, including the window and input drivers.
+Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.6 release checks emitted all five object formats and linked the compiler for all five targets. Execution was verified on Apple Silicon and under Rosetta for Intel macOS. Linux and Windows builds still need on-device verification, including the window and input drivers.
 
 ## Play the games
 
+- **[NeonSynth](build/NeonSynth.html)** · Press Space or tap to start. Hit the pink cursor inside the mint zone. A perfect beat is worth double. [Source](examples/NeonSynth.brz)
 - **[Vortex3D](build/Vortex3D.html)** · Press Space, then steer with A/D or the arrow keys to pass through the open lane. [Source](examples/Vortex3D.brz)
 - **[SpriteRunner](build/SpriteRunner.html)** · Tap or press Space to jump rooftop vents. Release before jumping again. [Source](examples/SpriteRunner.brz)
 
@@ -177,7 +302,7 @@ Put a file named `breeze.toml` in your project directory and run `brz build` or 
 
 ```toml
 name = "Arena"
-version = "0.5.0"
+version = "0.6.0"
 entry = "Game.brz"
 target = "web"
 ```
@@ -381,7 +506,7 @@ To rebuild from the 0.3 seed, install Python 3.9+ and rustc, then run `bootstrap
 
 The script checks both pairs with `cmp` before installing Stage 3 as `./brz`. It leaves the intermediates locally for inspection.
 
-Run `tests/release.sh` for both stages' full development suites. Python orchestrates the regression tests. Node checks the exported JavaScript, and the Unity 6 compiler validates C# and the editor importer with warnings treated as errors. Set UNITY_SCRIPTING to the editor's Unity.app/Contents/Resources/Scripting directory when using another installation. The importer harness simulates editor callbacks. It does not exercise Unity Play Mode. The native tests use BRZ_HEADLESS_FRAMES for deterministic simulation. Set BRZ_WINDOW_FRAMES to a positive integer for a bounded graphical run.
+Run `tests/release.sh` for both stages' full development suites. Python orchestrates the regression tests. The network tests use local loopback sockets and the audio tests use the SDL dummy driver. The development server tests need POSIX process groups. Node checks the exported JavaScript, and the Unity 6 compiler validates C# and the editor importer with warnings treated as errors. Set UNITY_SCRIPTING to the editor's Unity.app/Contents/Resources/Scripting directory when using another installation. The importer harness simulates editor callbacks. It does not exercise Unity Play Mode. The native tests use BRZ_HEADLESS_FRAMES for deterministic simulation. Set BRZ_WINDOW_FRAMES to a positive integer for a bounded graphical run.
 
 Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warmup and seven measured runs on 100 copies of Pulse, including process startup and excluding compilation. The benchmark checks for 270,400 input bytes and 64,900 tokens.
 
@@ -391,6 +516,7 @@ Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warm
 |---|---:|
 | 0.3 Rust, historical reference | 49.58 ms |
 | 0.4 LLVM, local baseline | 72.24 ms |
-| 0.5 LLVM, local release suite | 39.77 ms |
+| 0.5 LLVM, local baseline before the upgrade | 40.91 ms |
+| 0.6 LLVM, local release suite | 36.15 ms |
 
-The 0.5 run took 19.8% less time than the historical Rust measurement on this workload. The complete token stream matched 0.4 byte for byte. Results depend on the host and load. The runtime now caches string lengths, keeps short concatenations inline, shares backing storage for slices, and reserves list snapshot space up front. Native list iteration uses direct indexed loads from that snapshot.
+The 0.6 run took 27.1% less time than the historical Rust measurement on this workload. The complete 64,900-token stream matched 0.5 byte for byte. Results depend on the host and load. The runtime now caches string lengths, keeps short concatenations inline, shares backing storage for slices, and reserves list snapshot space up front. Native list iteration uses direct indexed loads from that snapshot.

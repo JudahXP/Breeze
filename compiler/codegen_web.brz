@@ -2,6 +2,10 @@ fn web_export(body_text: text) -> text:
     let script = embed("../runtime/common.js") + body_text + "\n"
     if graphics:
         script = embed("../runtime/common.js") + embed("../runtime/graphics.js") + body_text + "\n"
+    if audio_api:
+        script = embed("../runtime/audio.js") + script
+    if net_api:
+        script = embed("../runtime/net.js") + script
     let step = ""
     if physics:
         script = embed("../runtime/physics.js") + script
@@ -16,7 +20,7 @@ fn external(name: text, params: list<text>, member: bool) -> text:
     let code = ""
     if target == "native":
         code = runtime(name, params)
-        if name == "read_file" or name == "write_file" or name == "fail" or name == "pop" or name == "get" or name == "slice":
+        if name == "read_file" or name == "write_file" or name == "fail" or name == "pop" or name == "get" or name == "slice" or uses_net(name) or uses_audio(name) or name == "json_unquote" or name == "save_data":
             propagate()
     else:
         let fn_name = choose(member, "m_", "f_") + name

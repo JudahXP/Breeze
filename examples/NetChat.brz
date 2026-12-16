@@ -1,0 +1,83 @@
+# Loopback by default. Run with -- 4100 4101 and -- 4101 4100 for two peers.
+import "std/net"
+import "std/json"
+
+let local = 4100
+let remote = 4100
+let sock = 0
+let draft = ""
+let logbook: list<text> = []
+let down: map<text,bool> = {}
+let keys = "abcdefghijklmnopqrstuvwxyz0123456789".split("")
+let age = 0
+let alive = false
+
+fn send_chat(kind: text, content: text):
+    let packet = JsonValue("map","")
+    packet.fields["kind"] = JsonValue("string",kind)
+    packet.fields["message"] = JsonValue("string",content)
+    udp_send(sock,"127.0.0.1",remote,json_stringify(packet))
+
+on start:
+    let options = args()
+    if options.length >= 2 and is_digit(options[0].char_at(0)):
+        local = decimal(options[0])
+        remote = decimal(options[1])
+    sock = udp_bind(local)
+    keys.push("space")
+    keys.push("backspace")
+    keys.push("return")
+    for key in keys:
+        down[key] = false
+    send_chat("ping","")
+
+on update:
+    age += delta
+    if age > 2:
+        alive = false
+        age = 0
+        send_chat("ping","")
+    for key in keys:
+        if held(key) and not down[key]:
+            if key == "return" and draft.length > 0:
+                send_chat("chat",draft)
+                draft = ""
+            if key == "backspace" and draft.length > 0:
+                draft = draft.slice(0,draft.length - 1)
+            if draft.length < 48:
+                if key == "space":
+                    draft = draft + " "
+                if key.length == 1:
+                    draft = draft + key
+        down[key] = held(key)
+    let raw = udp_recv(sock)
+    if raw != "" and raw.length <= 1024:
+        try:
+            let fields = get_map(json_parse(raw))
+            let kind = get_string(fields["kind"])
+            if kind == "ping":
+                send_chat("pong","")
+            if kind == "pong":
+                alive = true
+            if kind == "chat":
+                let msg = get_string(fields["message"])
+                print msg
+                logbook.push(msg)
+                if logbook.length > 7:
+                    logbook.remove(logbook[0])
+        catch problem:
+            print problem
+
+on draw:
+    clear("#111428")
+    draw_text("NET CHAT    /    UDP",44,38,27,"#6cf5d5")
+    draw_text(str(local) + "   >   " + str(remote),610,45,18,"#adaada")
+    if alive:
+        draw_text("ONLINE",816,45,18,"#6cf5d5")
+    let y = 105
+    for msg in logbook:
+        draw_text(msg,48,y,23,"#fffaff")
+        y += 42
+    box(42,428,876,58,"#2b3057")
+    draw_text(draft + "_",58,443,23,"#6cf5d5")
+    draw_text("TYPE A MESSAGE   /   ENTER TO SEND",44,497,15,"#adaada")

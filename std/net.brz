@@ -1,0 +1,11 @@
+class HttpResponse:
+    status: number
+    body: text
+    done: bool
+    error: text
+
+fn http_get(url: text) -> HttpResponse:
+    return net_request("GET",url,"","")
+
+fn http_post(url: text, body: text, content_type: text) -> HttpResponse:
+    return net_request("POST",url,body,content_type)

@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as temp:
         else:
             assert not p.returncode and not p.stderr,(args,p.stderr)
         return p.stdout
-    assert call("--version").strip()=="Breeze 0.5.0"
+    assert call("--version").strip()=="Breeze 0.6.0"
     src=cwd/"case.brz"
     src.write_text("""class Node:
     value: number

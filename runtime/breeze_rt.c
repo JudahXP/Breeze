@@ -11,6 +11,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#if defined(BR_NET) && defined(_WIN32)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#endif
 #include "platform.h"
 #include "json.h"
 typedef struct Cell *V;
@@ -158,7 +162,15 @@ static V literal_string(char *s) {
 V br_num(double x) { return num(x); }
 double br_float(V v) { return v ? v->x : 0; }
 V br_bool(bool b) { return br_boolean(b); }
+static const char *frames[64];
+static unsigned frame_count;
+void br_trace(const char *where) {
+  if (frame_count < 64)
+    frames[frame_count++] = where;
+}
 static V error(const char *msg) {
+  if (!br_error)
+    frame_count = 0;
   if (!br_error)
     br_error = text(msg);
   return NULL;
@@ -364,6 +376,8 @@ static void step(double dt) {
 static void report(void) {
   if (br_error) {
     fprintf(stderr, "%s\n", str(br_error));
+    for (unsigned i = 0; i < frame_count; i++)
+      fprintf(stderr, "  at %s\n", frames[i]);
     exit(1);
   }
 }
@@ -385,7 +399,49 @@ enum Opcode {
 #ifdef BR_GL
 #include "graphics.h"
 #endif
+#ifdef BR_AUDIO
+#include "audio.h"
+#endif
+#ifdef BR_NET
+#include "net.h"
+#endif
 V rt(int op, V a, V b, V c, V d, V e, V f) {
+  // Literal tags and empty enum variants share the interned text pool.
+  if (op == BR_text)
+    return literal_string((char *)a);
+  if (op == BR_tag_is)
+    return br_boolean(a == b || !strcmp(str(a), str(b)));
+#ifdef BR_AUDIO
+  if (op >= BR_load_sound && op <= BR_music_volume)
+    return audio_op(op, a, b, c);
+#endif
+#ifdef BR_NET
+  if (op >= BR_net_request)
+    return net_op(op, a, b, c, d);
+#endif
+  if (op == BR_json_quote)
+    return owned(quote_json(str(a)));
+  if (op == BR_json_unquote) {
+    const char *raw = str(a);
+    for (const char *p = raw; *p; p++) {
+      if ((unsigned char)*p < 32)
+        return error("raw JSON control character");
+      if (*p == '\\' && p[1]) {
+        if (!strncmp(p + 1, "u0000", 5))
+          return error("embedded NUL in JSON");
+        p++;
+      }
+    }
+    return owned(decode_json(raw, raw + strlen(raw)));
+  }
+  if (op == BR_load_data || op == BR_save_data) {
+    if (op == BR_load_data) {
+      struct stat st;
+      if (stat(str(a), &st))
+        return text("");
+    }
+    op = op == BR_load_data ? BR_read_file : BR_write_file;
+  }
   if (op == BR_asset) {
     FILE *in = fopen(str(a), "rb");
     if (!in)
@@ -419,14 +475,12 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     return a;
   if (op == BR_drawtext)
     op = BR_label;
-  if (op >= BR_camera) {
+  if (op >= BR_camera && op <= BR_drawtext) {
 #ifdef BR_GL
     graphics(op, a, b, c, d, e, f);
 #endif
     return NULL;
   }
-  if (op == BR_text)
-    return literal_string((char *)a);
   if (op == BR_number)
     return num(strtod((char *)a, NULL));
   if (op == BR_bool)
@@ -447,8 +501,6 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     v->n = 0;
     return v;
   }
-  if (op == BR_tag_is)
-    return br_boolean(!strcmp(str(a), str(b)));
   if (op == BR_args)
     return cli;
   if (op == BR_print) {
@@ -580,7 +632,9 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
       return NULL;
     }
     if (i < 0)
-      return (op == BR_get) ? error("missing index") : NULL;
+      return (op == BR_get) ? error(a->type == LIST ? "list index out of bounds"
+                                                    : "missing index")
+                            : NULL;
     return a->data[i];
   }
   if (op == BR_remove) {

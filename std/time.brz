@@ -1,0 +1,2 @@
+fn elapsed(started: number) -> number:
+    return seconds() - started

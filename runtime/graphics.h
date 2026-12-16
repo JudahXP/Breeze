@@ -358,5 +358,5 @@ void window_run(void) {
   SDL_DestroyWindow(w);
   TTF_Quit();
   IMG_Quit();
-  SDL_Quit();
+  SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }

@@ -6,6 +6,32 @@ public sealed class MiniTokenizer : MonoBehaviour {
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
+    static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
+    static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);
+    static void f_save_data(string key,string value){PlayerPrefs.SetString(key,value);PlayerPrefs.Save();}
+    static string f_load_data(string key)=>PlayerPrefs.GetString(key,"");
+    static string f_json_quote(string value){
+        var result=new System.Text.StringBuilder("\"");
+        foreach(char ch in value){
+            if(ch<32)result.Append("\\u").Append(((int)ch).ToString("x4"));
+            else{if(ch=='"'||ch=='\\')result.Append('\\');result.Append(ch);}
+        }
+        return result.Append('"').ToString();
+    }
+    static string f_json_unquote(string value){
+        var result=new System.Text.StringBuilder();
+        for(int i=0;i<value.Length;i++){
+            char ch=value[i];
+            if(ch<32)throw new System.Exception("Invalid JSON string");
+            if(ch=='\\'){
+                ch=value[++i];
+                if(ch=='u'){ch=(char)System.Convert.ToInt32(value.Substring(i+1,4),16);i+=4;}
+                else {int k="bfnrt".IndexOf(ch);if(k>=0)ch="\b\f\n\r\t"[k];}
+            }
+            result.Append(ch);
+        }
+        return result.ToString();
+    }
     static double f_abs(double x) => System.Math.Abs(x);
     static double f_floor(double x) => System.Math.Floor(x);
     static double f_sin(double x) => System.Math.Sin(x);
@@ -20,6 +46,7 @@ public sealed class MiniTokenizer : MonoBehaviour {
         var keyboard = UnityEngine.InputSystem.Keyboard.current;
         if (keyboard == null) return false;
         if (key=="left" || key=="right" || key=="up" || key=="down") key+="Arrow";
+        if (key=="return") key="enter";
         var control = keyboard[key] as UnityEngine.InputSystem.Controls.KeyControl;
         return control != null && control.isPressed;
 #else

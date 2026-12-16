@@ -1,0 +1,5 @@
+fn random_int(lo: number, exclusive: number) -> number:
+    let result = floor(random(lo, exclusive))
+    if result >= exclusive:
+        result = exclusive - 1
+    return result

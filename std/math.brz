@@ -1,0 +1,10 @@
+fn clamp(value: number, lo: number, hi: number) -> number:
+    let answer = value
+    if answer < lo:
+        answer = lo
+    if answer > hi:
+        answer = hi
+    return answer
+
+fn lerp(a: number, b: number, t: number) -> number:
+    return a + (b - a) * t

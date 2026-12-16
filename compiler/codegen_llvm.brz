@@ -68,7 +68,15 @@ fn propagate():
     let resume = "ok" + unique()
     let bad = ins("load ptr, ptr @br_error")
     let test = ins("icmp ne ptr " + bad + ", null")
-    emit("  br i1 " + test + ", label %" + handler + ", label %" + resume)
+    let location = "generated"
+    if current < lines.length:
+        let source = lines[current]
+        let parts = source.file.split("/")
+        location = parts.pop() + ":" + str(source.row)
+    emit("  br i1 " + test + ", label %trace" + resume + ", label %" + resume)
+    mark_block("trace" + resume)
+    emit("  call void @br_trace(ptr " + constant(location + " in " + declaration_start.split("(")[0].replace("define ptr @","")) + ")")
+    jump(handler)
     mark_block(resume)
 
 fn local_slot(name: text) -> text:

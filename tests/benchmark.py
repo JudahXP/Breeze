@@ -9,10 +9,7 @@ from pathlib import Path
 with tempfile.TemporaryDirectory() as folder:
     source = Path(folder) / "sample.brz"
     source.write_bytes(Path("examples/Pulse.brz").read_bytes() * 100)
-    commands = [
-        ["build/MiniTokenizer"],
-
-    ]
+    commands = [["build/MiniTokenizer"]]
     counts = set()
     for command in commands:
         elapsed = []

@@ -9,6 +9,8 @@ for stage in brz-stage2 brz-stage3; do
   python3 tests/test03.py
   python3 tests/test04.py
   python3 tests/test05.py
+  python3 tests/test06.py
+  python3 tests/network06.py
   bash tests/unity.sh
 done
 ./brz test

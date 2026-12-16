@@ -1,6 +1,8 @@
 fn cs_type(ty: text) -> text:
     let base = optional(ty)
     let result = base
+    if base == "Sound":
+        result = "Sound"
     if base == "number":
         result = "double"
     if base == "text":
@@ -39,4 +41,19 @@ fn unity_export(body_text: text) -> text:
         if graphics:
             support = support.replace("void OnDestroy() {","void OnDestroy() { releaseTextures();")
         result = result + "\n" + support
+    let dispose = ""
+    if audio_api:
+        result = result + "\n" + embed("../runtime/Audio.cs.in")
+        dispose = dispose + "releaseAudio();"
+    if net_api:
+        result = result + "\n" + embed("../runtime/Net.cs.in")
+        dispose = dispose + "releaseNetwork();"
+    if dispose != "":
+        if result.contains("void OnDestroy() {"):
+            result = result.replace("void OnDestroy() {","void OnDestroy() {" + dispose)
+        else:
+            if result.contains("void OnDestroy(){"):
+                result = result.replace("void OnDestroy(){","void OnDestroy(){" + dispose)
+            else:
+                result = result + "\nvoid OnDestroy(){" + dispose + "}"
     return template.replace("@CLASS", component).replace("@BODY", result)

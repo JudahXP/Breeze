@@ -10,6 +10,7 @@ import "parser.brz"
 import "statements.brz"
 import "module.brz"
 import "targets.brz"
+import "projects.brz"
 import "cli.brz"
 import "lsp.brz"
 import "tests.brz"
@@ -20,9 +21,10 @@ on start:
     let argv = args()
     try:
         if argv.length == 0 or argv[0] == "--version" or argv[0] == "--help":
-            print "Breeze 0.5.0"
+            print "Breeze 0.6.0"
             if argv.length == 0 or argv[0] == "--help":
                 print "brz build|run|web|unity [file.brz] [-o output] [--native] [--target NAME] [--debug|-O0|-O3] [--emit-llvm|--emit-object] [-- args...]"
+                print "brz new NAME [--template cli|game|3d] | add PACKAGE | install | dev FILE.brz"
                 print "brz test [file.brz]   |   brz lsp"
         else:
             if argv[0] == "lsp":
@@ -32,7 +34,8 @@ on start:
                 if argv[0] == "test" and argv.length == 1:
                     smoke()
                 else:
-                    command(argv)
+                    if not project_command(argv):
+                        command(argv)
     catch message:
         warn(message)
         exit(1)

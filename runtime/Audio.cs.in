@@ -1,0 +1,59 @@
+    public sealed class Sound { public AudioClip clip; public bool ready; }
+    readonly Dictionary<string,Sound> audioCache=new Dictionary<string,Sound>();
+    AudioSource fx, music;
+    int generation;
+    Sound f_load_sound(string path){
+        if(!audioCache.ContainsKey(path)){
+            var handle=new Sound();
+            audioCache[path]=handle;
+            StartCoroutine(decodeClip(path,handle));
+        }
+        return audioCache[path];
+    }
+    System.Collections.IEnumerator decodeClip(string path, Sound handle){
+        bool embedded=path.StartsWith("data:audio/");
+        bool ogg=path.StartsWith("data:audio/ogg")||path.EndsWith(".ogg");
+        bool mp3=path.StartsWith("data:audio/mpeg")||path.EndsWith(".mp3");
+        var codec=ogg?AudioType.OGGVORBIS:mp3?AudioType.MPEG:AudioType.WAV;
+        if(embedded){
+            var data=System.Convert.FromBase64String(path.Substring(path.IndexOf(',')+1));
+            path=System.IO.Path.Combine(Application.temporaryCachePath,System.Guid.NewGuid().ToString()+(ogg?".ogg":mp3?".mp3":".wav"));
+            System.IO.File.WriteAllBytes(path,data);
+        }
+        try {
+            var uri=new System.Uri(System.IO.Path.GetFullPath(path)).AbsoluteUri;
+            using(var req=UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip(uri,codec)){
+                yield return req.SendWebRequest();
+                if(req.result==UnityEngine.Networking.UnityWebRequest.Result.Success)
+                    handle.clip=UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(req);
+                else Debug.LogError(req.error);
+            }
+        }finally{handle.ready=true;if(embedded)System.IO.File.Delete(path);}
+    }
+    System.Collections.IEnumerator playClip(Sound handle,double level,int id,bool loop){
+        while(!handle.ready)yield return null;
+        if(!handle.clip)yield break;
+        if(id==0){
+            if(!fx)fx=gameObject.AddComponent<AudioSource>();
+            fx.PlayOneShot(handle.clip,Mathf.Clamp01((float)level));
+        }else if(id==generation){
+            music.clip=handle.clip;
+            music.loop=loop;
+            music.Play();
+        }
+    }
+    void f_play_sound(Sound handle,double level){StartCoroutine(playClip(handle,level,0,false));}
+    void f_stop_music(){generation++;if(music)music.Stop();}
+    void f_music_volume(double level){
+        if(!music)music=gameObject.AddComponent<AudioSource>();
+        music.volume=Mathf.Clamp01((float)level);
+    }
+    void f_play_music(string path,bool loop,double level){
+        f_stop_music();f_music_volume(level);
+        StartCoroutine(playClip(f_load_sound(path),level,generation,loop));
+    }
+    void releaseAudio(){
+        if(fx)Destroy(fx);
+        if(music)Destroy(music);
+        foreach(var handle in audioCache.Values)if(handle.clip)Destroy(handle.clip);
+    }

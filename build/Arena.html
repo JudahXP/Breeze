@@ -42,6 +42,10 @@ const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m
 const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
 const show_optional=x=>x==null?'none':String(x);
 const f_seconds=()=>performance.now()/1000;
+const f_decimal=Number, f_join_text=(items,sep)=>items.join(sep);
+const f_json_quote=JSON.stringify, f_json_unquote=s=>JSON.parse('"'+s+'"');
+const f_save_data=(key,value)=>localStorage.setItem(key,value);
+const f_load_data=key=>localStorage.getItem(key)??'';
 let b_mode;
 let b_gems;
 let b_stats;
