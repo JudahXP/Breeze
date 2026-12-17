@@ -5,6 +5,7 @@ public sealed class Vortex3D : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_byte_at(string s,double i)=>i>=0&&i<s.Length?s[(int)i]:0;
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
     static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);

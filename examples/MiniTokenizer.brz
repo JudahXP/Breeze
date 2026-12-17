@@ -1,58 +1,46 @@
-# A small lexer for Breeze identifiers, integers, quoted text and symbols.
-enum Kind:
-    Idle
-    Word
-    Integer
-    Quoted
-    Comment
+# Scan offsets in the source. Materialize text only at token boundaries.
+fn letter(ch: byte) -> bool:
+    return (ch >= 65 and ch <= 90) or (ch >= 97 and ch <= 122) or ch == 95
+
+fn digit(ch: byte) -> bool:
+    return ch >= 48 and ch <= 57
 
 fn tokenize(source: text) -> list<string>:
     let tokens: list<string> = []
-    let state = Kind.Idle
-    let token = ""
-    let escaped = false
-    for ch in (source + "\n").split(""):
-        let consume = false
-        match state:
-            case Kind.Word:
-                if is_alpha(ch) or is_digit(ch) or ch == "_":
-                    token = token + ch
-                    consume = true
+    let i: int = 0
+    let limit: int = source.length
+    while i < limit:
+        let start: int = i
+        let ch: byte = byte_at(source,i)
+        i += 1
+        if letter(ch):
+            while letter(byte_at(source,i)) or digit(byte_at(source,i)):
+                i += 1
+            tokens.push("word " + source.slice(start,i))
+        else:
+            if digit(ch):
+                while digit(byte_at(source,i)):
+                    i += 1
+                tokens.push("integer " + source.slice(start,i))
+            else:
+                if ch == 35:
+                    while i < limit and byte_at(source,i) != 10:
+                        i += 1
                 else:
-                    tokens.push("word " + token)
-                    state = Kind.Idle
-            case Kind.Integer:
-                if is_digit(ch):
-                    token = token + ch
-                    consume = true
-                else:
-                    tokens.push("integer " + token)
-                    state = Kind.Idle
-            case Kind.Quoted:
-                consume = true
-                token = token + ch
-                if ch == "\"" and not escaped:
-                    tokens.push("string " + token)
-                    state = Kind.Idle
-                escaped = ch == "\\" and not escaped
-            case Kind.Comment:
-                consume = true
-                if ch == "\n":
-                    state = Kind.Idle
-            case Kind.Idle:
-                consume = false
-        if not consume:
-            token = ch
-            if is_alpha(ch) or ch == "_":
-                state = Kind.Word
-            if is_digit(ch):
-                state = Kind.Integer
-            if ch == "#":
-                state = Kind.Comment
-            if ch == "\"":
-                state = Kind.Quoted
-            if state == Kind.Idle and ch.trim() != "":
-                tokens.push("symbol " + ch)
+                    if ch == 34:
+                        let closed = false
+                        while i < limit and not closed:
+                            let current = byte_at(source,i)
+                            i += 1
+                            if current == 92 and i < limit:
+                                i += 1
+                            if current == 34:
+                                closed = true
+                        if closed:
+                            tokens.push("string " + source.slice(start,i))
+                    else:
+                        if ch != 32 and (ch < 9 or ch > 13):
+                            tokens.push("symbol " + source.slice(start,i))
     return tokens
 
 on start:

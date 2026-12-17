@@ -6,6 +6,10 @@ fn web_export(body_text: text) -> text:
         script = embed("../runtime/audio.js") + script
     if net_api:
         script = embed("../runtime/net.js") + script
+    if tasks:
+        script = embed("../runtime/tasks.js") + script
+        for timer in timer_rates.keys():
+            script = script + "schedule(f_" + timer + "," + str(timer_rates[timer]) + ");\n"
     let step = ""
     if physics:
         script = embed("../runtime/physics.js") + script
@@ -19,7 +23,19 @@ fn web_export(body_text: text) -> text:
 fn external(name: text, params: list<text>, member: bool) -> text:
     let code = ""
     if target == "native":
-        code = runtime(name, params)
+        if name == "stop_timers":
+            check(tasks,"stop_timers requires async support")
+            emit("  call void @br_stop()")
+        else:
+            if name == "read_file_async":
+                check(asynchronous,"read_file_async requires await")
+                code = runtime("read_file",[params[0]])
+                propagate()
+            else:
+                if name == "byte_at":
+                    code = raw("i8",ins("call i8 @br_byte(ptr " + params[0] + ",i64 " + unbox(params[1],"i64") + ")"))
+                else:
+                    code = runtime(name, params)
         if name == "read_file" or name == "write_file" or name == "fail" or name == "pop" or name == "get" or name == "slice" or uses_net(name) or uses_audio(name) or name == "json_unquote" or name == "save_data":
             propagate()
     else:

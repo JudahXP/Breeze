@@ -1,0 +1,3 @@
+fn expect(condition: bool, message: text):
+    if not condition:
+        throw "test failed: " + message

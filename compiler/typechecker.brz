@@ -1,5 +1,13 @@
 fn typename() -> text:
-    let ty = ident()
+    let ty = ""
+    if eat("("):
+        let pieces = [typename()]
+        while eat(","):
+            pieces.push(typename())
+        need(")")
+        ty = "(" + join_text(pieces,",") + ")"
+    else:
+        ty = ident()
     if ty == "string":
         ty = "text"
     if eat("<"):
@@ -31,7 +39,17 @@ fn optional(ty: text) -> text:
     return result
 
 fn verify(want: text, got: text):
-    check(want == "" or want == "any" or want == got or (want.ends_with("?") and (got == "none" or got == optional(want))), "expected " + want + ", got " + got)
+    let compatible = false
+    if want.starts_with("(") and got.starts_with("("):
+        let a = want.slice(1,want.length - 1).split(",")
+        let b = got.slice(1,got.length - 1).split(",")
+        check(a.length == b.length,"tuple length mismatch")
+        let i = 0
+        for ty in a:
+            verify(ty,b[i])
+            i += 1
+        compatible = true
+    check(compatible or want == "" or want == "any" or want == got or (classes.has(got) and derived(got,want)) or (scalar(want) and scalar(got)) or (want.ends_with("?") and (got == "none" or got == optional(want))), "expected " + want + ", got " + got)
 
 fn signature() -> Signature:
     let sig = Signature()
@@ -58,7 +76,16 @@ fn scan():
         if depth() == 0:
             parent = ""
             let keyword = take()
-            let name = ident()
+            if keyword == "extern":
+                foreign_declaration()
+            if keyword == "@":
+                need("link")
+                need("(")
+                link_flags = link_flags + " -l" + package_name(decode(take()))
+                need(")")
+            let name = ""
+            if keyword != "extern" and keyword != "@":
+                name = ident()
             definitions[name] = current
             if keyword == "class" or keyword == "enum":
                 check(not enums.has(name) and not classes.has(name), "duplicate type " + name)
@@ -91,7 +118,7 @@ fn scan():
                     entry = entry + "_" + str(events[name].length)
                 events[name].push(entry)
                 functions[entry] = sig
-            check(keyword == "let" or keyword == "class" or keyword == "enum" or keyword == "on" or keyword == "fn" or keyword == "function", "invalid declaration")
+            check(keyword == "extern" or keyword == "@" or keyword == "const" or keyword == "let" or keyword == "class" or keyword == "enum" or keyword == "on" or keyword == "fn" or keyword == "function", "invalid declaration")
         else:
             if depth() == 1 and parent != "":
                 if enums.has(parent):

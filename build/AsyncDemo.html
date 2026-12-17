@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breeze · Arcade</title>
+<style>
+body{margin:0;background:#070b16;color:#bbc6de;display:grid;place-content:center;height:100dvh;font:14px system-ui}
+main{width:min(94vw,1100px,147vh)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+b{color:#78f3da;letter-spacing:3px}canvas{display:block;width:100%;border-radius:14px;box-shadow:0 0 0 1px #27354f,0 20px 80px #030510;touch-action:none}
+button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px;padding:8px 16px;cursor:pointer}
+</style>
+<main><header><b>≈ BREEZE</b><button id="pause">Pause</button></header>
+<canvas width="960" height="540"></canvas><footer><span>Keyboard or touch · Tap to send Space</span><span>.brz</span></footer></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
+const f_held=k=>keys.has(k);
+function f_box(x,y,w,h,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_clear(c){f_box(0,0,960,540,c)}
+function f_label(s,x,y,size,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
+addEventListener('keyup',e=>keys.delete(key(e)));
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);keys.add('space');keys.add(e.offsetX<canvas.clientWidth/2?'left':'right')};
+canvas.onlostpointercapture=()=>keys.clear();
+let paused=false,last;
+const button=document.querySelector('button');
+button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause'};
+addEventListener('blur',()=>{keys.clear();if(!paused)button.click()});
+let ticking=true;
+function f_stop_timers(){ticking=false}
+async function schedule(callback,ms){
+  while(ticking){
+    await new Promise(resolve=>setTimeout(resolve,ms));
+    if(ticking)await callback();
+  }
+}
+async function waitHttp(reply){
+  while(!reply.b_done)await new Promise(resolve=>setTimeout(resolve,5));
+  return reply;
+}
+async function f_read_file_async(path){
+  if(typeof require==='function')return require('node:fs/promises').readFile(path,'utf8');
+  const r=await fetch(path);
+  if(!r.ok)throw Error(r.statusText);
+  return r.text();
+}
+const show = String, log = console.log, f_abs = Math.abs, f_floor = Math.floor, f_sin = Math.sin;
+const f_random = (a,b) => a + Math.random()*(b-a);
+const f_vec2=(x,y)=>({x,y}), f_vec3=(x,y,z)=>({x,y,z});
+const zipVec=(a,b,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,f(a[k],typeof b==='number'?b:b[k])]));
+const v_add=(a,b)=>zipVec(a,b,(x,y)=>x+y), v_sub=(a,b)=>zipVec(a,b,(x,y)=>x-y);
+const v_mul=(a,b)=>zipVec(a,b,(x,y)=>x*y), v_div=(a,b)=>zipVec(a,b,(x,y)=>x/y);
+const v_scale=v_mul, v_divide=v_div;
+const m_length=a=>Math.hypot(...Object.values(a)), m_distance=(a,b)=>m_length(v_sub(a,b));
+const m_normalized=a=>v_div(a,m_length(a)||1);
+const m_push=(a,x)=>a.push(x), m_pop=a=>a.pop();
+function m_remove(a,x){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}
+const m_has=(m,k)=>m.has(k), m_erase=(m,k)=>m.delete(k), m_keys=m=>Array.from(m.keys());
+const m_trim=s=>s.trim(), m_split=(s,p)=>p?s.split(p):Array.from(s);
+const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_ends_with=(s,p)=>s.endsWith(p);
+const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
+const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
+const show_optional=x=>x==null?'none':String(x);
+const f_seconds=()=>performance.now()/1000;
+const f_decimal=Number, f_join_text=(items,sep)=>items.join(sep);
+const f_json_quote=JSON.stringify, f_json_unquote=s=>JSON.parse('"'+s+'"');
+const f_save_data=(key,value)=>localStorage.setItem(key,value);
+const f_load_data=key=>localStorage.getItem(key)??'';
+const f_byte_at=(s,i)=>s.charCodeAt(i)||0;
+let b_MULTIPLIER;
+let b_ticks;
+let b_Player__static_bonus;
+function br_init() {
+
+b_MULTIPLIER = 2;
+b_ticks = 0;
+b_Player__static_bonus = 1;
+}
+function f_expect(b_condition, b_message) {
+
+if ((!b_condition)) {
+throw new Error(("test failed: " + b_message));
+}
+}
+async function f_delay(b_ms) {
+
+await new Promise(resolve=>setTimeout(resolve,(b_ms)*1));
+}
+function f_Entity() {
+
+let b_self = {};
+b_self.b_points = 20;
+b_self.f_score = (...args) => f_Entity_score(b_self,...args);
+return b_self;
+}
+function f_Entity_score(b_self) {
+
+return b_self.b_points;
+}
+function f_Player() {
+
+let b_self = {};
+b_self.b_points = 20;
+b_self.f___super_score = (...args) => f_Player___super_score(b_self,...args);
+b_self.f_score = (...args) => f_Player_score(b_self,...args);
+return b_self;
+}
+function f_Player___super_score(b_self) {
+
+return b_self.b_points;
+}
+function f_Player_score(b_self) {
+
+return (f_Player___super_score(b_self) + b_Player__static_bonus);
+}
+function f_points_for(b_source) {
+
+return b_source.f_score();
+}
+async function f_award(b_value) {
+
+await f_delay(60);
+return (b_value * b_MULTIPLIER);
+}
+async function f_notice() {
+
+await new Promise(resolve=>setTimeout(resolve,(5)*1));
+log(show("Loading scores"));
+}
+async function f___timer31() {
+
+b_ticks = (b_ticks + 1);
+if ((b_ticks == 2)) {
+log(show("Two ticks"));
+f_stop_timers();
+}
+}
+function event_start() {
+
+f___handler36();
+}
+async function f___handler36() {
+
+f_notice();
+let b_scores = Object.assign({},f_Stack__int());
+f_Stack__int_push(b_scores, f_points_for(f_Player()));
+let b_total = (await f_award(f_Stack__int_pop(b_scores)));
+let b_results = [1,2,3];
+let b_bonus = b_results.filter(((b_x) => (b_x > 1))).map(((b_x) => (b_x * 2)));
+f_expect(((b_total == 42) && (b_bonus[1] == 6)), "score");
+log(show(b_total));
+}
+function f_Stack__int() {
+
+let b_self = {};
+b_self.b_items = [];
+b_self.f_push = (...args) => f_Stack__int_push(b_self,...args);
+b_self.f_pop = (...args) => f_Stack__int_pop(b_self,...args);
+return b_self;
+}
+function f_Stack__int_push(b_self, b_value) {
+
+m_push(b_self.b_items, b_value);
+}
+function f_Stack__int_pop(b_self) {
+
+return m_pop(b_self.b_items);
+}
+br_init();
+
+schedule(f___timer31,20);
+
+if(typeof event_start==='function')event_start();
+function frame(now){
+ if(!paused){
+   const dt=Math.min((now-(last??now))/1000,.05);
+   if(typeof event_update==="function")event_update(dt);
+
+   if(typeof event_draw==='function')event_draw();
+   if(typeof flushScene==='function')flushScene();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></html>

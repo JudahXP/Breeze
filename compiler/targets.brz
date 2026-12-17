@@ -1,3 +1,4 @@
+let portable = false
 let machine = "auto"
 let optimize = "-O3"
 let emit_kind = "binary"
@@ -5,7 +6,7 @@ let graphics = false
 let audio_api = false
 let net_api = false
 let developing = false
-let targets: map<text,text> = {"macos-arm64":"arm64-apple-macosx14.0.0","macos-x64":"x86_64-apple-macosx14.0.0","windows-x64":"x86_64-w64-windows-gnu","linux-arm64":"aarch64-unknown-linux-gnu","linux-x64":"x86_64-unknown-linux-gnu"}
+let targets: map<text,text> = {"wasm":"wasm32-unknown-unknown","macos-arm64":"arm64-apple-macosx14.0.0","macos-x64":"x86_64-apple-macosx14.0.0","windows-x64":"x86_64-w64-windows-gnu","linux-arm64":"aarch64-unknown-linux-gnu","linux-x64":"x86_64-unknown-linux-gnu"}
 
 fn target_header() -> text:
     let format = choose(machine.starts_with("macos"),"o",choose(machine.starts_with("windows"),"w","e"))
@@ -13,6 +14,8 @@ fn target_header() -> text:
     if machine == "linux-arm64":
         layout = layout + "i8:8:32-i16:16:32-"
     layout = layout + "i64:64-i128:128-" + choose(machine.ends_with("arm64"),"n32:64-S128-Fn32","f80:128-n8:16:32:64-S128")
+    if machine == "wasm":
+        layout = "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n32:64-S128-ni:1:10:20"
     return "target datalayout = " + quoted(layout) + "\ntarget triple = " + quoted(targets[machine]) + "\n"
 
 fn link_native(body_text: text, dest: text, params: text):
@@ -24,8 +27,13 @@ fn link_native(body_text: text, dest: text, params: text):
     let ir = dest + ".ll"
     if emit_kind == "llvm":
         ir = dest
-    write_file(ir,target_header() + body_text)
-    if emit_kind != "llvm":
+    let module_text = body_text
+    if machine == "wasm":
+        module_text = module_text.replace("@br_error = external global ptr","@br_error = global ptr null")
+    write_file(ir,target_header() + module_text)
+    if machine == "wasm" and emit_kind == "binary":
+        wasm_link(ir,dest)
+    if emit_kind != "llvm" and (machine != "wasm" or emit_kind == "object"):
         let flags = "--target=" + targets[machine]
         if (graphics or net_api or audio_api) and mac and machine == host_target() and emit_kind == "binary":
             # Use the deployment target of the installed SDL libraries.
@@ -41,19 +49,35 @@ fn link_native(body_text: text, dest: text, params: text):
             write_file(temp + "/ops.def",embed("../runtime/ops.def"))
             let runtime_source = shell(temp + "/breeze_rt.c")
             let defines = ""
+            if tasks:
+                write_file(temp + "/tasks.h",embed("../runtime/tasks.h"))
+                defines = defines + " -DBR_TASKS" + choose(win,""," -pthread")
             if audio_api:
-                write_file(temp + "/audio.h",embed("../runtime/audio.h"))
-                defines = defines + " -DBR_AUDIO $(pkg-config --cflags sdl2)"
-                if not graphics and (mac or (not events.has("draw") and not events.has("update"))):
-                    link = link + " $(pkg-config --libs sdl2)"
-                link = link + " -lSDL2_mixer"
+                defines = defines + " -DBR_AUDIO"
+                if portable or run_command("echo '#include <SDL_mixer.h>' | clang $(pkg-config --cflags sdl2 2>/dev/null) -x c -E - >/dev/null 2>&1") != 0:
+                    write_file(temp + "/audio.h",embed("../runtime/audio_os.h"))
+                    link = link + choose(mac," -framework AudioToolbox",choose(win," -lwinmm"," -ldl -pthread"))
+                else:
+                    write_file(temp + "/audio.h",embed("../runtime/audio.h"))
+                    defines = defines + " $(pkg-config --cflags sdl2)"
+                    if not graphics and (mac or (not events.has("draw") and not events.has("update"))):
+                        link = link + " $(pkg-config --libs sdl2)"
+                    link = link + " -lSDL2_mixer"
             if net_api:
                 write_file(temp + "/net.h",embed("../runtime/net.h"))
                 let pkg = "pkg-config"
                 if mac:
                     pkg = "PKG_CONFIG_PATH=/opt/homebrew/opt/curl/lib/pkgconfig:/usr/local/opt/curl/lib/pkgconfig:$PKG_CONFIG_PATH pkg-config"
-                defines = defines + " -DBR_NET $(" + pkg + " --cflags libcurl)"
-                link = link + " $(" + pkg + " --libs libcurl)" + choose(win," -lws2_32","")
+                defines = defines + " -DBR_NET"
+                if portable or run_command(pkg + " --atleast-version=7.86 libcurl 2>/dev/null") != 0:
+                    write_file(temp + "/http_os.h",embed("../runtime/http_os.h"))
+                    defines = defines + " -DBR_SYSTEM_NET -Wno-deprecated-declarations"
+                    link = link + choose(mac," -framework CFNetwork -framework CoreFoundation",choose(win," -lwinhttp",""))
+                else:
+                    defines = defines + " $(" + pkg + " --cflags libcurl)"
+                    link = link + " $(" + pkg + " --libs libcurl)"
+                if win:
+                    link = link + " -lws2_32"
             if mac:
                 link = link + " -Wl,-final_output,brz"
             if win:
@@ -71,12 +95,12 @@ fn link_native(body_text: text, dest: text, params: text):
                     defines = defines + " -DBR_COCOA"
                     link = link + " " + shell(temp + "/window.m") + " -framework Cocoa"
             if developing:
-                let cached = dest + choose(graphics,"g","") + choose(game,"w","") + choose(audio_api,"a","") + choose(net_api,"n","") + ".rt.o"
+                let cached = dest + choose(tasks,"t","") + choose(graphics,"g","") + choose(game,"w","") + choose(audio_api,"a","") + choose(net_api,"n","") + ".rt.o"
                 if not file_exists(cached):
                     check(run_command("clang -O0 -g " + defines + " -c " + runtime_source + " -o " + shell(cached)) == 0,"runtime compilation failed")
                 runtime_source = shell(cached)
-            let status = run_command("clang " + defines + " " + runtime_source + " " + link + " -o " + shell(binary))
-            let cleanup = run_command("(cd " + shell(temp) + " && rm -f audio.h net.h breeze_rt.c window.m ops.def graphics.h platform.h json.h) && rmdir " + shell(temp))
+            let status = run_command("clang " + defines + " " + runtime_source + " " + link + link_flags + " -o " + shell(binary))
+            let cleanup = run_command("(cd " + shell(temp) + " && rm -f http_os.h tasks.h audio.h net.h breeze_rt.c window.m ops.def graphics.h platform.h json.h) && rmdir " + shell(temp))
             check(status == 0,"link failed for " + machine + ". Check the target SDK and graphics libraries or use --emit-object.")
             if mode == "run":
                 exit(run_command(shell(absolute(binary)) + params))

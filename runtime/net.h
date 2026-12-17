@@ -1,6 +1,10 @@
 // The public handles are generation-tagged indices, never raw descriptors.
 #pragma once
+#ifdef BR_SYSTEM_NET
+typedef void CURL;
+#else
 #include <curl/curl.h>
+#endif
 #ifdef _WIN32
 typedef SOCKET BrSocket;
 #define INVALID_FD INVALID_SOCKET
@@ -47,6 +51,9 @@ static size_t append_bytes(char *data, size_t size, size_t count, void *user) {
   buffer[p->n] = 0;
   return n;
 }
+#ifdef BR_SYSTEM_NET
+#include "http_os.h"
+#else
 static V http_request(const char *method, const char *url,
                       const char *body_text, const char *mime) {
   CURL *client = curl_easy_init();
@@ -70,7 +77,9 @@ static V http_request(const char *method, const char *url,
     curl_easy_setopt(client, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(client, CURLOPT_POSTFIELDS, body_text);
   }
+  release_io();
   CURLcode rc = curl_easy_perform(client);
+  acquire_io();
   long status = 0;
   curl_easy_getinfo(client, CURLINFO_RESPONSE_CODE, &status);
   curl_slist_free_all(headers);
@@ -83,6 +92,7 @@ static V http_request(const char *method, const char *url,
        payload.bytes ? owned(payload.bytes) : text(""));
   return response;
 }
+#endif
 enum SocketKind { FREE_SLOT, UDP_SOCKET, LISTENER, STREAM_SOCKET, WEB_SOCKET };
 typedef struct {
   int type;
@@ -94,9 +104,12 @@ typedef struct {
 } Endpoint;
 static Endpoint endpoints[128];
 static void close_endpoint(Endpoint *s) {
+#ifndef BR_SYSTEM_NET
   if (s->ws)
     curl_easy_cleanup(s->ws);
-  else if (s->type)
+  else
+#endif
+      if (s->type)
     close_fd(s->fd);
   free(s->partial.bytes);
   unsigned next = s->id + 128;
@@ -106,7 +119,9 @@ static void net_shutdown(void) {
   for (int i = 1; i < 128; i++)
     if (endpoints[i].type)
       close_endpoint(&endpoints[i]);
+#ifndef BR_SYSTEM_NET
   curl_global_cleanup();
+#endif
 #ifdef _WIN32
   WSACleanup();
 #endif
@@ -140,9 +155,11 @@ static V register_fd(BrSocket fd, int kind, CURL *ws, bool connecting) {
       s->connecting = connecting;
       return num(s->id);
     }
+#ifndef BR_SYSTEM_NET
   if (ws)
     curl_easy_cleanup(ws);
   else
+#endif
     close_fd(fd);
   return error("socket limit reached");
 }
@@ -156,13 +173,19 @@ static V net_op(int op, V a, V b, V c, V d) {
 #else
     signal(SIGPIPE, SIG_IGN);
 #endif
+#ifndef BR_SYSTEM_NET
     if (curl_global_init(CURL_GLOBAL_DEFAULT))
       return error("curl init failed");
+#endif
     initialized = true;
     atexit(net_shutdown);
   }
   if (op == BR_net_request)
     return http_request(str(a), str(b), str(c), str(d));
+#ifdef BR_SYSTEM_NET
+  if (op >= BR_ws_connect)
+    return error("WebSockets require libcurl");
+#else
   if (op == BR_ws_connect) {
     CURL *ws = curl_easy_init();
     if (!ws)
@@ -181,6 +204,7 @@ static V net_op(int op, V a, V b, V c, V d) {
     }
     return register_fd(INVALID_FD, WEB_SOCKET, ws, false);
   }
+#endif
   if (op == BR_udp_bind || op == BR_tcp_listen || op == BR_tcp_connect) {
     bool client = op == BR_tcp_connect, udp = op == BR_udp_bind;
     struct sockaddr_in addr =
@@ -245,6 +269,8 @@ static V net_op(int op, V a, V b, V c, V d) {
       return pending_io() ? num(0) : error("accept failed");
     return register_fd(peer, STREAM_SOCKET, NULL, false);
   }
+  char buffer[65536];
+#ifndef BR_SYSTEM_NET
   if (op == BR_ws_send && s->ws) {
     size_t sent = 0;
     const char *data = str(b);
@@ -252,7 +278,7 @@ static V net_op(int op, V a, V b, V c, V d) {
         curl_ws_send(s->ws, data, strlen(data), &sent, 0, CURLWS_TEXT);
     return rc && rc != CURLE_AGAIN ? error(curl_easy_strerror(rc)) : num(sent);
   }
-  char buffer[65536];
+
   if (op == BR_ws_recv && s->ws) {
     size_t n = 0;
     const struct curl_ws_frame *meta = NULL;
@@ -273,6 +299,7 @@ static V net_op(int op, V a, V b, V c, V d) {
     s->partial = (Payload){0};
     return message ? owned(message) : text("");
   }
+#endif
   if ((op == BR_tcp_recv && s->type == STREAM_SOCKET) ||
       (op == BR_udp_recv && s->type == UDP_SOCKET)) {
     int n = recv(fd, buffer, sizeof buffer - 1, 0);

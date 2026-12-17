@@ -11,26 +11,26 @@
 
 typedef struct {
   double x, y, z;
-} Point;
-static Point point(V v) {
-  return (Point){v->data[0]->x, v->data[1]->x, v->n > 2 ? v->data[2]->x : 0};
+} BrPoint;
+static BrPoint point(V v) {
+  return (BrPoint){v->data[0]->x, v->data[1]->x, v->n > 2 ? v->data[2]->x : 0};
 }
-static Point sub(Point a, Point b) {
-  return (Point){a.x - b.x, a.y - b.y, a.z - b.z};
+static BrPoint sub(BrPoint a, BrPoint b) {
+  return (BrPoint){a.x - b.x, a.y - b.y, a.z - b.z};
 }
-static Point cross(Point a, Point b) {
-  return (Point){a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
+static BrPoint cross(BrPoint a, BrPoint b) {
+  return (BrPoint){a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
                  a.x * b.y - a.y * b.x};
 }
-static Point unit(Point v) {
+static BrPoint unit(BrPoint v) {
   double n = sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
   if (n < 1e-9)
     n = 1;
-  return (Point){v.x / n, v.y / n, v.z / n};
+  return (BrPoint){v.x / n, v.y / n, v.z / n};
 }
 static bool drawing;
 static const Uint8 *keyboard;
-static Point light = {-.45, .9, .5};
+static BrPoint light = {-.45, .9, .5};
 static const double pi = 3.141592653589793;
 static void tint(const char *s) {
   unsigned long rgb = strtoul(*s == '#' ? s + 1 : s, NULL, 16);
@@ -45,10 +45,10 @@ static void overlay(void) {
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
 }
-static void view(Point eye, Point aim, double fov) {
-  Point z = unit(sub(eye, aim)),
+static void view(BrPoint eye, BrPoint aim, double fov) {
+  BrPoint z = unit(sub(eye, aim)),
         x = unit(
-            cross(fabs(z.y) > .999 ? (Point){0, 0, 1} : (Point){0, 1, 0}, z)),
+            cross(fabs(z.y) > .999 ? (BrPoint){0, 0, 1} : (BrPoint){0, 1, 0}, z)),
         y = cross(z, x);
   double m[16] = {x.x, y.x, z.x, 0, x.y, y.y, z.y, 0,
                   x.z, y.z, z.z, 0, 0,   0,   0,   1};
@@ -68,15 +68,15 @@ static void view(Point eye, Point aim, double fov) {
   glLightModelfv(GL_LIGHT_MODEL_AMBIENT, ambient);
   glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuse);
 }
-static void triangle(Point a, Point b, Point c) {
-  Point n = unit(cross(sub(b, a), sub(c, a)));
+static void triangle(BrPoint a, BrPoint b, BrPoint c) {
+  BrPoint n = unit(cross(sub(b, a), sub(c, a)));
   glNormal3d(n.x, n.y, n.z);
   glVertex3d(a.x, a.y, a.z);
   glVertex3d(b.x, b.y, b.z);
   glVertex3d(c.x, c.y, c.z);
 }
 static void cube(void) {
-  const Point p[] = {{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
+  const BrPoint p[] = {{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
                      {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1}};
   const int q[][4] = {{4, 5, 6, 7}, {1, 0, 3, 2}, {0, 4, 7, 3},
                       {5, 1, 2, 6}, {3, 7, 6, 2}, {0, 1, 5, 4}};
@@ -236,11 +236,11 @@ static void graphics(int op, V a, V b, V c, V d, V e, V f) {
   }
   GLfloat direction[] = {light.x, light.y, light.z, 0};
   glLightfv(GL_LIGHT0, GL_POSITION, direction);
-  Point p = point(op == BR_mesh ? b : a);
+  BrPoint p = point(op == BR_mesh ? b : a);
   glPushMatrix();
   glTranslated(p.x, p.y, p.z);
   if (op == BR_cube || op == BR_mesh) {
-    Point size = point(op == BR_mesh ? c : b), r = point(op == BR_mesh ? d : c);
+    BrPoint size = point(op == BR_mesh ? c : b), r = point(op == BR_mesh ? d : c);
     glRotated(r.z, 0, 0, 1);
     glRotated(r.y, 0, 1, 0);
     glRotated(r.x, 1, 0, 0);
@@ -260,7 +260,7 @@ static void graphics(int op, V a, V b, V c, V d, V e, V f) {
     glScaled(X(b), X(b), X(b));
     sphere();
   } else if (op == BR_plane) {
-    Point size = point(b);
+    BrPoint size = point(b);
     tint(str(c));
     glScaled(size.x / 2, 1, size.y / 2);
     glBegin(GL_QUADS);

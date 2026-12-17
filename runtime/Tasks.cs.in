@@ -1,0 +1,11 @@
+    bool ticking=true;
+    void f_stop_timers(){ticking=false;}
+    async System.Threading.Tasks.Task schedule(System.Func<System.Threading.Tasks.Task> callback,int ms){
+        while(this&&ticking){
+            await System.Threading.Tasks.Task.Delay(ms);
+            if(this&&ticking)await callback();
+        }
+    }
+    static System.Threading.Tasks.Task<string> f_read_file_async(string path){
+        return System.IO.File.ReadAllTextAsync(path);
+    }

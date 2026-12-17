@@ -1,0 +1,79 @@
+let foreign: map<text,bool> = {}
+let link_flags = ""
+
+fn c_type(ty: text) -> text:
+    let result = llvm_type(ty)
+    if ty == "void":
+        result = "void"
+    if ty == "number":
+        result = "double"
+    if ty == "c_int":
+        result = "i32"
+    check(result != "ptr" or ty == "text" or ty == "c_str","unsupported C ABI type " + ty)
+    return result
+
+fn foreign_declaration():
+    check(target == "native" and machine != "wasm","C imports require a native target")
+    need(quoted("C"))
+    need("fn")
+    let name = ident()
+    check(not functions.has(name) and not builtins.has(name),"duplicate function " + name)
+    let sig = signature()
+    let types: list<text> = []
+    for ty in sig.types:
+        types.push(c_type(ty))
+    header.push("declare " + c_type(sig.result) + " @" + name + "(" + join_text(types,",") + ")")
+    functions[name] = sig
+    foreign[name] = true
+    definitions[name] = current
+
+fn c_call(name: text, params: list<text>) -> text:
+    let sig = functions[name]
+    let actual: list<text> = []
+    let index = 0
+    for kind in sig.types:
+        let code = params[index]
+        let ty = c_type(kind)
+        if ty == "ptr":
+            code = ins("call ptr @br_cstr(ptr " + code + ")")
+        else:
+            if ty == "i32":
+                code = ins("trunc i64 " + unbox(code,"i64") + " to i32")
+            else:
+                code = unbox(code,ty)
+        actual.push(ty + " " + code)
+        index += 1
+    let ret = c_type(sig.result)
+    let call = "call " + ret + " @" + name + "(" + join_text(actual,",") + ")"
+    let result = "null"
+    if ret == "void":
+        emit("  " + call)
+    else:
+        result = ins(call)
+        if ret == "ptr":
+            result = ins("call ptr @br_string(ptr " + result + ")")
+        if ret == "i32":
+            result = ins("sext i32 " + result + " to i64")
+            ret = "i64"
+        result = raw(ret,result)
+    return result
+
+fn wasm_link(ir: text, dest: text):
+    let object = dest + ".o"
+    check(run_command("clang --target=wasm32-unknown-unknown " + optimize + " -c " + shell(ir) + " -o " + shell(object)) == 0,"clang needs the wasm32 backend")
+    check(run_command("wasm-ld --export-table --allow-undefined --no-entry --export=__heap_base --export=br_init --export=event_start --export=event_update --export=event_draw --export=br_game " + shell(object) + " -o " + shell(dest)) == 0,"install wasm-ld from LLVM LLD")
+    let ops: list<text> = []
+    for row in embed("../runtime/ops.def").split("\n"):
+        if row.starts_with("OP("):
+            ops.push(quoted(row.split(quote)[1]))
+    let script = embed("../runtime/common.js")
+    if graphics:
+        script = script + embed("../runtime/graphics.js")
+    if audio_api:
+        script = script + embed("../runtime/audio.js")
+    script = script + embed("../runtime/wasm.js").replace("@OPCODES",join_text(ops,",")).replace("@BINARY",asset_data(dest).split(",")[1])
+    let page = dest + ".html"
+    if dest.ends_with(".wasm"):
+        page = dest.slice(0,dest.length - 5) + ".html"
+    write_file(page,embed("../runtime/web.html").replace("@STEP","").replace("@BODY",script))
+    print page

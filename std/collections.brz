@@ -1,0 +1,9 @@
+fn first<T>(items: list<T>) -> T?:
+    if items.length > 0:
+        return items[0]
+    return none
+
+fn last<T>(items: list<T>) -> T?:
+    if items.length > 0:
+        return items[items.length - 1]
+    return none

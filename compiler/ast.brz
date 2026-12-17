@@ -54,7 +54,7 @@ fn register(api: text):
         builtins[info[0]] = info[1]
 
 fn library():
-    register("host_target:text;asset_data:text text;seconds:number;load_texture:text text;draw_sprite:void text number number number number number;draw_text:void text number number number text")
+    register("stop_timers:void;read_file_async:text text;byte_at:byte text int;host_target:text;asset_data:text text;seconds:number;load_texture:text text;draw_sprite:void text number number number number number;draw_text:void text number number number text")
     register("set_camera_3d:void vec3 vec3 number;set_light_dir:void vec3;draw_cube:void vec3 vec3 vec3 text;draw_plane:void vec3 vec2 text;draw_sphere:void vec3 number text;draw_mesh:void list<vec3> vec3 vec3 vec3 text")
     register("str:text any;abs:number number;floor:number number;sin:number number;random:number number number;held:bool text;clear:void text;box:void number number number number text;label:void text number number number text;move:void number number number;rotate:void number number number")
     register("body:void number number number number;body_x:number;body_y:number;set_gravity:void number;set_velocity:void number number number;apply_force:void number number number;is_grounded:bool;platform:void text number number number number")

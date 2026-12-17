@@ -5,6 +5,7 @@ public sealed class NetChat : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_byte_at(string s,double i)=>i>=0&&i<s.Length?s[(int)i]:0;
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
     static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);
@@ -154,7 +155,7 @@ b_self.b_done = false;
 b_self.b_error = "";
 return b_self;
 }
-public sealed class HttpResponse {
+public class HttpResponse {
 public double b_status;
 public string b_body;
 public bool b_done;
@@ -179,7 +180,7 @@ b_self.b_kind = b_tag;
 b_self.b_value = b_raw;
 return b_self;
 }
-public sealed class JsonValue {
+public class JsonValue {
 public string b_kind;
 public string b_value;
 public List<JsonValue> b_items;
@@ -223,7 +224,7 @@ b_self.b_source = "";
 b_self.b_pos = 0.0;
 return b_self;
 }
-public sealed class JsonReader {
+public class JsonReader {
 public string b_source;
 public double b_pos;
 }
@@ -487,7 +488,7 @@ f_draw_text("TYPE A MESSAGE   /   ENTER TO SEND", 44.0, 497.0, 15.0, "#adaada");
 }
 void Awake(){br_init();}
 
-void Start(){ event_start(); }
+void Start(){event_start();}
 void Update(){ event_update(Time.deltaTime); }
     // Build the scene before camera rendering and replay 2D commands in OnGUI.
     readonly List<System.Action> overlay = new List<System.Action>();
@@ -759,6 +760,10 @@ void OnDestroy(){releaseNetwork();releaseTextures();}
         foreach(var peer in webPeers.Values)peer.Dispose();
         foreach(var socket in packets.Values)socket.Close();
         foreach(var socket in streams.Values)socket.Close();
+    }
+    async System.Threading.Tasks.Task<HttpResponse> waitHttp(HttpResponse response){
+        while(this&&!response.b_done)await System.Threading.Tasks.Task.Yield();
+        return response;
     }
 
 }

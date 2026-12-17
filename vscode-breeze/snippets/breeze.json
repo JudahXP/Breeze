@@ -66,5 +66,45 @@
     "body": [
       "let ${1:items}: list<${2:number}> = []"
     ]
+  },
+  "Struct": {
+    "prefix": "struct",
+    "body": [
+      "struct ${1:Point}:",
+      "    ${2:x}: ${3:int}"
+    ]
+  },
+  "Async": {
+    "prefix": "async",
+    "body": [
+      "async fn ${1:run}():",
+      "    wait ${2:100} ms"
+    ]
+  },
+  "Every": {
+    "prefix": "every",
+    "body": [
+      "every ${1:2} seconds:",
+      "    ${2:print \"tick\"}"
+    ]
+  },
+  "Extern": {
+    "prefix": "extern",
+    "body": [
+      "extern \"C\" fn ${1:sqrt}(x: ${2:double}) -> ${2}"
+    ]
+  },
+  "Interface": {
+    "prefix": "interface",
+    "body": [
+      "interface ${1:Scored}:",
+      "    fn ${2:score}() -> ${3:int}"
+    ]
+  },
+  "Const": {
+    "prefix": "const",
+    "body": [
+      "const ${1:MAX}: ${2:int} = ${3:10}"
+    ]
   }
 }

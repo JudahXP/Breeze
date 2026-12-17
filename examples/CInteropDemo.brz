@@ -1,0 +1,9 @@
+# C math and byte-string APIs use their actual native signatures.
+extern "C" fn sqrt(x: double) -> double
+extern "C" fn strlen(s: c_str) -> long
+extern "C" fn puts(s: c_str) -> c_int
+
+on start:
+    puts("Breeze / C")
+    print sqrt(144)
+    print strlen("hello")

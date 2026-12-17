@@ -1,4 +1,4 @@
-# All values use a pointer ABI. Control flow and user calls are direct LLVM instructions.
+# References and dynamic values use a pointer ABI. Control flow and user calls are direct LLVM instructions.
 let opcodes: map<text,text> = {}
 let numeric: map<text,text> = {"+":"fadd","-":"fsub","*":"fmul","/":"fdiv","%":"frem","<":"fcmp olt",">":"fcmp ogt","<=":"fcmp ole",">=":"fcmp oge","==":"fcmp oeq","!=":"fcmp une"}
 
@@ -38,7 +38,7 @@ fn runtime(op: text, params: list<text>) -> text:
     repeat 6 times:
         let val = "null"
         if i < params.length:
-            val = params[i]
+            val = unbox(params[i],"ptr")
         actual = actual + ", ptr " + val
         i += 1
     return ins("call ptr @rt(" + actual + ")")
@@ -61,7 +61,7 @@ fn jump(id: text):
     emit("  br label %" + id)
 
 fn branch(cond: text, yes: text, no: text):
-    let bit = ins("call i1 @truth(ptr " + cond + ")")
+    let bit = unbox(cond,"i1")
     emit("  br i1 " + bit + ", label %" + yes + ", label %" + no)
 
 fn propagate():
@@ -83,19 +83,21 @@ fn local_slot(name: text) -> text:
     let slot = "%b_" + name
     if not slots.has(slot):
         slots[slot] = true
-        prologue.push("  " + slot + " = alloca ptr")
+        prologue.push("  " + slot + " = alloca " + slot_kind(slot))
     return slot
 
 fn store(dest: text, code: text):
     if target == "native":
-        emit("  store ptr " + code + ", ptr " + dest)
+        let ty = slot_kind(dest)
+        emit("  store " + ty + " " + unbox(code,ty) + ", ptr " + dest)
     else:
         emit(dest + " = " + code + ";")
 
 fn load(slot: text) -> text:
     let result = slot
     if target == "native":
-        result = ins("load ptr, ptr " + slot)
+        let ty = slot_kind(slot)
+        result = raw(ty,ins("load " + ty + ", ptr " + slot))
     return result
 
 fn user_call(name: text, params: list<text>) -> text:
@@ -103,7 +105,7 @@ fn user_call(name: text, params: list<text>) -> text:
     if target == "native":
         let actual: list<text> = []
         for item in params:
-            actual.push("ptr " + item)
+            actual.push("ptr " + unbox(item,"ptr"))
         result = ins("call ptr @" + name + "(" + join_text(actual, ", ") + ")")
         propagate()
     else:

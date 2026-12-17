@@ -141,3 +141,7 @@
         foreach(var socket in packets.Values)socket.Close();
         foreach(var socket in streams.Values)socket.Close();
     }
+    async System.Threading.Tasks.Task<HttpResponse> waitHttp(HttpResponse response){
+        while(this&&!response.b_done)await System.Threading.Tasks.Task.Yield();
+        return response;
+    }

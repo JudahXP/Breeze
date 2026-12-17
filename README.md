@@ -1,6 +1,6 @@
-# Breeze 0.6 · .brz
+# Breeze 0.7 · .brz
 
-Breeze is a typed, event-driven language for native applications, browser games and Unity. Its syntax draws on [Skript](https://docs.skriptlang.org/structures.html), C# and C++. The compiler, its language server and all three code generators are written in [Breeze](compiler/main.brz).
+Breeze is a typed, event-driven language for native applications, browser games and Unity. Its syntax draws on [Skript](https://docs.skriptlang.org/structures.html), C# and C++. The compiler, its language server and the code generators are written in [Breeze](compiler/main.brz).
 
 ## Quick start on Apple Silicon Macs
 
@@ -22,7 +22,163 @@ The included **brz** is an arm64 macOS executable. Native builds need Clang and 
 
 The [MiniTokenizer](examples/MiniTokenizer.brz) recognizes identifiers, integers, strings, comments and symbols. Compare its [generated IR](build/MiniTokenizer.ll) with the compiler's own [lexer](compiler/lexer.brz).
 
-## Install Breeze 0.6
+## What's new in 0.7
+
+Start with the three [examples](examples/). These commands assume the repository root and a native Clang toolchain. Wasm also needs LLVM's `wasm-ld`.
+
+```sh
+./brz run examples/AsyncDemo.brz
+./brz run examples/CInteropDemo.brz
+./brz build examples/WasmDemo.brz --target wasm
+./brz check examples
+./brz bench examples/MiniTokenizer.brz
+```
+
+### Scalars, tuples and constants
+
+| Breeze type | Native representation |
+|---|---|
+| `int`, `long` | Signed 64-bit integer |
+| `byte`, `char` | Unsigned 8-bit value. Use `'A'` for one byte. |
+| `float`, `double` | IEEE 754 binary32 and binary64 |
+| `bool` | LLVM i1 |
+| `number` | The existing general-purpose double-precision numeric type |
+
+Explicit scalar locals, globals and ordinary function parameters and returns use LLVM values. Containers, optional values, closures, event callbacks and the dynamic runtime still use boxed values where needed. Use `byte_at(source, i)` for byte-oriented native scanning. It returns zero outside the string. Narrowing conversions can lose precision. The JavaScript and Unity exporters use their existing numeric mappings, so large integers and overflow can differ across targets.
+
+```brz
+const LIMIT: int = 12
+
+fn bounds() -> (int, string):
+    return (LIMIT, "items")
+
+on start:
+    let (count, name) = bounds()
+    print str(count) + " " + name
+```
+
+A constant prevents rebinding. It does not freeze a referenced list or class. Use flat tuples for multiple returns. Match the number of bindings to the tuple's arity.
+
+### Value types, generics and callbacks
+
+```brz
+import "std/collections"
+
+struct Point:
+    x: int
+    y: int
+
+on start:
+    let a = Point()
+    a.x = 7
+    let b = a
+    b.x = 12
+    print a.x
+    let scale: int = 2
+    let twice = (n: int) => n * scale
+    let values: list<int> = [1, 2, 3]
+    let selected = values.map(twice).filter((n: int) => n > 2)
+    print first<int>(selected)
+```
+
+Struct locals use stack storage on native targets. Copies are shallow, so reference-valued fields can still share data. Classes retain reference semantics. Declare generic types with `struct Stack<T>:` or `class Box<T>:` and generic functions with `fn first<T>(items: list<T>) -> T?:`. The compiler specializes one simple type parameter at a time. Explicitly supply the type for complex call sites. See [Stack and Player](examples/AsyncDemo.brz) and [first and last](std/collections.brz).
+
+Single-argument expression lambdas can be stored, passed as `fn<int,int>` and used with list `.map` and `.filter`. Native closures capture local values when created. A filter predicate must return bool.
+
+### Objects and interfaces
+
+```brz
+interface Scored:
+    fn score() -> int
+
+class Entity:
+    protected points: int = 10
+    fn score() -> int:
+        return self.points
+
+class Player extends Entity implements Scored:
+    static let bonus: int = 4
+    override fn score() -> int:
+        return super.score() + Player.bonus
+
+on start:
+    let player: Scored = Player()
+    print player.score()
+```
+
+A class can extend one base and implement one interface. Use matching method signatures. Members are public by default. Private members belong to their declaring class, and protected members are available to subclasses. Use `static let` and `static fn` for type-level members. Dispatch through base and interface values selects the implementation at runtime.
+
+### Async work, waits and timers
+
+```brz
+import "std/net"
+
+async fn fetch_profile():
+    let reply = await http_get("http://127.0.0.1:8000/")
+    print reply.status
+
+on start:
+    spawn fetch_profile()
+    wait 50 ms
+    print "Request started"
+
+every 2 seconds:
+    print "Tick"
+    stop_timers()
+```
+
+- Declare a top-level `async fn`. Use `spawn` for an independent invocation or `await` for its result. Events can also use `wait` and `await`. Supported units include `ms`, `seconds` and `minutes`.
+- `every` takes a positive literal interval. It first runs after that interval. `stop_timers()` ends all repeating timers. A console program stays alive while tasks or timers remain.
+- Native workers share a serialized Breeze heap. Timed waits, file reads and HTTP transfers release the execution lock. A CPU-heavy loop can still hold up other tasks. Yield with a wait or split work across updates. Keep window drawing on the main thread. Collection is deferred while native tasks retain live references.
+- Use `await read_file_async(path)`, `await http_get(url)` or `await http_post(url, data, type)` inside an event or async function. The HTML exporter uses promises and fetch, and Unity uses Tasks. Browser file paths resolve as URLs. The direct Wasm target currently excludes async tasks.
+
+### C interoperability
+
+```brz
+extern "C" fn sqrt(x: double) -> double
+extern "C" fn strlen(value: c_str) -> long
+
+on start:
+    print sqrt(144)
+    print strlen("Breeze")
+```
+
+Declare the exact ABI of a trusted C symbol. Add a top-level `@link("sqlite3")` for a library on the linker's search path. The compiler emits LLVM declarations and calls directly. Use `c_int` for C's 32-bit int and `long` for a 64-bit integer. A C long on Windows is 32 bits. Use `c_str` for a borrowed NUL-terminated input or a returned string copied into Breeze. Never retain an input pointer after the call. Incorrect signatures can crash the program. The initial interface supports scalars, strings and void returns. General pointers, variadic calls and C structures passed by value are outside this release.
+
+### Direct WebAssembly
+
+Install LLD with `brew install lld` on macOS or install your distribution's LLVM LLD package. Make sure clang supports wasm32 and `wasm-ld` is on PATH. Open [WasmDemo.html](build/WasmDemo.html) after building [WasmDemo.brz](examples/WasmDemo.brz). It should print **338350**. The compiler emits [a Wasm binary](build/WasmDemo.wasm), LLVM IR and an offline HTML runner containing the module.
+
+Program control flow and scalar computation run in Wasm. The [JavaScript host](runtime/wasm.js) supplies reference handles, strings, collections, console output and selected drawing and audio operations. The binary requires these imports. Use the existing `brz web` exporter for browser networking, async or physics helpers. Native C imports are unavailable in browser exports.
+
+### System-library builds
+
+`brz build file.brz --portable` selects system audio and HTTP. The compiler also chooses fallbacks when the corresponding development dependencies cannot be detected. This is useful when distributing a binary to machines without SDL2_mixer or libcurl.
+
+| Platform | Audio | HTTP |
+|---|---|---|
+| macOS | AudioToolbox | CFNetwork |
+| Linux | System ALSA via libasound.so.2 | POSIX sockets, plain HTTP only |
+| Windows | WinMM | WinHTTP |
+
+The fallback mixer accepts mono or stereo PCM16 WAV. Use SDL2_mixer for OGG or MP3. The Linux HTTP fallback rejects HTTPS and chunked responses. WebSockets require WebSocket-enabled libcurl. The optional SDL graphics backend still requires its graphics libraries. System fallbacks are selected at build time.
+
+### Developer commands
+
+| Command | Behavior |
+|---|---|
+| `brz check PATH` | Type-check a file or directory without writing binaries. Build separately to check target-specific restrictions. |
+| `brz fmt PATH` | Rewrite source spacing in place. Review the diff before committing. |
+| `brz lint PATH` | Flag unused bindings, statements after a return or throw and whitespace issues. This is a lexical check, so shadowed names can affect results. |
+| `brz doc PATH` | Generate API.md in the current directory from declarations and preceding comments. |
+| `brz bench FILE [-- args]` | Compile once, warm up once and report min, median and max of seven timed launches. |
+| `brz doctor` | Inspect tools, pkg-config entries and Clang object support. A successful object probe does not establish that the full SDK is installed. |
+
+The VS Code extension includes updated highlighting and snippets for structs, constants, interfaces, async functions, timers and C declarations. Reload the extension and use the 0.7 compiler for diagnostics and completion.
+
+Additional bundled modules include `std/fs` (read_or), `std/path` (path_join and basename), `std/string` (blank and repeat_text), `std/collections` (first and last), `std/async` (delay), `std/log` (info and warning) and `std/testing` (expect).
+
+## Install Breeze 0.7
 
 From an extracted release or checkout, run one command after installing the toolchain for your platform below. No admin access is needed for the installer itself.
 
@@ -196,7 +352,7 @@ Native builds use `-O3` by default. `--debug` and `-O0` disable optimization and
 ./brz build examples/Vortex3D.brz --target windows-x64 --emit-object -o build/game.obj
 ```
 
-Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.6 release checks emitted all five object formats and linked the compiler for all five targets. Execution was verified on Apple Silicon and under Rosetta for Intel macOS. Linux and Windows builds still need on-device verification, including the window and input drivers.
+Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.7 release checks emitted all five object formats and linked the compiler for all five targets. Execution was verified on Apple Silicon and under Rosetta for Intel macOS. Linux and Windows builds still need on-device verification, including the window and input drivers.
 
 ## Play the games
 
@@ -302,7 +458,7 @@ Put a file named `breeze.toml` in your project directory and run `brz build` or 
 
 ```toml
 name = "Arena"
-version = "0.6.0"
+version = "0.7.0"
 entry = "Game.brz"
 target = "web"
 ```
@@ -389,7 +545,7 @@ on start:
         print "Keep going"
 ```
 
-- Use four spaces per level. Start comments with #. Use literals or constructor calls for global variables. Locals can use expressions. Types are number (double precision), text (double quotes) and bool (true or false). Omit the annotation on let to infer it.
+- Use four spaces per level. Start comments with #. Use literals or constructor calls for global variables. Locals can use expressions. Types include int, long, byte, char, float, double, number (double precision), text (double quotes) and bool (true or false). Omit the annotation on let to infer it.
 - Write `set points to 0` or `points = 0`. Use += and -= for numbers. Arithmetic supports + - * / % and parentheses. Compare with == != < <= > >= and combine conditions with and, or, not.
 - Use `loop 5 times:` or `repeat 5 times:`. The count is rounded down once. Functions take typed arguments. End a typed function with a single outermost return. Omit the arrow for procedures.
 - Console scripts use on start. Games also support on update with delta in seconds and on draw. Draw only in on draw and keep state changes in update because Unity can repaint several times per frame.
@@ -496,17 +652,17 @@ cmp brz build/rebuilt
 
 Identical executable bytes depend on the same toolchain, target and runtime sources. The linker uses a stable final output name for the embedded macOS ad hoc signature. The build never patches either binary for comparison.
 
-To rebuild from the 0.3 seed, install Python 3.9+ and rustc, then run `bootstrap/build.sh`. The seed under bootstrap/ includes extensions for payloads, recursive references, error handling and compile-time resources. It only establishes the first native compiler. Its historical Python front end and Rust output are not used by the installed compiler. The intermediate Stage 1 is for bootstrapping only and lacks the native language-server transport.
+Run `bootstrap/build.sh` to rebuild from the [0.6 LLVM snapshot](bootstrap/seed06.ll) taken from commit d72c0bb. Clang links the snapshot and C runtime as a stage 0 seed. Each following stage compiles the current Breeze sources. The historical Python and Rust seed tools are no longer on the bootstrap path.
 
 | Stage | Builder | Result |
 |---|---|---|
-| 1 | Extended 0.3 seed and rustc | brz-stage1 |
+| 1 | brz-stage0 and Clang | brz-stage1.ll and brz-stage1 |
 | 2 | brz-stage1 and Clang | brz-stage2.ll and brz-stage2 |
 | 3 | brz-stage2 and Clang | brz-stage3.ll and brz-stage3 |
 
 The script checks both pairs with `cmp` before installing Stage 3 as `./brz`. It leaves the intermediates locally for inspection.
 
-Run `tests/release.sh` for both stages' full development suites. Python orchestrates the regression tests. The network tests use local loopback sockets and the audio tests use the SDL dummy driver. The development server tests need POSIX process groups. Node checks the exported JavaScript, and the Unity 6 compiler validates C# and the editor importer with warnings treated as errors. Set UNITY_SCRIPTING to the editor's Unity.app/Contents/Resources/Scripting directory when using another installation. The importer harness simulates editor callbacks. It does not exercise Unity Play Mode. The native tests use BRZ_HEADLESS_FRAMES for deterministic simulation. Set BRZ_WINDOW_FRAMES to a positive integer for a bounded graphical run.
+Run `tests/release.sh` for both stages' full development suites. Python orchestrates the regression tests. Install wasm-ld for the direct WebAssembly checks. The network tests use local loopback sockets and the audio tests use the SDL dummy driver. The development server tests need POSIX process groups. Node checks the exported JavaScript, and the Unity 6 compiler validates C# and the editor importer with warnings treated as errors. Set UNITY_SCRIPTING to the editor's Unity.app/Contents/Resources/Scripting directory when using another installation. The importer harness simulates editor callbacks. It does not exercise Unity Play Mode. The native tests use BRZ_HEADLESS_FRAMES for deterministic simulation. Set BRZ_WINDOW_FRAMES to a positive integer for a bounded graphical run.
 
 Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warmup and seven measured runs on 100 copies of Pulse, including process startup and excluding compilation. The benchmark checks for 270,400 input bytes and 64,900 tokens.
 
@@ -518,5 +674,6 @@ Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warm
 | 0.4 LLVM, local baseline | 72.24 ms |
 | 0.5 LLVM, local baseline before the upgrade | 40.91 ms |
 | 0.6 LLVM, local release suite | 36.15 ms |
+| 0.7 LLVM, local release suite | 11.59 ms |
 
-The 0.6 run took 27.1% less time than the historical Rust measurement on this workload. The complete 64,900-token stream matched 0.5 byte for byte. Results depend on the host and load. The runtime now caches string lengths, keeps short concatenations inline, shares backing storage for slices, and reserves list snapshot space up front. Native list iteration uses direct indexed loads from that snapshot.
+The 0.7 release harness measured **11.59 ms**. The standalone `brz bench examples/MiniTokenizer.brz` command measured **15.66 ms** median (15.33 ms minimum and 17.95 ms maximum). Its timing includes shell launch and output redirection. Both runs used 270,400 bytes and 64,900 tokens. The full output matched 0.6 byte for byte. The updated tokenizer scans byte offsets and slices the source at token boundaries. Both compiler and example changed, so this comparison covers the complete workload. Timing depends on the machine and load.

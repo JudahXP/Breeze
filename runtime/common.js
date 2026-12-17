@@ -20,3 +20,4 @@ const f_decimal=Number, f_join_text=(items,sep)=>items.join(sep);
 const f_json_quote=JSON.stringify, f_json_unquote=s=>JSON.parse('"'+s+'"');
 const f_save_data=(key,value)=>localStorage.setItem(key,value);
 const f_load_data=key=>localStorage.getItem(key)??'';
+const f_byte_at=(s,i)=>s.charCodeAt(i)||0;

@@ -5,6 +5,7 @@ public sealed class Arena : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_byte_at(string s,double i)=>i>=0&&i<s.Length?s[(int)i]:0;
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
     static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);
@@ -147,7 +148,7 @@ b_self.b_pos = f_vec3(b_x, b_y, 0.0);
 b_self.b_speed = f_random(135.0, 220.0);
 return b_self;
 }
-public sealed class Gem {
+public class Gem {
 public Vector3 b_pos;
 public double b_speed;
 }
@@ -257,7 +258,7 @@ f_label(("BEST   " + show(b_stats["best"])), 807.0, 25.0, 18.0, "#42dec5");
 }
 void Awake(){br_init();}
 
-void Start(){ event_start(); }
+void Start(){event_start();}
 void Update(){ event_update(Time.deltaTime); }
 void OnGUI(){ event_draw(); }
 }

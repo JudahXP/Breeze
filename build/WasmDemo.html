@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breeze · Arcade</title>
+<style>
+body{margin:0;background:#070b16;color:#bbc6de;display:grid;place-content:center;height:100dvh;font:14px system-ui}
+main{width:min(94vw,1100px,147vh)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+b{color:#78f3da;letter-spacing:3px}canvas{display:block;width:100%;border-radius:14px;box-shadow:0 0 0 1px #27354f,0 20px 80px #030510;touch-action:none}
+button{background:#19233b;color:white;border:1px solid #354562;border-radius:8px;padding:8px 16px;cursor:pointer}
+</style>
+<main><header><b>≈ BREEZE</b><button id="pause">Pause</button></header>
+<canvas width="960" height="540"></canvas><footer><span>Keyboard or touch · Tap to send Space</span><span>.brz</span></footer></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), keys=new Set();
+const f_held=k=>keys.has(k);
+function f_box(x,y,w,h,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function f_clear(c){f_box(0,0,960,540,c)}
+function f_label(s,x,y,size,color){if(typeof flushScene==='function')flushScene();ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textBaseline='top';ctx.fillText(s,x,y)}
+const key=e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'space'}[e.key]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault(); keys.add(key(e))});
+addEventListener('keyup',e=>keys.delete(key(e)));
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);keys.add('space');keys.add(e.offsetX<canvas.clientWidth/2?'left':'right')};
+canvas.onlostpointercapture=()=>keys.clear();
+let paused=false,last;
+const button=document.querySelector('button');
+button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause'};
+addEventListener('blur',()=>{keys.clear();if(!paused)button.click()});
+const show = String, log = console.log, f_abs = Math.abs, f_floor = Math.floor, f_sin = Math.sin;
+const f_random = (a,b) => a + Math.random()*(b-a);
+const f_vec2=(x,y)=>({x,y}), f_vec3=(x,y,z)=>({x,y,z});
+const zipVec=(a,b,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,f(a[k],typeof b==='number'?b:b[k])]));
+const v_add=(a,b)=>zipVec(a,b,(x,y)=>x+y), v_sub=(a,b)=>zipVec(a,b,(x,y)=>x-y);
+const v_mul=(a,b)=>zipVec(a,b,(x,y)=>x*y), v_div=(a,b)=>zipVec(a,b,(x,y)=>x/y);
+const v_scale=v_mul, v_divide=v_div;
+const m_length=a=>Math.hypot(...Object.values(a)), m_distance=(a,b)=>m_length(v_sub(a,b));
+const m_normalized=a=>v_div(a,m_length(a)||1);
+const m_push=(a,x)=>a.push(x), m_pop=a=>a.pop();
+function m_remove(a,x){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}
+const m_has=(m,k)=>m.has(k), m_erase=(m,k)=>m.delete(k), m_keys=m=>Array.from(m.keys());
+const m_trim=s=>s.trim(), m_split=(s,p)=>p?s.split(p):Array.from(s);
+const m_contains=(s,p)=>s.includes(p), m_starts_with=(s,p)=>s.startsWith(p), m_ends_with=(s,p)=>s.endsWith(p);
+const m_replace=(s,a,b)=>s.replaceAll(a,()=>b), m_slice=(s,i,j)=>s.slice(i,j), m_char_at=(s,i)=>s.charAt(i);
+const f_is_digit=c=>/^[0-9]$/.test(c), f_is_alpha=c=>/^[a-zA-Z]$/.test(c);
+const show_optional=x=>x==null?'none':String(x);
+const f_seconds=()=>performance.now()/1000;
+const f_decimal=Number, f_join_text=(items,sep)=>items.join(sep);
+const f_json_quote=JSON.stringify, f_json_unquote=s=>JSON.parse('"'+s+'"');
+const f_save_data=(key,value)=>localStorage.setItem(key,value);
+const f_load_data=key=>localStorage.getItem(key)??'';
+const f_byte_at=(s,i)=>s.charCodeAt(i)||0;
+// Wasm executes program control flow. Object handles cross the host boundary.
+const wasmOps=["!=","%","*","+","-","/","<","<=","==",">",">=","abs","absolute","apply_force","args","body","body_x","body_y","bool","box","byte_count","char_at","clear","contains","decimal","distance","ends_with","erase","exe_dir","exit","fail","field","file_exists","floor","get","has","held","is_alpha","is_digit","is_grounded","join_text","json_field","keys","label","length","list","listen","map","neg","normalized","not","number","platform","pop","print","push","put","random","read_file","read_packet","remove","replace","run_command","send_packet","set_gravity","set_velocity","sin","slice","snapshot","split","starts_with","str","tag_is","text","trim","variant","vec2","vec3","warn","write_file","x","y","z","temp_dir","host_target","seconds","set_camera_3d","set_light_dir","draw_cube","draw_sphere","draw_plane","draw_mesh","load_texture","draw_sprite","draw_text","asset_data","json_quote","json_unquote","save_data","load_data","load_sound","play_sound","play_music","stop_music","music_volume","net_request","udp_bind","udp_send","udp_recv","socket_port","socket_close","tcp_listen","tcp_connect","tcp_accept","tcp_send","tcp_recv","socket_ready","ws_connect","ws_send","ws_recv"], pool=[null], pins=new Set();
+const keep=v=>v==null?0:pool.push(v)-1;
+let wasm,scratch;
+const readLiteral=p=>{
+  const memory=new Uint8Array(wasm.memory.buffer);
+  return new TextDecoder().decode(memory.subarray(p,memory.indexOf(0,p)));
+};
+const methods={trim:m_trim,split:m_split,replace:m_replace,contains:m_contains,starts_with:m_starts_with,
+  ends_with:m_ends_with,slice:m_slice,char_at:m_char_at,keys:m_keys,pop:m_pop,push:m_push,remove:m_remove,
+  has:m_has,erase:m_erase,normalized:m_normalized,distance:m_distance};
+const funcs={abs:f_abs,floor:f_floor,sin:f_sin,random:f_random,vec2:f_vec2,vec3:f_vec3,seconds:f_seconds,
+  is_alpha:f_is_alpha,is_digit:f_is_digit,join_text:f_join_text,decimal:f_decimal,json_quote:f_json_quote,
+  json_unquote:f_json_unquote,load_data:f_load_data,save_data:f_save_data,clear:f_clear,held:f_held,box:f_box,label:f_label};
+if(typeof f_draw_cube==='function')Object.assign(funcs,{draw_cube:f_draw_cube,draw_plane:f_draw_plane,
+  draw_mesh:f_draw_mesh,draw_sphere:f_draw_sphere,set_camera_3d:f_set_camera_3d,set_light_dir:f_set_light_dir,
+  draw_sprite:f_draw_sprite,load_texture:f_load_texture,draw_text:f_draw_text});
+if(typeof f_load_sound==='function')Object.assign(funcs,{load_sound:f_load_sound,play_sound:f_play_sound,
+  play_music:f_play_music,stop_music:f_stop_music,music_volume:f_music_volume});
+function dispatch(op,...ids){
+  const name=wasmOps[op];
+  if(name==='number'||name==='text'||name==='bool'){
+    const s=readLiteral(ids[0]);
+    return keep(name==='number'?Number(s):name==='bool'?s==='true':s);
+  }
+  const args=ids.map(i=>pool[i]),[a,b,c]=args;
+  const scalar=typeof a!=='object'||a===null;
+  switch(name){
+    case 'print': console.log(a); document.querySelector('pre').textContent+=String(a)+'\n';return 0;
+    case 'fail':throw Error(a);
+    case 'list':case 'args':return keep([]);
+    case 'map':return keep(new Map());
+    case 'snapshot':return keep([...a]);
+    case 'variant':return keep(Object.assign([],{tag:a}));
+    case 'tag_is':return keep((a.tag??a)===b);
+    case 'field':case 'get':return keep(a instanceof Map?a.get(b):a[b]);
+    case 'put':if(a instanceof Map)a.set(b,c);else a[b]=c;return 0;
+    case 'length':return keep(a.length??a.size??m_length(a));
+    case 'x':case 'y':case 'z':return keep(a[name]);
+    case 'str':return keep(show_optional(a));
+    case 'not':return keep(!a);
+    case 'neg':return keep(-a);
+    case '+':return keep(scalar?a+b:v_add(a,b));
+    case '-':return keep(scalar?a-b:v_sub(a,b));
+    case '*':return keep(scalar?a*b:v_mul(a,b));
+    case '/':return keep(scalar?a/b:v_div(a,b));
+    case '%':return keep(a%b);
+    case '==':return keep(a===b);
+    case '!=':return keep(a!==b);
+    case '<':return keep(a<b);
+    case '>':return keep(a>b);
+    case '<=':return keep(a<=b);
+    case '>=':return keep(a>=b);
+  }
+  const handler=methods[name]||funcs[name];
+  if(!handler)throw Error('Unsupported Wasm operation '+name);
+  return keep(handler(...args));
+}
+const env={rt:dispatch,
+  br_copy:id=>keep(new Map(pool[id])),br_stack:(_,id)=>keep(new Map(pool[id])),
+  br_lambda:(fn,id)=>{
+    const captures=pool[id];
+    return keep(arg=>pool[wasm.__indirect_function_table.get(fn)(keep(captures),keep(arg))]);
+  },
+  br_apply:(fn,arg)=>keep(pool[fn](pool[arg])),
+  br_transform:(list,fn,filter)=>keep(pool[list][filter?'filter':'map'](pool[fn])),
+br_float:i=>Number(pool[i]),br_int:i=>BigInt(Math.trunc(pool[i])),
+  br_num:keep,br_integer:i=>keep(Number(i)),br_bool:x=>keep(!!x),truth:i=>+!!pool[i],
+  br_byte:(i,k)=>f_byte_at(pool[i],Number(k)),br_size:i=>BigInt(pool[i].length),
+  br_divisor:(_,b)=>{if(!b)throw Error('division by zero');return b},
+  root:p=>{pins.add(p);return 0},br_trace:p=>console.error(readLiteral(p)),
+  br_items:i=>{
+    const base=scratch;
+    scratch+=pool[i].length*4;
+    const needed=scratch-wasm.memory.buffer.byteLength;
+    if(needed>0)wasm.memory.grow(Math.ceil(needed/65536));
+    new Uint32Array(wasm.memory.buffer,base,pool[i].length).set(pool[i].map(keep));
+    return base;
+  }};
+function event_update(dt){if(wasm)wasm.event_update(keep(dt))}
+function event_draw(){
+  if(!wasm)return;
+  wasm.event_draw();
+  const memory=new Uint32Array(wasm.memory.buffer);
+  const live=Array.from(pins,p=>[p,pool[memory[p/4]]]);
+  pool.length=1;
+  for(const [p,value] of live)memory[p/4]=keep(value);
+  scratch=wasm.__heap_base.value;
+}
+const output=document.createElement('pre');
+canvas.before(output);
+WebAssembly.instantiate(Uint8Array.from(atob('AGFzbQEAAAABHgVgB39/f39/f38Bf2ABfwBgAX4Bf2AAAX9gAX8BfwIqAwNlbnYCcnQAAANlbnYIYnJfdHJhY2UAAQNlbnYKYnJfaW50ZWdlcgACAwYFAwMEAwMEBQFwAQEBBQMBAAIGCAF/AEHQgAQLB3IIBm1lbW9yeQIAB2JyX2luaXQAAwtldmVudF9zdGFydAAEDGV2ZW50X3VwZGF0ZQAFCmV2ZW50X2RyYXcABgdicl9nYW1lAAcLX19oZWFwX2Jhc2UDABlfX2luZGlyZWN0X2Z1bmN0aW9uX3RhYmxlAQAKgQEFBABBAAtrAEE2QckAQYCAhIAAQQBBAEEAQQBBABCAgICAAEEAQQBBAEEAQQAQgICAgAAaAkBBACgCwICEgABFDQBBoICEgAAQgYCAgABBAA8LQTZCrtMUEIKAgIAAQQBBAEEAQQBBABCAgICAABpBAAsEAEEACwQAQQALBABBAAsLRwEAQYCABAs/U3VtIG9mIHNxdWFyZXMgZnJvbSAxIHRvIDEwMAAAAABXYXNtRGVtby5icno6MTEgaW4gZXZlbnRfc3RhcnQAAHcEbmFtZQAODVdhc21EZW1vLndhc20BVAgAAnJ0AQhicl90cmFjZQIKYnJfaW50ZWdlcgMHYnJfaW5pdAQLZXZlbnRfc3RhcnQFDGV2ZW50X3VwZGF0ZQYKZXZlbnRfZHJhdwcHYnJfZ2FtZQkKAQAHLnJvZGF0YQCUAQ90YXJnZXRfZmVhdHVyZXMIKwtidWxrLW1lbW9yeSsPYnVsay1tZW1vcnktb3B0KxZjYWxsLWluZGlyZWN0LW92ZXJsb25nKwptdWx0aXZhbHVlKw9tdXRhYmxlLWdsb2JhbHMrE25vbnRyYXBwaW5nLWZwdG9pbnQrD3JlZmVyZW5jZS10eXBlcysIc2lnbi1leHQ='),c=>c.charCodeAt(0)),{env})
+.then(({instance})=>{
+  wasm=instance.exports;scratch=wasm.__heap_base.value;
+  if(!wasm.br_game())canvas.style.display="none";
+  wasm.br_init();wasm.event_start();
+}).catch(e=>{output.textContent+=e;throw e});
+
+if(typeof event_start==='function')event_start();
+function frame(now){
+ if(!paused){
+   const dt=Math.min((now-(last??now))/1000,.05);
+   if(typeof event_update==="function")event_update(dt);
+
+   if(typeof event_draw==='function')event_draw();
+   if(typeof flushScene==='function')flushScene();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></html>

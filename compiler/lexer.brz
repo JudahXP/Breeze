@@ -14,8 +14,8 @@ fn tokenize(raw: text, path: text, row: number) -> Line:
             col = raw.length
         else:
             if ch.trim() != "":
-                if ch == quote:
-                    while col < raw.length and raw.char_at(col) != quote:
+                if ch == quote or ch == "'":
+                    while col < raw.length and raw.char_at(col) != ch:
                         if raw.char_at(col) == slash:
                             col += 1
                         col += 1
@@ -28,7 +28,7 @@ fn tokenize(raw: text, path: text, row: number) -> Line:
                 if is_digit(ch) or (ch == "." and is_digit(raw.char_at(col))):
                     while is_digit(raw.char_at(col)) or raw.char_at(col) == ".":
                         col += 1
-                if (raw.char_at(col) == "=" and "=!<>+-".contains(ch)) or (ch == "-" and raw.char_at(col) == ">"):
+                if (raw.char_at(col) == "=" and "=!<>+-".contains(ch)) or ((ch == "-" or ch == "=") and raw.char_at(col) == ">"):
                     col += 1
                 line.words.push(raw.slice(start, col))
     if line.words.length > 0 and (line.depth != floor(line.depth) or raw.starts_with("\t")):

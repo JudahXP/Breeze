@@ -1,0 +1,6 @@
+# Read a file or use a default when the file is missing.
+fn read_or(path: text, fallback: text) -> text:
+    let result = fallback
+    if file_exists(path):
+        result = read_file(path)
+    return result

@@ -5,6 +5,7 @@ public sealed class NeonSynth : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_byte_at(string s,double i)=>i>=0&&i<s.Length?s[(int)i]:0;
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
     static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);
@@ -160,7 +161,7 @@ b_self.b_kind = b_tag;
 b_self.b_value = b_raw;
 return b_self;
 }
-public sealed class JsonValue {
+public class JsonValue {
 public string b_kind;
 public string b_value;
 public List<JsonValue> b_items;
@@ -204,7 +205,7 @@ b_self.b_source = "";
 b_self.b_pos = 0.0;
 return b_self;
 }
-public sealed class JsonReader {
+public class JsonReader {
 public string b_source;
 public double b_pos;
 }
@@ -494,7 +495,7 @@ b_life = (b_life + 1.0);
 }
 void Awake(){br_init();}
 
-void Start(){ event_start(); }
+void Start(){event_start();}
 void Update(){ event_update(Time.deltaTime); }
     // Build the scene before camera rendering and replay 2D commands in OnGUI.
     readonly List<System.Action> overlay = new List<System.Action>();

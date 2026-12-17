@@ -1,0 +1,2 @@
+async fn delay(ms: number):
+    wait ms ms

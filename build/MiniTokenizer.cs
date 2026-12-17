@@ -5,6 +5,7 @@ public sealed class MiniTokenizer : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_byte_at(string s,double i)=>i>=0&&i<s.Length?s[(int)i]:0;
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
     static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);
@@ -128,70 +129,65 @@ void br_init() {
 
 
 }
-public sealed class Kind { public string tag; public object[] data; public Kind(string t, params object[] d){tag=t;data=d;} public override string ToString()=>tag; }
+bool f_letter(double b_ch) {
+
+return ((((b_ch >= 65.0) && (b_ch <= 90.0)) || ((b_ch >= 97.0) && (b_ch <= 122.0))) || (b_ch == 95.0));
+}
+bool f_digit(double b_ch) {
+
+return ((b_ch >= 48.0) && (b_ch <= 57.0));
+}
 List<string> f_tokenize(string b_source) {
 
 List<string> b_tokens = new List<string>{};
-Kind b_state = new Kind("Idle");
-string b_token = "";
-bool b_escaped = false;
-foreach(var b_ch in m_split((b_source + "\n"), "").ToArray()){
-bool b_consume = false;
-var matched2 = b_state;
-if (matched2.tag == "Word"){
-if (((f_is_alpha(b_ch) || f_is_digit(b_ch)) || (b_ch == "_"))) {
-b_token = (b_token + b_ch);
-b_consume = true;
+double b_i = 0.0;
+double b_limit = ((double)b_source.Length);
+while((b_i < b_limit)){
+double b_start = b_i;
+double b_ch = f_byte_at(b_source, b_i);
+b_i = (b_i + 1.0);
+if (f_letter(b_ch)) {
+while((f_letter(f_byte_at(b_source, b_i)) || f_digit(f_byte_at(b_source, b_i)))){
+b_i = (b_i + 1.0);
+}
+m_push(b_tokens, ("word " + m_slice(b_source, b_start, b_i)));
 }
 else {
-m_push(b_tokens, ("word " + b_token));
-b_state = new Kind("Idle");
+if (f_digit(b_ch)) {
+while(f_digit(f_byte_at(b_source, b_i))){
+b_i = (b_i + 1.0);
 }
-}
-else if (matched2.tag == "Integer"){
-if (f_is_digit(b_ch)) {
-b_token = (b_token + b_ch);
-b_consume = true;
+m_push(b_tokens, ("integer " + m_slice(b_source, b_start, b_i)));
 }
 else {
-m_push(b_tokens, ("integer " + b_token));
-b_state = new Kind("Idle");
+if ((b_ch == 35.0)) {
+while(((b_i < b_limit) && (f_byte_at(b_source, b_i) != 10.0))){
+b_i = (b_i + 1.0);
 }
 }
-else if (matched2.tag == "Quoted"){
-b_consume = true;
-b_token = (b_token + b_ch);
-if (((b_ch == "\"") && (!b_escaped))) {
-m_push(b_tokens, ("string " + b_token));
-b_state = new Kind("Idle");
+else {
+if ((b_ch == 34.0)) {
+bool b_closed = false;
+while(((b_i < b_limit) && (!b_closed))){
+double b_current = f_byte_at(b_source, b_i);
+b_i = (b_i + 1.0);
+if (((b_current == 92.0) && (b_i < b_limit))) {
+b_i = (b_i + 1.0);
 }
-b_escaped = ((b_ch == "\\") && (!b_escaped));
-}
-else if (matched2.tag == "Comment"){
-b_consume = true;
-if ((b_ch == "\n")) {
-b_state = new Kind("Idle");
+if ((b_current == 34.0)) {
+b_closed = true;
 }
 }
-else if (matched2.tag == "Idle"){
-b_consume = false;
+if (b_closed) {
+m_push(b_tokens, ("string " + m_slice(b_source, b_start, b_i)));
 }
-if ((!b_consume)) {
-b_token = b_ch;
-if ((f_is_alpha(b_ch) || (b_ch == "_"))) {
-b_state = new Kind("Word");
 }
-if (f_is_digit(b_ch)) {
-b_state = new Kind("Integer");
+else {
+if (((b_ch != 32.0) && ((b_ch < 9.0) || (b_ch > 13.0)))) {
+m_push(b_tokens, ("symbol " + m_slice(b_source, b_start, b_i)));
 }
-if ((b_ch == "#")) {
-b_state = new Kind("Comment");
 }
-if ((b_ch == "\"")) {
-b_state = new Kind("Quoted");
 }
-if (((b_state.tag == new Kind("Idle").tag) && (m_trim(b_ch) != ""))) {
-m_push(b_tokens, ("symbol " + b_ch));
 }
 }
 }
@@ -217,5 +213,5 @@ log(show(b_item));
 }
 void Awake(){br_init();}
 
-void Start(){ event_start(); }
+void Start(){event_start();}
 }

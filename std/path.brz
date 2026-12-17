@@ -1,0 +1,8 @@
+fn path_join(parent: text, child: text) -> text:
+    let separator = "/"
+    if parent.ends_with("/") or parent == "" or child.starts_with("/"):
+        separator = ""
+    return parent + separator + child
+
+fn basename(path: text) -> text:
+    return path.replace("\\","/").split("/").pop()

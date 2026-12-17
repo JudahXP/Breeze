@@ -16,6 +16,23 @@ fn reset_analysis():
     prologue = []
     constants = {}
     slots = {}
+    tasks = false
+    task_names = {}
+    event_tasks = {}
+    timer_rates = {}
+    spawning = false
+    asynchronous = false
+    structs = {}
+    bases = {}
+    contracts = {}
+    interfaces = {}
+    visibility = {}
+    origins = {}
+    overrides = {}
+    statics = {}
+    foreign = {}
+    link_flags = ""
+    immutable = {}
     serial = 0
     physics = false
     graphics = false
@@ -57,7 +74,7 @@ fn members(ty: text) -> list<text>:
     if ty == "text":
         options = "length split trim contains starts_with ends_with replace slice char_at".split(" ")
     if ty.starts_with("list<"):
-        options = ["length","push","pop","remove"]
+        options = ["length","push","pop","remove","map","filter"]
     if ty.starts_with("map<"):
         options = ["length","keys","has","remove"]
     if ty == "vec2" or ty == "vec3":
@@ -101,7 +118,7 @@ fn query(path: text, method: text, row: number, col: number) -> text:
         if receiver != "":
             options = members(receiver)
         else:
-            options = "on start update draw collide let fn function class init if else for in while repeat loop times return print add to set trigger enum match case try catch throw import none number string text bool void vec2 vec3 list map true false".split(" ")
+            options = "on start update draw collide int float double byte long char struct const extends interface implements override super static public private protected async await spawn wait every seconds ms minutes extern c_str c_int let fn function class init if else for in while repeat loop times return print add to set trigger enum match case try catch throw import none number string text bool void vec2 vec3 list map true false".split(" ")
             for item in symbols.keys():
                 options.push(item)
             for builtin in builtins.keys():

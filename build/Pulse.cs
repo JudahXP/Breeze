@@ -5,6 +5,7 @@ public sealed class Pulse : MonoBehaviour {
     static string show_optional(object x) => x==null ? "none" : show(x);
     static string show(object x) => x is bool ? ((bool)x ? "true":"false") : System.Convert.ToString(x,CultureInfo.InvariantCulture);
     static void log(string s) => Debug.Log(s);
+    static double f_byte_at(string s,double i)=>i>=0&&i<s.Length?s[(int)i]:0;
     static double f_seconds() => Time.realtimeSinceStartupAsDouble;
     static double f_decimal(string s)=>double.Parse(s,CultureInfo.InvariantCulture);
     static string f_join_text(List<string> parts,string separator)=>string.Join(separator,parts);
@@ -150,7 +151,7 @@ b_self.b_alive = true;
 b_self.b_best = b_initial;
 return b_self;
 }
-public sealed class Runner {
+public class Runner {
 public double b_points;
 public double b_best;
 public bool b_alive;
@@ -263,7 +264,7 @@ f_box((b_barrier - 6.0), (398.0 + (5.0 * f_sin((b_time * 6.0)))), 12.0, 8.0, "#f
 }
 void Awake(){br_init();}
 
-void Start(){ event_start(); }
+void Start(){event_start();}
 void Update(){ event_update(Time.deltaTime); }
 void OnGUI(){ event_draw(); }
     Rigidbody cachedBody;

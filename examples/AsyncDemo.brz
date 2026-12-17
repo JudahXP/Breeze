@@ -1,0 +1,52 @@
+import "std/testing"
+import "std/async"
+
+interface Scored:
+    fn score() -> int
+
+class Entity:
+    protected points: int = 20
+    fn score() -> int:
+        return self.points
+
+class Player extends Entity implements Scored:
+    static let bonus: int = 1
+    override fn score() -> int:
+        return super.score() + Player.bonus
+
+struct Stack<T>:
+    items: list<T>
+    fn push(value: T):
+        self.items.push(value)
+    fn pop() -> T:
+        return self.items.pop()
+
+const MULTIPLIER: int = 2
+let ticks = 0
+
+fn points_for(source: Scored) -> int:
+    return source.score()
+
+async fn award(value: int) -> int:
+    await delay(60)
+    return value * MULTIPLIER
+
+async fn notice():
+    wait 5 ms
+    print "Loading scores"
+
+every 20 ms:
+    ticks += 1
+    if ticks == 2:
+        print "Two ticks"
+        stop_timers()
+
+on start:
+    spawn notice()
+    let scores = Stack<int>()
+    scores.push(points_for(Player()))
+    let total = await award(scores.pop())
+    let results: list<int> = [1,2,3]
+    let bonus = results.filter((x: int) => x > 1).map((x: int) => x * 2)
+    expect(total == 42 and bonus[1] == 6,"score")
+    print total

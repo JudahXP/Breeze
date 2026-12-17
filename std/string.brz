@@ -1,0 +1,8 @@
+fn repeat_text(value: text, count: int) -> text:
+    let parts: list<text> = []
+    repeat count times:
+        parts.push(value)
+    return join_text(parts,"")
+
+fn blank(value: text) -> bool:
+    return value.trim() == ""

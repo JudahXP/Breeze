@@ -1,0 +1,5 @@
+fn info(message: text):
+    print "[info] " + message
+
+fn warning(message: text):
+    print "[warning] " + message

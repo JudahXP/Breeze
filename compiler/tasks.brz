@@ -1,0 +1,116 @@
+let tasks = false
+let task_names: map<text,bool> = {}
+let timer_rates: map<text,number> = {}
+let event_tasks: map<text,bool> = {}
+let asynchronous = false
+let spawning = false
+
+fn units(unit: text) -> number:
+    check(unit == "seconds" or unit == "second" or unit == "ms" or unit == "minutes" or unit == "minute","expected ms, seconds or minutes")
+    return decimal(choose(unit == "ms","1",choose(unit.starts_with("minute"),"60000","1000")))
+
+fn derived_line(source: Line, code: text, level: number) -> Line:
+    let row = tokenize(code,source.file,source.row)
+    row.depth = level
+    return row
+
+fn prepare_tasks():
+    let result: list<Line> = []
+    let i = 0
+    for row in lines:
+        let first = part(row,0)
+        if first == "every":
+            check(row.depth == 0 and part(row,3) == ":","expected every duration units:")
+            let timer = "__timer" + str(i)
+            let period = decimal(part(row,1)) * units(part(row,2))
+            check(period > 0,"expected positive timer period")
+            timer_rates[timer] = floor(period * 1000) / 1000
+            row.words = ["async","fn",timer,"(",")",":"]
+        if first == "on":
+            let j = i + 1
+            let background = false
+            while j < lines.length and lines[j].depth > 0:
+                for token in lines[j].words:
+                    if token == "await" or token == "wait":
+                        background = true
+                j += 1
+            if background:
+                let name = "__handler" + str(i)
+                let inputs: list<text> = []
+                let args_in: list<text> = []
+                if part(row,1) == "update":
+                    inputs.push("delta:number")
+                    args_in.push("delta")
+                if part(row,2) == "(":
+                    let k = 3
+                    while part(row,k) != ")" and k < row.words.length:
+                        args_in.push(part(row,k))
+                        let ty = "text"
+                        if part(row,k + 1) == ":":
+                            ty = part(row,k + 2)
+                            k += 2
+                        inputs.push(args_in[args_in.length - 1] + ":" + ty)
+                        k += 1
+                        if part(row,k) == ",":
+                            k += 1
+                result.push(line_copy(row,0))
+                result.push(derived_line(row,"spawn " + name + "(" + join_text(args_in,",") + ")",1))
+                event_tasks[name] = true
+                row.words = derived_line(row,"async fn " + name + "(" + join_text(inputs,",") + "):",0).words
+        if part(row,0) == "async":
+            check(row.depth == 0 and part(row,1) == "fn","expected top-level async fn")
+            tasks = true
+            row.words.remove("async")
+            task_names[part(row,1)] = true
+        result.push(row)
+        i += 1
+    lines = result
+    check(not tasks or machine != "wasm","async tasks require native, HTML or Unity")
+
+fn submit_task(name: text, params: list<text>, period: number) -> text:
+    let code = ""
+    if target == "native":
+        let args_ptr = "null"
+        if params.length > 0:
+            let empty: list<text> = []
+            args_ptr = runtime("list",empty)
+            for arg in params:
+                let ignored = runtime("push",[args_ptr,arg])
+        let interval = str(period)
+        if not interval.contains("."):
+            interval = interval + ".0"
+        emit("  call void @br_submit(ptr @job_" + name + ",ptr " + args_ptr + ",double " + interval + ",i1 " + str(event_tasks.has(name)) + ")")
+        propagate()
+    else:
+        code = "f_" + name + "(" + join_text(params,",") + ")"
+        if target == "unity":
+            code = "_ = " + code
+    return code
+
+fn task_wrapper(name: text, sig: Signature):
+    if target == "native":
+        output = []
+        let params: list<text> = []
+        let i = 0
+        for ty in sig.types:
+            let offset = ins("call ptr @br_items(ptr %args)")
+            let arg = ins("getelementptr ptr, ptr " + offset + ", i64 " + str(i))
+            let kind = llvm_type(ty)
+            params.push(kind + " " + unbox(load(arg),kind))
+            i += 1
+        emit("  call " + llvm_type(sig.result) + " @f_" + name + "(" + join_text(params,",") + ")")
+        header.push("define void @job_" + name + "(ptr %args){\n" + join_text(output,"\n") + "\n  ret void\n}")
+
+fn wait_statement():
+    check(asynchronous,"wait requires an async function or event")
+    let amount = expression(1,"number")
+    verify("number",amount.kind)
+    let scale = str(units(take()))
+    if target == "native":
+        let duration = ins("fmul double " + unbox(amount.code,"double") + ", " + scale + ".0")
+        emit("  call void @br_wait(double " + duration + ")")
+        propagate()
+    else:
+        let delay = "(" + amount.code + ")*" + scale
+        emit(choose(target == "unity","await System.Threading.Tasks.Task.Delay((int)(" + delay + "));","await new Promise(resolve=>setTimeout(resolve," + delay + "));"))
+    advance()

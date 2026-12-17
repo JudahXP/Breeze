@@ -1,9 +1,17 @@
 fn cs_type(ty: text) -> text:
     let base = optional(ty)
     let result = base
+    if base.starts_with("("):
+        let tuple_types: list<text> = []
+        for item in base.slice(1,base.length - 1).split(","):
+            tuple_types.push(cs_type(item))
+        result = "System.Tuple<" + join_text(tuple_types,",") + ">"
+    if base.starts_with("fn<"):
+        let fn_parts = base.slice(3,base.length - 1).split(",")
+        result = "System.Func<" + cs_type(fn_parts[0]) + "," + cs_type(fn_parts[1]) + ">"
     if base == "Sound":
         result = "Sound"
-    if base == "number":
+    if scalar(base):
         result = "double"
     if base == "text":
         result = "string"
@@ -13,14 +21,21 @@ fn cs_type(ty: text) -> text:
         result = "List<" + cs_type(element_of(base)) + ">"
     if base.starts_with("map<"):
         result = "Dictionary<" + cs_type(key_of(base)) + "," + cs_type(element_of(base)) + ">"
-    if ty.ends_with("?") and (base == "bool" or base == "number" or base.starts_with("vec")):
+    if ty.ends_with("?") and (base == "bool" or scalar(base) or base.starts_with("vec")):
         result = result + "?"
     return result
 
 fn unity_export(body_text: text) -> text:
     let result = body_text
-    if events.has("start"):
-        result = result + "\nvoid Start(){ event_start(); }"
+    if tasks:
+        result = result + "\n" + embed("../runtime/Tasks.cs.in")
+    if events.has("start") or timer_rates.length > 0:
+        result = result + "\nvoid Start(){"
+        if events.has("start"):
+            result = result + "event_start();"
+        for timer in timer_rates.keys():
+            result = result + "_ = schedule(f_" + timer + "," + str(floor(timer_rates[timer])) + ");"
+        result = result + "}"
     if events.has("update"):
         result = result + "\nvoid Update(){ event_update(Time.deltaTime); }"
     let template = embed("../runtime/Unity.cs.in")

@@ -1,5 +1,6 @@
 fn assign_node(dest: Value, value: Value):
     verify(dest.kind,value.kind)
+    value.code = value_copy(value.kind,value.code)
     if dest.base != "":
         if target == "native":
             let unused = runtime("put",[dest.base,dest.key,value.code])
@@ -11,6 +12,12 @@ fn assign_node(dest: Value, value: Value):
         store(dest.place,value.code)
 
 fn binding(top: bool):
+    if peek() == "(":
+        unpack(top)
+    else:
+        bind_one(top)
+
+fn bind_one(top: bool):
     let name = ident()
     let ty = ""
     if eat(":"):
@@ -22,6 +29,11 @@ fn binding(top: bool):
     check(ty != "none" and ty != "void", "expected value")
     verify(ty,value.kind)
     declare(name,ty,value.code,top)
+    if word(0) == "const":
+        if top:
+            immutable[name] = true
+        else:
+            frozen[name] = true
 
 fn trigger_event():
     let name = ident()
@@ -46,17 +58,18 @@ fn trigger_event():
 
 fn simple():
     let keyword = peek()
-    if keyword == "let":
+    if keyword == "let" or keyword == "const":
         at += 1
         binding(false)
     else:
         if keyword == "print" or keyword == "return" or keyword == "throw":
             at += 1
-            let value = expression(1, "")
+            let value = expression(1, choose(keyword == "return" and scalar(return_type),return_type,""))
             if keyword == "return":
                 verify(return_type,value.kind)
+                value.code = value_copy(value.kind,value.code)
                 if target == "native":
-                    emit("  ret ptr " + value.code)
+                    emit("  ret " + result_ir + " " + unbox(value.code,result_ir))
                     mark_block("after" + unique())
                 else:
                     emit("return " + value.code + ";")
@@ -328,18 +341,33 @@ fn recovery(level: number):
 fn block(level: number):
     while depth() == level:
         let keyword = peek()
-        if eat("if"):
-            condition(level)
+        if eat("wait"):
+            wait_statement()
         else:
-            if keyword == "loop" or keyword == "repeat" or keyword == "while" or keyword == "for":
-                at += 1
-                iteration(level,keyword)
+            if eat("spawn"):
+                spawning = true
+                let job = primary("")
+                check(not spawning and peek() == "","expected async invocation")
+                if target != "native":
+                    emit(job.code + ";")
+                advance()
             else:
-                if eat("match"):
-                    match_cases(level)
-                else:
-                    if eat("try"):
-                        recovery(level)
-                    else:
-                        simple()
+                statement(level)
     check(depth() < level, "unexpected indentation")
+
+fn statement(level: number):
+    let keyword = peek()
+    if eat("if"):
+        condition(level)
+    else:
+        if keyword == "loop" or keyword == "repeat" or keyword == "while" or keyword == "for":
+            at += 1
+            iteration(level,keyword)
+        else:
+            if eat("match"):
+                match_cases(level)
+            else:
+                if eat("try"):
+                    recovery(level)
+                else:
+                    simple()

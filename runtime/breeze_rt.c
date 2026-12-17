@@ -18,11 +18,12 @@
 #include "platform.h"
 #include "json.h"
 typedef struct Cell *V;
-enum Kind { NUM, BBOOL, TEXT, LIST, MAP, TAG, VECTOR };
+enum Kind { NUM, BBOOL, TEXT, LIST, MAP, TAG, VECTOR, INTEGER };
 struct Cell {
   V next;
   int type, mark;
   double x;
+  int64_t integer;
   char *s;
   size_t n;
   union {
@@ -36,7 +37,7 @@ struct Cell {
       size_t offset;
     } view;
   };
-  bool borrowed;
+  bool borrowed, stack_value;
 };
 static V arena, **roots;
 // Batch small allocations into pages. Sweep unreachable cells onto a freelist.
@@ -175,7 +176,30 @@ static V error(const char *msg) {
     br_error = text(msg);
   return NULL;
 }
+int64_t br_int(V v) {
+  return !v ? 0 : v->type == INTEGER ? v->integer : (int64_t)v->x;
+}
+V br_integer(int64_t n) {
+  V v = create(INTEGER);
+  v->integer = n;
+  v->x = (double)n;
+  return v;
+}
+int64_t br_divisor(int64_t a, int64_t b) {
+  if (!b || (a == INT64_MIN && b == -1)) {
+    error("invalid integer division");
+    return 1;
+  }
+  return b;
+}
+unsigned char br_byte(V v, int64_t i) {
+  return v && i >= 0 && (size_t)i < v->n ? (unsigned char)v->s[i] : 0;
+}
 static const char *str(V v) {
+  if (v && v->type == INTEGER && !v->s) {
+    v->s = malloc(32);
+    snprintf(v->s, 32, "%lld", (long long)v->integer);
+  }
   if (!v)
     return "none";
   if (v->type == BBOOL)
@@ -193,6 +217,8 @@ static const char *str(V v) {
     return v->s;
   return "[object]";
 }
+const char *br_cstr(V v) { return str(v); }
+V br_string(const char *s) { return text(s ? s : ""); }
 // Views keep the backing cell alive. Only C APIs requiring a terminator
 // materialize.
 static V slice_text(V a, size_t from, size_t n) {
@@ -223,16 +249,68 @@ static void reserve(V v, size_t n) {
   v->data = next;
   v->cap = n;
 }
+V br_copy(V src);
 static V push(V v, V x) {
+  if(x && x->stack_value)x=br_copy(x);
   if (v->n == v->cap) {
     reserve(v, v->cap ? v->cap * 2 : 8);
   }
   v->data[v->n++] = x;
   return v;
 }
+// Value records use caller-owned inline member storage. Copies crossing
+// a return or collection boundary get independent storage in the arena.
+V br_stack(void *storage, V src) {
+  if (!src)
+    return NULL;
+  V obj = storage;
+  *obj = (struct Cell){
+      .type = MAP, .stack_value = true, .n = src->n, .cap = src->n, .data = (V *)(obj + 1)};
+  if (src->n)
+    memcpy(obj->data, src->data, src->n * sizeof(V));
+  return obj;
+}
+V br_copy(V src) {
+  if (!src)
+    return NULL;
+  V obj = create(MAP);
+  reserve(obj, src->n);
+  obj->n = src->n;
+  if (src->n)
+    memcpy(obj->data, src->data, src->n * sizeof(V));
+  return obj;
+}
+typedef V (*Callback)(V, V);
+V br_lambda(Callback fn, V env) {
+  V closure = create(LIST);
+  closure->integer = (intptr_t)fn;
+  return push(closure, env);
+}
+V br_apply(V fn, V arg) {
+  if (!fn || !fn->integer)
+    return error("missing callback");
+  return ((Callback)(intptr_t)fn->integer)(fn->data[0], arg);
+}
+V br_transform(V list, V fn, bool filter) {
+  V result = create(LIST);
+  size_t count = list->n;
+  reserve(result, count);
+  for (size_t i = 0; i < count && i < list->n; i++) {
+    V item = list->data[i], value = br_apply(fn, item);
+    if (br_error)
+      return NULL;
+    if (!filter || truth(value))
+      push(result, filter ? item : value);
+  }
+  return result;
+}
 static bool eq(V a, V b) {
   if (a == b)
     return true;
+  if (a && b && (a->type == INTEGER || b->type == INTEGER))
+    return a->type == b->type
+               ? a->integer == b->integer
+               : ((a->type == NUM || b->type == NUM) && a->x == b->x);
   if (!a || !b || a->type != b->type)
     return false;
   if (a->type == TEXT)
@@ -312,15 +390,15 @@ extern bool window_key(const char *);
 extern void window_box(double, double, double, double, const char *);
 extern void window_label(const char *, double, double, double, const char *);
 #endif
-struct Rect {
+struct BrRect {
   double x, y, w, h;
 };
 struct Solid {
-  struct Rect r;
+  struct BrRect r;
   char *name;
   bool contact;
 };
-static struct Rect body;
+static struct BrRect body;
 static struct Solid *solids;
 static size_t nsolids;
 static double vx, vy, gravity = 9.81;
@@ -338,7 +416,7 @@ static void step(double dt) {
     grounded = false;
     for (size_t i = 0; i < nsolids; i++) {
       struct Solid *s = solids + i;
-      struct Rect r = s->r;
+      struct BrRect r = s->r;
       double w = (r.w + body.w) / 2, h = (r.h + body.h) / 2;
       bool hit = false;
       if (fabs(body.x - r.x) < w) {
@@ -381,14 +459,29 @@ static void report(void) {
     exit(1);
   }
 }
+#ifdef BR_TASKS
+#include "tasks.h"
+#else
+#define release_io() ((void)0)
+#define acquire_io() ((void)0)
+#endif
 void breeze_frame(double dt) {
+#ifdef BR_TASKS
+  enter();
+#endif
   event_update(num(dt));
   report();
   step(dt);
   report();
   event_draw();
   report();
+#ifdef BR_TASKS
+  if (!busy)
+    collect(false);
+  leave();
+#else
   collect(false);
+#endif
 }
 enum Opcode {
 #define OP(tag, spelling) tag,
@@ -580,7 +673,7 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     return NULL;
   }
   if (op == BR_body) {
-    body = (struct Rect){X(a), X(b), X(c), X(d)};
+    body = (struct BrRect){X(a), X(b), X(c), X(d)};
     vx = vy = 0;
     return NULL;
   }
@@ -786,11 +879,15 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     return num(exec_shell(s));
   }
   if (op == BR_read_file) {
+    release_io();
     FILE *f = fopen(s, "rb");
-    if (!f)
+    if (!f) {
+      acquire_io();
       return error(s);
+    }
     if (fseek(f, 0, SEEK_END) || ftell(f) < 0) {
       fclose(f);
+      acquire_io();
       return error(s);
     }
     size_t size = ftell(f);
@@ -799,6 +896,7 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     size_t used = fread(buf, 1, size, f);
     buf[used] = 0;
     fclose(f);
+    acquire_io();
     return owned(buf);
   }
   if (op == BR_write_file) {
@@ -821,6 +919,9 @@ int main(int argc, char **argv) {
   cli = create(LIST);
   for (int i = 1; i < argc; i++)
     push(cli, text(argv[i]));
+#ifdef BR_TASKS
+  task_init();
+#endif
   br_init();
   report();
   event_start();
@@ -833,6 +934,12 @@ int main(int argc, char **argv) {
     report();
     collect(false);
   }
+#ifdef BR_TASKS
+  if (!br_game())
+    while (jobs)
+      br_wait(1);
+  leave();
+#endif
   if (br_game()) {
     const char *limit = getenv("BRZ_HEADLESS_FRAMES");
     if (limit) {
@@ -841,6 +948,11 @@ int main(int argc, char **argv) {
     } else
       window_run();
   }
+#ifdef BR_TASKS
+  enter();
+  if (jobs)
+    return 0;
+#endif
   collect(true);
   free(roots);
   while (pages) {

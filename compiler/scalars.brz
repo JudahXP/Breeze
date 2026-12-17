@@ -1,0 +1,116 @@
+# Scalar IR operands carry their LLVM type until a dynamic runtime boundary.
+let primitives: map<text,text> = {"int":"i64","long":"i64","byte":"i8","char":"i8","float":"float","double":"double","bool":"i1"}
+let integer_ops: map<text,text> = {"+":"add","-":"sub","*":"mul","/":"sdiv","%":"srem","<":"icmp slt",">":"icmp sgt","<=":"icmp sle",">=":"icmp sge","==":"icmp eq","!=":"icmp ne"}
+let typed_slots: map<text,text> = {}
+let immutable: map<text,bool> = {}
+let frozen: map<text,bool> = {}
+let result_ir = "ptr"
+
+fn scalar(ty: text) -> bool:
+    return ty == "number" or (primitives.has(ty) and ty != "bool")
+
+fn llvm_type(ty: text) -> text:
+    let result = "ptr"
+    if primitives.has(ty):
+        result = primitives[ty]
+    return result
+
+fn raw(ty: text, code: text) -> text:
+    return choose(ty == "ptr",code,"!" + ty + ":" + code)
+
+fn unbox(value: text, dest: text) -> text:
+    let src = "ptr"
+    let code = value
+    if value.starts_with("!"):
+        let pair = value.split(":")
+        src = pair[0].slice(1,pair[0].length)
+        code = pair[1]
+    if src != dest:
+        if src == "ptr":
+            let getter = "double @br_float"
+            if dest == "i1":
+                getter = "i1 @truth"
+            if dest == "i64" or dest == "i8":
+                getter = "i64 @br_int"
+            code = ins("call " + getter + "(ptr " + code + ")")
+            src = getter.split(" ")[0]
+        if dest == "ptr":
+            if src == "i1":
+                code = ins("call ptr @br_bool(i1 " + code + ")")
+            else:
+                if src == "i8":
+                    code = ins("zext i8 " + code + " to i64")
+                    src = "i64"
+                if src == "float":
+                    code = ins("fpext float " + code + " to double")
+                if src == "i64":
+                    code = ins("call ptr @br_integer(i64 " + code + ")")
+                else:
+                    code = ins("call ptr @br_num(double " + code + ")")
+        else:
+            if src != dest:
+                let op = "sitofp"
+                if src == "i8":
+                    op = "uitofp"
+                if src == "i8" and dest == "i64":
+                    op = "zext"
+                if src == "i64" and dest == "i8":
+                    op = "trunc"
+                if src == "float" or src == "double":
+                    op = choose(dest == "i8","fptoui","fptosi")
+                    if dest == "float" or dest == "double":
+                        op = choose(dest == "float","fptrunc","fpext")
+                code = ins(op + " " + src + " " + code + " to " + dest)
+    return code
+
+fn scalar_math(op: text, lhs: Value, rhs: Value) -> Value:
+    let kind = lhs.kind
+    if kind == "number" or kind == "byte" or kind == "char":
+        kind = rhs.kind
+    if lhs.kind == "double" or rhs.kind == "double":
+        kind = "double"
+    else:
+        if lhs.kind == "float" or rhs.kind == "float":
+            kind = "float"
+    if kind == "byte" or kind == "char" or kind == "number":
+        kind = "int"
+    let ty = llvm_type(kind)
+    let result = "(" + lhs.code + " " + op + " " + rhs.code + ")"
+    if priority(op) == 3:
+        kind = "bool"
+    if target == "native":
+        let a = unbox(lhs.code,ty)
+        let b = unbox(rhs.code,ty)
+        let opcode = numeric[op]
+        if ty == "i64":
+            opcode = integer_ops[op]
+            if op == "/" or op == "%":
+                b = ins("call i64 @br_divisor(i64 " + a + ", i64 " + b + ")")
+                propagate()
+        result = raw(llvm_type(kind),ins(opcode + " " + ty + " " + a + ", " + b))
+    return Value(kind,result)
+
+fn slot_kind(slot: text) -> text:
+    let kind = "ptr"
+    if typed_slots.has(slot):
+        kind = typed_slots[slot]
+    return kind
+
+fn signature_call(symbol: text, sig: Signature, params: list<text>, member: bool) -> text:
+    let result = ""
+    if target == "native":
+        let actual: list<text> = []
+        let i = 0
+        if member:
+            actual.push("ptr " + params[0])
+            i = 1
+        for param_type in sig.types:
+            let ty = llvm_type(param_type)
+            actual.push(ty + " " + unbox(params[i],ty))
+            i += 1
+        let ret = llvm_type(sig.result)
+        result = raw(ret,ins("call " + ret + " @" + symbol + "(" + join_text(actual,", ") + ")"))
+        propagate()
+    else:
+        result = user_call(symbol,params)
+    return result

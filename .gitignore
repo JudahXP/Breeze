@@ -13,3 +13,4 @@ build/Checks.cs
 /brz.exe
 /brz.ll
 /neonsynth.json
+!build/WasmDemo.wasm

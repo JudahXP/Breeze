@@ -1,5 +1,5 @@
 # Ship library sources in the executable, including the standalone distribution.
-let modules: map<text,text> = {"std/math":embed("../std/math.brz"),"std/time":embed("../std/time.brz"),"std/random":embed("../std/random.brz"),"std/json":embed("../std/json.brz"),"std/net":embed("../std/net.brz")}
+let modules: map<text,text> = {"std/async":embed("../std/async.brz"),"std/fs":embed("../std/fs.brz"),"std/path":embed("../std/path.brz"),"std/log":embed("../std/log.brz"),"std/testing":embed("../std/testing.brz"),"std/collections":embed("../std/collections.brz"),"std/string":embed("../std/string.brz"),"std/math":embed("../std/math.brz"),"std/time":embed("../std/time.brz"),"std/random":embed("../std/random.brz"),"std/json":embed("../std/json.brz"),"std/net":embed("../std/net.brz")}
 
 fn checked_command(cmd: text):
     check(run_command(cmd) == 0,"command failed: " + cmd)
