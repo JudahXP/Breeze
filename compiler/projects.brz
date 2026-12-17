@@ -1,30 +1,30 @@
 # Ship library sources in the executable, including the standalone distribution.
-let modules: map<text,text> = {"std/async":embed("../std/async.brz"),"std/fs":embed("../std/fs.brz"),"std/path":embed("../std/path.brz"),"std/log":embed("../std/log.brz"),"std/testing":embed("../std/testing.brz"),"std/collections":embed("../std/collections.brz"),"std/string":embed("../std/string.brz"),"std/math":embed("../std/math.brz"),"std/time":embed("../std/time.brz"),"std/random":embed("../std/random.brz"),"std/json":embed("../std/json.brz"),"std/net":embed("../std/net.brz")}
+let modules: map<text, text> = { "std/async": embed("../std/async.brz"), "std/fs": embed("../std/fs.brz"), "std/path": embed("../std/path.brz"), "std/log": embed("../std/log.brz"), "std/testing": embed("../std/testing.brz"), "std/collections": embed("../std/collections.brz"), "std/string": embed("../std/string.brz"), "std/math": embed("../std/math.brz"), "std/time": embed("../std/time.brz"), "std/random": embed("../std/random.brz"), "std/json": embed("../std/json.brz"), "std/net": embed("../std/net.brz") }
 
 fn checked_command(cmd: text):
-    check(run_command(cmd) == 0,"command failed: " + cmd)
+    check(run_command(cmd) == 0, "command failed: " + cmd)
 
 fn package_name(s: text) -> text:
-    check(s != "" and not s.starts_with("-"),"invalid package name")
+    check(s != "" and not s.starts_with("-"), "invalid package name")
     for c in s.split(""):
         check(is_alpha(c) or is_digit(c) or c == "_" or c == "-", "invalid package name")
     return s
 
 fn create_project(argv: list<text>):
-    check(argv.length == 2 or argv.length == 4,"usage: brz new NAME [--template cli|game|3d]")
+    check(argv.length == 2 or argv.length == 4, "usage: brz new NAME [--template cli|game|3d]")
     let project = package_name(argv[1])
     let kind = "cli"
     if argv.length == 4:
-        check(argv[2] == "--template","expected --template")
+        check(argv[2] == "--template", "expected --template")
         kind = argv[3]
-    let templates: map<text,text> = {"cli":embed("../examples/hello.brz"),"game":embed("../examples/Pulse.brz"),"3d":embed("../examples/Vortex3D.brz")}
-    check(templates.has(kind),"expected cli, game or 3d")
+    let templates: map<text, text> = { "cli": embed("../examples/hello.brz"), "game": embed("../examples/Pulse.brz"), "3d": embed("../examples/Vortex3D.brz") }
+    check(templates.has(kind), "expected cli, game or 3d")
     checked_command("mkdir " + project + " && mkdir " + project + "/src " + project + "/assets " + project + "/tests")
-    write_file(project + "/src/main.brz",templates[kind])
-    write_file(project + "/assets/.keep","")
-    write_file(project + "/tests/smoke.brz","import \"std/math\"\non start:\n    if clamp(4,0,3) != 3:\n        throw \"clamp failed\"\n")
-    write_file(project + "/breeze.toml","name = " + quoted(project) + "\nentry = \"src/main.brz\"\ntarget = \"native\"\n\n[dependencies]\n")
-    write_file(project + "/.gitignore","build/\n.breeze/\n")
+    write_file(project + "/src/main.brz", templates[kind])
+    write_file(project + "/assets/.keep", "")
+    write_file(project + "/tests/smoke.brz", "import \"std/math\"\non start:\n    if clamp(4,0,3) != 3:\n        throw \"clamp failed\"\n")
+    write_file(project + "/breeze.toml", "name = " + quoted(project) + "\nentry = \"src/main.brz\"\ntarget = \"native\"\n\n[dependencies]\n")
+    write_file(project + "/.gitignore", "build/\n.breeze/\n")
     print "Created " + project
 
 fn package_root() -> text:
@@ -42,8 +42,8 @@ fn update_entry(content: text, key: text, value: text) -> text:
     return result + key + " = " + quoted(value) + "\n"
 
 fn install_package(source: text, pin: text):
-    check(file_exists("breeze.toml"),"run brz add in a project")
-    check(not source.contains("\n") and not source.contains(quote),"invalid source")
+    check(file_exists("breeze.toml"), "run brz add in a project")
+    check(not source.contains("\n") and not source.contains(quote), "invalid source")
     let parts = source.split("/")
     let name = package_name(parts[parts.length - 1])
     let temp = temp_dir()
@@ -57,21 +57,21 @@ fn install_package(source: text, pin: text):
         checked_command(git + " init -q && " + git + " add -f . && " + git + " write-tree > " + shell(temp + "/hash"))
         revision = read_file(temp + "/hash").trim()
     else:
-        check(parts.length == 2,"expected local directory or GitHub owner/repo")
+        check(parts.length == 2, "expected local directory or GitHub owner/repo")
         let account = package_name(parts[0])
         checked_command("git clone -q --no-checkout https://github.com/" + account + "/" + name + ".git " + shell(tree))
         if revision == "":
             checked_command("git -C " + shell(tree) + " rev-parse HEAD > " + shell(temp + "/hash"))
             revision = read_file(temp + "/hash").trim()
-        check(revision.length == 40,"invalid package revision")
+        check(revision.length == 40, "invalid package revision")
         checked_command("git -C " + shell(tree) + " checkout -q --detach " + shell(package_name(revision)))
-    check(pin == "" or revision == pin,"local package changed, run brz add " + source)
+    check(pin == "" or revision == pin, "local package changed, run brz add " + source)
     let entry = "src/lib.brz"
     if not file_exists(tree + "/" + entry):
         entry = "lib.brz"
     if not file_exists(tree + "/" + entry):
         entry = "src/main.brz"
-    check(file_exists(tree + "/" + entry),"package needs src/lib.brz, lib.brz or src/main.brz")
+    check(file_exists(tree + "/" + entry), "package needs src/lib.brz, lib.brz or src/main.brz")
     let dest = cache + name + "-" + revision
     checked_command("if ! test -d " + shell(dest) + "; then mv " + shell(tree) + " " + shell(dest) + "; fi")
     checked_command("rm -rf " + shell(temp))
@@ -82,8 +82,8 @@ fn install_package(source: text, pin: text):
     let lock = ""
     if file_exists("breeze.lock"):
         lock = read_file("breeze.lock")
-    write_file("breeze.lock",update_entry(lock,name,revision + "/" + entry))
-    write_file("breeze.toml",config[0].trim() + "\n\n[dependencies]\n" + update_entry(deps,name,source))
+    write_file("breeze.lock", update_entry(lock, name, revision + "/" + entry))
+    write_file("breeze.toml", config[0].trim() + "\n\n[dependencies]\n" + update_entry(deps, name, source))
     print "Installed " + name + " " + revision
 
 fn restore_packages():
@@ -99,18 +99,18 @@ fn restore_packages():
                 let name = package_name(dep[0].trim())
                 let source = decode(dep[1].trim())
                 let names = source.split("/")
-                check(names.pop() == name,"expected package name to match directory")
+                check(names.pop() == name, "expected package name to match directory")
                 let pin = ""
                 let cached = false
                 for line in lock.split("\n"):
                     let pair = line.split("=")
                     if pair.length == 2 and pair[0].trim() == name:
                         let path = decode(pair[1].trim())
-                        check(not path.contains(".."),"invalid package path")
+                        check(not path.contains(".."), "invalid package path")
                         pin = path.split("/")[0]
                         cached = file_exists(cache + name + "-" + path)
                 if not cached:
-                    install_package(source,pin)
+                    install_package(source, pin)
 
 fn import_path(base: text, requested: text) -> text:
     let result = base + requested
@@ -122,15 +122,15 @@ fn import_path(base: text, requested: text) -> text:
         let name = package_name(requested)
         let folder = base
         while folder.length > 1 and not file_exists(folder + "breeze.lock"):
-            folder = directory(folder.slice(0,folder.length - 1))
-        check(file_exists(folder + "breeze.lock"),"missing package, run brz add " + name)
+            folder = directory(folder.slice(0, folder.length - 1))
+        check(file_exists(folder + "breeze.lock"), "missing package, run brz add " + name)
         for row in read_file(folder + "breeze.lock").split("\n"):
             let pair = row.split("=")
             if pair.length == 2 and pair[0].trim() == name:
                 let path = decode(pair[1].trim())
-                check(not path.contains(".."),"invalid lock path")
+                check(not path.contains(".."), "invalid lock path")
                 result = package_root() + name + "-" + path
-        check(result != base + requested,"missing package " + name)
+        check(result != base + requested, "missing package " + name)
     return result
 
 fn project_command(argv: list<text>) -> bool:
@@ -140,14 +140,14 @@ fn project_command(argv: list<text>) -> bool:
     if cmd == "new":
         create_project(argv)
     if cmd == "add":
-        check(argv.length == 2,"usage: brz add owner/repo or path")
-        let source = argv[1].replace(slash,"/")
+        check(argv.length == 2, "usage: brz add owner/repo or path")
+        let source = argv[1].replace(slash, "/")
         while source.ends_with("/"):
-            source = source.slice(0,source.length - 1)
-        install_package(source,"")
+            source = source.slice(0, source.length - 1)
+        install_package(source, "")
     if cmd == "dev":
-        check(argv.length == 2 and file_exists(argv[1]),"usage: brz dev FILE.brz")
+        check(argv.length == 2 and file_exists(argv[1]), "usage: brz dev FILE.brz")
         let work = temp_dir()
-        write_file(work + "/dev.sh",embed("../scripts/dev.sh"))
+        write_file(work + "/dev.sh", embed("../scripts/dev.sh"))
         exit(run_command("exec sh " + shell(work + "/dev.sh") + " " + shell(exe_dir() + "/brz") + " " + shell(absolute(argv[1])) + " " + shell(work)))
     return cmd == "install" or cmd == "new" or cmd == "add" or cmd == "dev"

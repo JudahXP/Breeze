@@ -1,38 +1,38 @@
 # One full-sync document snapshot per URI. Requests run the compiler without linking.
 fn reset_analysis():
     lines = []
-    loaded = {}
-    functions = {}
-    fields = {}
-    classes = {}
-    enums = {}
-    events = {}
-    globals = {}
-    locals = {}
-    definitions = {}
-    symbols = {}
+    loaded = { }
+    functions = { }
+    fields = { }
+    classes = { }
+    enums = { }
+    events = { }
+    globals = { }
+    locals = { }
+    definitions = { }
+    symbols = { }
     output = []
     header = []
     prologue = []
-    constants = {}
-    slots = {}
+    constants = { }
+    slots = { }
     tasks = false
-    task_names = {}
-    event_tasks = {}
-    timer_rates = {}
+    task_names = { }
+    event_tasks = { }
+    timer_rates = { }
     spawning = false
     asynchronous = false
-    structs = {}
-    bases = {}
-    contracts = {}
-    interfaces = {}
-    visibility = {}
-    origins = {}
-    overrides = {}
-    statics = {}
-    foreign = {}
+    structs = { }
+    bases = { }
+    contracts = { }
+    interfaces = { }
+    visibility = { }
+    origins = { }
+    overrides = { }
+    statics = { }
+    foreign = { }
     link_flags = ""
-    immutable = {}
+    immutable = { }
     serial = 0
     physics = false
     graphics = false
@@ -54,7 +54,7 @@ fn location(row: number, col: number) -> text:
     return "{\"line\":" + str(row) + ",\"character\":" + str(col) + "}"
 
 fn span(row: number, len: number) -> text:
-    return "{\"start\":" + location(row,0) + ",\"end\":" + location(row,len) + "}"
+    return "{\"start\":" + location(row, 0) + ",\"end\":" + location(row, len) + "}"
 
 fn diagnostics(uri: text, path: text):
     let issue = analyze(path)
@@ -63,7 +63,7 @@ fn diagnostics(uri: text, path: text):
         let row = 0
         if current < lines.length and lines[current].file == path:
             row = lines[current].row - 1
-        items = "{\"range\":" + span(row,120) + ",\"severity\":1,\"source\":\"brz\",\"message\":" + quoted(issue) + "}"
+        items = "{\"range\":" + span(row, 120) + ",\"severity\":1,\"source\":\"brz\",\"message\":" + quoted(issue) + "}"
     send_packet("{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":" + quoted(uri) + ",\"diagnostics\":[" + items + "]}}")
 
 fn word_char(ch: text) -> bool:
@@ -74,11 +74,11 @@ fn members(ty: text) -> list<text>:
     if ty == "text":
         options = "length split trim contains starts_with ends_with replace slice char_at".split(" ")
     if ty.starts_with("list<"):
-        options = ["length","push","pop","remove","map","filter"]
+        options = ["length", "push", "pop", "remove", "map", "filter"]
     if ty.starts_with("map<"):
-        options = ["length","keys","has","remove"]
+        options = ["length", "keys", "has", "remove"]
     if ty == "vec2" or ty == "vec3":
-        options = ["length","normalized","distance","x","y"]
+        options = ["length", "normalized", "distance", "x", "y"]
         if ty == "vec3":
             options.push("z")
     if enums.has(ty):
@@ -89,9 +89,9 @@ fn members(ty: text) -> list<text>:
     return options
 
 fn query(path: text, method: text, row: number, col: number) -> text:
-    let ignored = analyze(path)
+    let _ignored = analyze(path)
     let content = buffers[path].split("\n")
-    check(row < content.length,"invalid position")
+    check(row < content.length, "invalid position")
     let line = content[row]
     let start = col
     while start > 0 and word_char(line.char_at(start - 1)):
@@ -99,19 +99,19 @@ fn query(path: text, method: text, row: number, col: number) -> text:
     let last = col
     while word_char(line.char_at(last)):
         last += 1
-    let key = line.slice(start,last)
+    let key = line.slice(start, last)
     let receiver = ""
     if start > 0 and line.char_at(start - 1) == ".":
         let begin = start - 1
         while begin > 0 and word_char(line.char_at(begin - 1)):
             begin -= 1
-        receiver = line.slice(begin,start - 1)
+        receiver = line.slice(begin, start - 1)
         if symbols.has(receiver):
             receiver = optional(symbols[receiver])
         if receiver == "self":
             for raw in content:
                 if raw.starts_with("class "):
-                    receiver = raw.slice(6,raw.length - 1)
+                    receiver = raw.slice(6, raw.length - 1)
     let result = "null"
     if method.ends_with("completion"):
         let options: list<text> = []
@@ -129,7 +129,7 @@ fn query(path: text, method: text, row: number, col: number) -> text:
         let items: list<text> = []
         for option in options:
             items.push("{\"label\":" + quoted(option) + "}")
-        result = "[" + join_text(items,",") + "]"
+        result = "[" + join_text(items, ",") + "]"
     else:
         if receiver != "":
             key = receiver + "." + key
@@ -144,27 +144,27 @@ fn query(path: text, method: text, row: number, col: number) -> text:
             result = "{\"contents\":{\"kind\":\"plaintext\",\"value\":" + quoted(detail) + "}}"
         if method.ends_with("definition") and definitions.has(key):
             let source = lines[definitions[key]]
-            result = "{\"uri\":" + quoted("file://" + source.file.replace(" ","%20")) + ",\"range\":" + span(source.row - 1,0) + "}"
+            result = "{\"uri\":" + quoted("file://" + source.file.replace(" ", "%20")) + ",\"range\":" + span(source.row - 1, 0) + "}"
     return result
 
 fn handle_packet(message: text):
-    let method = json_field(message,"method")
-    let id = json_field(message,"id")
-    let uri = json_field(message,"params.textDocument.uri")
-    let path = absolute(uri.replace("file://","").replace("%20"," "))
+    let method = json_field(message, "method")
+    let id = json_field(message, "id")
+    let uri = json_field(message, "params.textDocument.uri")
+    let path = absolute(uri.replace("file://", "").replace("%20", " "))
     let result = "null"
     if method == "initialize":
         result = "{\"capabilities\":{\"textDocumentSync\":1,\"hoverProvider\":true,\"definitionProvider\":true,\"completionProvider\":{\"triggerCharacters\":[\".\"]}}}"
     if method == "exit":
         exit(0)
     if method.ends_with("didOpen") or method.ends_with("didChange"):
-        buffers[path] = json_field(message,choose(method.ends_with("didOpen"),"params.textDocument.text","params.contentChanges.0.text"))
-        diagnostics(uri,path)
+        buffers[path] = json_field(message, choose(method.ends_with("didOpen"), "params.textDocument.text", "params.contentChanges.0.text"))
+        diagnostics(uri, path)
     if method.ends_with("didClose"):
         buffers.remove(path)
         send_packet("{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":" + quoted(uri) + ",\"diagnostics\":[]}}")
     if method.ends_with("completion") or method.ends_with("hover") or method.ends_with("definition"):
-        result = query(path,method,decimal(json_field(message,"params.position.line")),decimal(json_field(message,"params.position.character")))
+        result = query(path, method, decimal(json_field(message, "params.position.line")), decimal(json_field(message, "params.position.character")))
     if id != "":
         send_packet("{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + result + "}")
 

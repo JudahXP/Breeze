@@ -23,20 +23,20 @@ on start:
     nums[0] = 8
     print sum(nums)
     print nums.length
-    let labels: map<string, number> = {"hp": 80}
+    let labels: map<string, number> = { "hp": 80 }
     labels["hp"] += 20
     for key in labels.keys():
         print labels[key]
     labels.remove("hp")
     print labels.has("hp")
-    let colors: map<number, string> = {}
+    let colors: map<number, string> = { }
     colors[1] = "red"
     print colors[colors.keys()[0]]
     let pos = vec2(3, 4)
     print pos.length()
-    print (pos * 2 - pos).distance(vec2(0, 0))
+    print(pos * 2 - pos).distance(vec2(0, 0))
     let axis = vec3(0, 0, 8).normalized()
-    print (axis / 2).z
+    print(axis / 2).z
     let status = State.Ready
     match status:
         case State.Ready:

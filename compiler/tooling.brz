@@ -1,7 +1,7 @@
 fn source_files(input_path: text) -> list<text>:
     let files: list<text> = []
     if file_exists(input_path):
-        check(input_path.ends_with(".brz"),"expected a Breeze source")
+        check(input_path.ends_with(".brz"), "expected a Breeze source")
         files.push(input_path)
     else:
         let scratch = temp_dir()
@@ -11,7 +11,7 @@ fn source_files(input_path: text) -> list<text>:
             if file != "" and not file.contains("/.git/") and not file.contains("/build/"):
                 files.push(file)
         checked_command("rm " + shell(paths) + " && rmdir " + shell(scratch))
-    check(files.length > 0,"no Breeze sources")
+    check(files.length > 0, "no Breeze sources")
     return files
 
 fn comment_at(source: text) -> number:
@@ -30,7 +30,7 @@ fn comment_at(source: text) -> number:
     return i
 
 fn formatted(raw_line: text, path: text, row: number) -> text:
-    let source = raw_line.replace("\t","    ")
+    let source = raw_line.replace("\t", "    ")
     let start = 0
     while source.char_at(start) == " ":
         start += 1
@@ -40,7 +40,7 @@ fn formatted(raw_line: text, path: text, row: number) -> text:
         repeat floor(start / 4) times:
             result = result + "    "
         let index = comment_at(text_in)
-        let lex = tokenize(text_in.slice(0,index),path,row)
+        let lex = tokenize(text_in.slice(0, index), path, row)
         let angles = 0
         let last = ""
         let before = ""
@@ -50,7 +50,7 @@ fn formatted(raw_line: text, path: text, row: number) -> text:
                 space = false
             if tok == "[" and (word_char(last.char_at(0)) or last == "]" or last == ")") and last != "return" and last != "in":
                 space = false
-            if last == "-" and (before == "" or " = ( [ , return * / ".contains(" " + before + " ")):
+            if last == "-" and (before == "" or " = ( [ , return * / < > <= >= == != ".contains(" " + before + " ")):
                 space = false
             if tok == "<" and (last == "list" or last == "map" or last == "fn" or (text_in.contains(last + "<") and text_in.contains(">"))):
                 angles += 1
@@ -60,49 +60,57 @@ fn formatted(raw_line: text, path: text, row: number) -> text:
             if tok == ">" and angles > 0:
                 angles -= 1
                 space = false
-            result = result + choose(space," ","") + tok
+            result = result + choose(space, " ", "") + tok
             before = last
             last = tok
         if index < text_in.length:
-            result = result + choose(last == "","","  ") + text_in.slice(index,text_in.length)
+            result = result + choose(last == "", "", "  ") + text_in.slice(index, text_in.length)
     return result
 
-fn source_tool(action: text, path: text) -> text:
+fn count_words(path: text, rows: list<text>, counts: map<text, number>):
+    let row = 0
+    for line in rows:
+        row += 1
+        let scanned = tokenize(line.trim(), path, row)
+        for item in scanned.words:
+            if not counts.has(item):
+                counts[item] = 0
+            counts[item] += 1
+
+fn source_tool(action: text, path: text, check_only: bool, project_counts: map<text, number>) -> text:
     let content = read_file(path)
     let rows = content.split("\n")
     let fresh: list<text> = []
-    let counts: map<text,number> = {}
+    let counts: map<text, number> = { }
     let docs = "## " + path + "\n\n"
     let pending = ""
     let stopped = -1
     let row = 0
     if action == "lint":
-        for line in rows:
-            let scanned = tokenize(line.trim(),path,row + 1)
-            for item in scanned.words:
-                if not counts.has(item):
-                    counts[item] = 0
-                counts[item] += 1
+        count_words(path, rows, counts)
     for source in rows:
         row += 1
         let trimmed = source.trim()
         if action == "doc":
             if trimmed.starts_with("#"):
-                pending = pending + trimmed.slice(1,trimmed.length).trim() + "\n"
+                pending = pending + trimmed.slice(1, trimmed.length).trim() + "\n"
             else:
                 if " fn class struct interface enum const extern async ".contains(" " + trimmed.split(" ")[0] + " ") and trimmed != "" and not trimmed.starts_with("private"):
                     docs = docs + "`" + trimmed + "`\n\n" + pending + "\n"
                 pending = ""
         if action == "fmt":
-            fresh.push(formatted(source,path,row))
+            fresh.push(formatted(source, path, row))
         if action == "lint":
             let loc = path + ":" + str(row) + " "
-            let lex = tokenize(trimmed,path,row)
-            let key = part(lex,0)
-            let name = part(lex,1)
+            let lex = tokenize(trimmed, path, row)
+            let key = part(lex, 0)
+            let name = part(lex, 1)
             if source.ends_with(" ") or source.starts_with("\t"):
                 print loc + "style: whitespace"
-            if (key == "let" or key == "const") and name != "(" and counts.has(name) and counts[name] == 1 and not name.starts_with("_"):
+            let uses = counts
+            if source == trimmed and project_counts.has(name):
+                uses = project_counts
+            if (key == "let" or key == "const") and name != "(" and uses.has(name) and uses[name] == 1 and not name.starts_with("_"):
                 print loc + "unused variable " + name
             if key != "":
                 let indent = source.length - trimmed.length
@@ -112,27 +120,28 @@ fn source_tool(action: text, path: text) -> text:
                 if key == "return" or key == "throw":
                     stopped = indent
     if action == "fmt":
-        let output_text = join_text(fresh,"\n")
+        let output_text = join_text(fresh, "\n")
         if not output_text.ends_with("\n"):
             output_text = output_text + "\n"
         if output_text != content:
-            write_file(path,output_text)
+            check(not check_only, "needs formatting: " + path)
+            write_file(path, output_text)
             print "Formatted " + path
     return docs
 
 fn benchmark(argv: list<text>):
-    check(argv.length >= 2,"usage: brz bench FILE [-- args]")
+    check(argv.length >= 2, "usage: brz bench FILE [-- args]")
     let dir = temp_dir()
     let binary = dir + "/bench"
-    command(["build",argv[1],"-o",binary])
-    let invoke = shell(binary + choose(machine == "windows-x64",".exe",""))
+    command(["build", argv[1], "-o", binary])
+    let invoke = shell(binary + choose(machine == "windows-x64", ".exe", ""))
     let tokenizer = stem(argv[1]) == "MiniTokenizer" and argv.length == 2
     if tokenizer:
         let data = ""
         let fixture = read_file(directory(argv[1]) + "Pulse.brz")
         repeat 100 times:
             data = data + fixture
-        write_file(dir + "/input",data)
+        write_file(dir + "/input", data)
         print str(byte_count(data)) + " bytes"
         invoke = invoke + " " + shell(dir + "/input") + " --count"
     let j = 2
@@ -146,7 +155,7 @@ fn benchmark(argv: list<text>):
         let start_time = seconds()
         let status = run_command(invoke + " > " + shell(dir + "/result"))
         let duration = (seconds() - start_time) * 1000
-        check(status == 0,"benchmark failed")
+        check(status == 0, "benchmark failed")
         if round > 0:
             samples.push(duration)
             let pos = samples.length - 1
@@ -165,9 +174,23 @@ fn developer_command(argv: list<text>) -> bool:
     let action = argv[0]
     let source_action = action == "fmt" or action == "doc" or action == "check" or action == "lint"
     if source_action:
-        check(argv.length == 2,"expected a file or directory")
+        let check_only = action == "fmt" and argv.length >= 2 and (argv[1] == "--check" or argv[argv.length - 1] == "--check")
+        let input = "."
+        if check_only:
+            check(argv.length <= 3, "usage: brz fmt --check [PATH]")
+            if argv.length == 3:
+                input = choose(argv[1] == "--check", argv[2], argv[1])
+        else:
+            check(argv.length == 2, "expected a file or directory")
+            input = argv[1]
+        let files = source_files(input)
+        let project_counts: map<text, number> = { }
+        if action == "lint" and files.length > 1:
+            # A module can export a binding used only by another file.
+            for file in files:
+                count_words(file, read_file(file).split("\n"), project_counts)
         let doc = "# Breeze API\n\n"
-        for path in source_files(argv[1]):
+        for path in files:
             if action == "check":
                 reset_analysis()
                 mode = "check"
@@ -175,21 +198,21 @@ fn developer_command(argv: list<text>) -> bool:
                 generate()
                 print "Checked " + path
             else:
-                doc = doc + source_tool(action,path)
+                doc = doc + source_tool(action, path, check_only, project_counts)
         if action == "doc":
-            write_file("API.md",doc)
+            write_file("API.md", doc)
             print "API.md"
     if action == "bench":
         benchmark(argv)
     if action == "doctor":
         print "Breeze 0.7.0   " + host_target()
-        for tool in ["clang","llc","wasm-ld","git","pkg-config","sh"]:
+        for tool in ["clang", "llc", "wasm-ld", "git", "pkg-config", "sh"]:
             let status = run_command("command -v " + tool + " >/dev/null")
-            print tool + choose(status == 0," available"," missing")
-        for dep in ["sdl2","SDL2_image","SDL2_ttf","SDL2_mixer","libcurl"]:
+            print tool + choose(status == 0, " available", " missing")
+        for dep in ["sdl2", "SDL2_image", "SDL2_ttf", "SDL2_mixer", "libcurl"]:
             let state = run_command("pkg-config --exists " + dep + " 2>/dev/null")
-            print dep + choose(state == 0," available"," unavailable via pkg-config")
+            print dep + choose(state == 0, " available", " unavailable via pkg-config")
         for platform in targets.keys():
             let available = run_command("echo 'int value;' | clang --target=" + targets[platform] + " -x c -c - -o /dev/null 2>/dev/null")
-            print platform + choose(available == 0," object support"," unavailable")
+            print platform + choose(available == 0, " object support", " unavailable")
     return source_action or action == "doctor" or action == "bench"

@@ -16,16 +16,16 @@ class Signature:
     index: number = -1
     owner: text
 
-let functions: map<text,Signature> = {}
-let fields: map<text,text> = {}
-let classes: map<text,number> = {}
-let enums: map<text,list<text>> = {}
-let events: map<text,list<text>> = {}
-let globals: map<text,text> = {}
-let locals: map<text,text> = {}
-let definitions: map<text,number> = {}
-let symbols: map<text,text> = {}
-let builtins: map<text,text> = {}
+let functions: map<text, Signature> = { }
+let fields: map<text, text> = { }
+let classes: map<text, number> = { }
+let enums: map<text, list<text>> = { }
+let events: map<text, list<text>> = { }
+let globals: map<text, text> = { }
+let locals: map<text, text> = { }
+let definitions: map<text, number> = { }
+let symbols: map<text, text> = { }
+let builtins: map<text, text> = { }
 let output: list<text> = []
 let header: list<text> = []
 let prologue: list<text> = []

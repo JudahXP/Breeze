@@ -32,7 +32,7 @@ on start:
             if argv.length == 0 or argv[0] == "--help":
                 print "brz build|run|web|unity [file.brz] [-o output] [--native] [--portable] [--target NAME] [--debug|-O0|-O3] [--emit-llvm|--emit-object] [-- args...]"
                 print "brz new NAME [--template cli|game|3d] | add PACKAGE | install | dev FILE.brz"
-                print "brz check|fmt|lint|doc PATH | bench FILE | doctor | build FILE --target wasm"
+                print "brz check|lint|doc PATH | fmt [--check] PATH | bench FILE | doctor | build FILE --target wasm"
                 print "brz test [file.brz]   |   brz lsp"
         else:
             if argv[0] == "lsp":

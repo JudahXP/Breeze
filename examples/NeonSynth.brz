@@ -23,7 +23,7 @@ on start:
         print problem
 
 on miss:
-    play_sound(missed,0.52)
+    play_sound(missed, 0.52)
     lives -= 1
     message = "MISS"
     phase = 0
@@ -34,11 +34,11 @@ on miss:
 
 on update:
     clock += delta
-    glow = clamp(glow - delta * 3,0,1)
+    glow = clamp(glow - delta * 3, 0, 1)
     if not held("space"):
         ready = true
     if running:
-        phase += delta * (1 + clamp(points * 0.01,0,0.55))
+        phase += delta * (1 + clamp(points * 0.01, 0, 0.55))
         if phase > 1.14:
             trigger miss
     if held("space") and ready:
@@ -49,10 +49,10 @@ on update:
             points = 0
             phase = 0
             message = "HIT THE MINT ZONE"
-            play_music("assets/loop.ogg",true,0.45)
+            play_music("assets/loop.ogg", true, 0.45)
         else:
             if abs(phase - 1) <= 0.14:
-                play_sound(hit,0.7)
+                play_sound(hit, 0.7)
                 glow = 1
                 message = "GOOD"
                 if abs(phase - 1) < 0.055:
@@ -62,37 +62,37 @@ on update:
                 phase = 0
                 if points > best:
                     best = points
-                    let record = JsonValue("map","")
-                    record.fields["best"] = JsonValue("number",str(best))
-                    save_data("neonsynth.json",json_stringify(record))
+                    let record = JsonValue("map", "")
+                    record.fields["best"] = JsonValue("number", str(best))
+                    save_data("neonsynth.json", json_stringify(record))
             else:
                 trigger miss
 
 on draw:
     clear("#0c0b20")
-    draw_text("NEON SYNTH",42,33,27,"#65ffde")
-    draw_text("SCORE   " + str(points) + "        BEST   " + str(best),643,39,20,"#ffffff")
+    draw_text("NEON SYNTH", 42, 33, 27, "#65ffde")
+    draw_text("SCORE   " + str(points) + "        BEST   " + str(best), 643, 39, 20, "#ffffff")
     let i = 0
     repeat 55 times:
         let h = 8 + abs(sin(i * 0.27 + clock * 4) * sin(i * 0.13 - clock * 3)) * (90 + glow * 50)
-        box(45 + i * 16,220 - h,9,h,"#6946d6")
-        box(45 + i * 16,220 - h,9,5,"#eb91ff")
-        box(45 + i * 16,230,9,h * 0.26,"#372366")
+        box(45 + i * 16, 220 - h, 9, h, "#6946d6")
+        box(45 + i * 16, 220 - h, 9, 5, "#eb91ff")
+        box(45 + i * 16, 230, 9, h * 0.26, "#372366")
         i += 1
-    box(44,291,872,76,"#231f46")
-    box(44,327,872,4,"#615595")
-    box(610,291,176,76,"#116161")
-    box(610,291,176,4,"#65ffde")
-    box(610,363,176,4,"#65ffde")
-    box(697,283,3,92,"#65ffde")
+    box(44, 291, 872, 76, "#231f46")
+    box(44, 327, 872, 4, "#615595")
+    box(610, 291, 176, 76, "#116161")
+    box(610, 291, 176, 4, "#65ffde")
+    box(610, 363, 176, 4, "#65ffde")
+    box(697, 283, 3, 92, "#65ffde")
     let cursor = 68 + 630 * phase
-    box(cursor - 10,301,20,56,"#ff578f")
-    box(cursor - 5,308,10,42,"#fff7db")
+    box(cursor - 10, 301, 20, 56, "#ff578f")
+    box(cursor - 5, 308, 10, 42, "#fff7db")
     if glow > 0:
-        box(610,291,176,76 * glow,"#65ffde")
-    draw_text(message,46,409,27,"#ffffff")
-    draw_text("SPACE   /   TAP",46,463,17,"#a29acc")
+        box(610, 291, 176, 76 * glow, "#65ffde")
+    draw_text(message, 46, 409, 27, "#ffffff")
+    draw_text("SPACE   /   TAP", 46, 463, 17, "#a29acc")
     let life = 0
     repeat lives times:
-        box(802 + life * 40,420,30,14,"#ff578f")
+        box(802 + life * 40, 420, 30, 14, "#ff578f")
         life += 1

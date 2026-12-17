@@ -1,15 +1,15 @@
 fn assign_node(dest: Value, value: Value):
-    verify(dest.kind,value.kind)
-    value.code = value_copy(value.kind,value.code)
+    verify(dest.kind, value.kind)
+    value.code = value_copy(value.kind, value.code)
     if dest.base != "":
         if target == "native":
-            let unused = runtime("put",[dest.base,dest.key,value.code])
+            let unused = runtime("put", [dest.base, dest.key, value.code])
             propagate()
         else:
             emit(dest.base + ".set(" + dest.key + "," + value.code + ");")
     else:
         check(dest.place != "", "invalid assignment")
-        store(dest.place,value.code)
+        store(dest.place, value.code)
 
 fn binding(top: bool):
     if peek() == "(":
@@ -23,12 +23,12 @@ fn bind_one(top: bool):
     if eat(":"):
         ty = typename()
     need("=")
-    let value = expression(1,ty)
+    let value = expression(1, ty)
     if ty == "":
         ty = value.kind
     check(ty != "none" and ty != "void", "expected value")
-    verify(ty,value.kind)
-    declare(name,ty,value.code,top)
+    verify(ty, value.kind)
+    declare(name, ty, value.code, top)
     if word(0) == "const":
         if top:
             immutable[name] = true
@@ -42,17 +42,17 @@ fn trigger_event():
     let sig = functions["event_" + name]
     if eat("("):
         while peek() != ")":
-            check(params.length < sig.types.length,name + " expects fewer arguments")
+            check(params.length < sig.types.length, name + " expects fewer arguments")
             let ty = sig.types[params.length]
-            let item = expression(1,ty)
-            check(ty == item.kind,name + " expects " + ty)
+            let item = expression(1, ty)
+            check(ty == item.kind, name + " expects " + ty)
             params.push(item.code)
             if peek() != ")":
                 need(",")
         need(")")
-    check(params.length == sig.types.length,name + " expects arguments")
+    check(params.length == sig.types.length, name + " expects arguments")
     for listener in events[name]:
-        let code = user_call(listener,params)
+        let code = user_call(listener, params)
         if target != "native":
             emit(code + ";")
 
@@ -64,22 +64,22 @@ fn simple():
     else:
         if keyword == "print" or keyword == "return" or keyword == "throw":
             at += 1
-            let value = expression(1, choose(keyword == "return" and scalar(return_type),return_type,""))
+            let value = expression(1, choose(keyword == "return" and scalar(return_type), return_type, ""))
             if keyword == "return":
-                verify(return_type,value.kind)
-                value.code = value_copy(value.kind,value.code)
+                verify(return_type, value.kind)
+                value.code = value_copy(value.kind, value.code)
                 if target == "native":
-                    emit("  ret " + result_ir + " " + unbox(value.code,result_ir))
+                    emit("  ret " + result_ir + " " + unbox(value.code, result_ir))
                     mark_block("after" + unique())
                 else:
                     emit("return " + value.code + ";")
             if keyword == "print":
                 if target == "native":
-                    let unused = runtime("print",[value.code])
+                    let unused = runtime("print", [value.code])
                 else:
                     emit("log(show(" + value.code + "));")
             if keyword == "throw":
-                let raised = external("fail",[value.code],false)
+                let raised = external("fail", [value.code], false)
                 if target != "native":
                     emit(raised + ";")
         else:
@@ -88,26 +88,26 @@ fn simple():
             else:
                 if keyword == "add" or keyword == "remove":
                     at += 1
-                    let item = expression(1,"")
-                    need(choose(keyword == "add","to","from"))
+                    let item = expression(1, "")
+                    need(choose(keyword == "add", "to", "from"))
                     let dest = primary("")
                     if dest.kind.starts_with("list<"):
-                        verify(element_of(dest.kind),item.kind)
-                        let effect = external(choose(keyword == "add","push","remove"),[dest.code,item.code],true)
+                        verify(element_of(dest.kind), item.kind)
+                        let effect = external(choose(keyword == "add", "push", "remove"), [dest.code, item.code], true)
                         if target != "native":
                             emit(effect + ";")
                     else:
-                        assign_node(dest,binary(dest,"+",item))
+                        assign_node(dest, binary(dest, "+", item))
                 else:
                     let setting = eat("set")
                     let left = primary("")
                     if peek() != "":
                         let op = take()
-                        check(op == "=" or op == "+=" or op == "-=" or (setting and op == "to"),"invalid assignment")
-                        let right = expression(1,left.kind)
+                        check(op == "=" or op == "+=" or op == "-=" or (setting and op == "to"), "invalid assignment")
+                        let right = expression(1, left.kind)
                         if op == "+=" or op == "-=":
-                            right = binary(left,op.char_at(0),right)
-                        assign_node(left,right)
+                            right = binary(left, op.char_at(0), right)
+                        assign_node(left, right)
                     else:
                         if target != "native":
                             emit(left.code + ";")
@@ -122,8 +122,8 @@ fn suite(level: number):
 
 fn condition(level: number):
     let id = unique()
-    let cond = expression(1,"bool")
-    verify("bool",cond.kind)
+    let cond = expression(1, "bool")
+    verify("bool", cond.kind)
     let narrowed = ""
     let old = ""
     if word(2) == "!=" and word(3) == "none":
@@ -147,7 +147,7 @@ fn condition(level: number):
             original_field = fields[narrowed_field]
             fields[narrowed_field] = optional(original_field)
     if target == "native":
-        branch(cond.code,"yes" + id,"no" + id)
+        branch(cond.code, "yes" + id, "no" + id)
         mark_block("yes" + id)
     else:
         emit("if (" + cond.code + ") {")
@@ -180,14 +180,14 @@ fn iteration(level: number, kind: text):
     let data_ptr = ""
     let limit = ""
     let name = ""
-    let values = Value("","")
+    let values = Value("", "")
     if kind == "for":
         name = ident()
         need("in")
-        values = expression(1,"")
+        values = expression(1, "")
         check(values.kind.starts_with("list<"), "expected list")
         if target == "native":
-            values.code = runtime("snapshot",[values.code])
+            values.code = runtime("snapshot", [values.code])
             limit = ins("call i64 @br_size(ptr " + values.code + ")")
             data_ptr = ins("call ptr @br_items(ptr " + values.code + ")")
         else:
@@ -197,11 +197,11 @@ fn iteration(level: number, kind: text):
             else:
                 emit("for(const b_" + name + " of Array.from(" + values.code + ")){")
     if kind == "loop" or kind == "repeat":
-        let count = expression(1,"number")
+        let count = expression(1, "number")
         need("times")
-        limit = external("floor",[count.code],false)
+        limit = external("floor", [count.code], false)
         if target != "native":
-            emit("for(" + choose(target == "unity","double","let") + " i" + id + "=0,n" + id + "=" + limit + ";i" + id + "<n" + id + ";++i" + id + "){")
+            emit("for(" + choose(target == "unity", "double", "let") + " i" + id + "=0,n" + id + "=" + limit + ";i" + id + "<n" + id + ";++i" + id + "){")
     if target == "native":
         if kind == "for":
             index = "%index" + id
@@ -209,12 +209,12 @@ fn iteration(level: number, kind: text):
             emit("  store i64 0, ptr " + index)
         if kind != "while" and kind != "for":
             index = local_slot("index_" + id)
-            store(index,literal("0","number"))
+            store(index, literal("0", "number"))
         jump("test" + id)
         mark_block("test" + id)
     let test = ""
     if kind == "while":
-        let cond = expression(1,"bool")
+        let cond = expression(1, "bool")
         test = cond.code
         if target != "native":
             emit("while(" + test + "){")
@@ -225,11 +225,11 @@ fn iteration(level: number, kind: text):
             emit("  br i1 " + inside + ", label %loop" + id + ", label %exit" + id)
             mark_block("loop" + id)
             let cell = ins("getelementptr inbounds ptr, ptr " + data_ptr + ", i64 " + position)
-            declare(name,element_of(values.kind),load(cell),false)
+            declare(name, element_of(values.kind), load(cell), false)
         else:
             if kind != "while":
-                test = runtime("<",[load(index),limit])
-            branch(test,"loop" + id,"exit" + id)
+                test = runtime("<", [load(index), limit])
+            branch(test, "loop" + id, "exit" + id)
             mark_block("loop" + id)
     suite(level)
     if target == "native":
@@ -238,52 +238,52 @@ fn iteration(level: number, kind: text):
             let after = ins("add nuw i64 " + prev + ", 1")
             emit("  store i64 " + after + ", ptr " + index)
         if kind != "while" and kind != "for":
-            store(index,runtime("+",[load(index),literal("1","number")]))
+            store(index, runtime("+", [load(index), literal("1", "number")]))
         jump("test" + id)
         mark_block("exit" + id)
     else:
         emit("}")
 
 fn match_cases(level: number):
-    let obj = expression(1,"")
-    check(enums.has(obj.kind),"match requires enum")
+    let obj = expression(1, "")
+    check(enums.has(obj.kind), "match requires enum")
     let id = unique()
     let value = obj.code
     if target != "native":
         value = "matched" + id
-        emit(choose(target == "unity","var ","let ") + value + " = " + obj.code + ";")
+        emit(choose(target == "unity", "var ", "let ") + value + " = " + obj.code + ";")
     need(":")
     advance()
-    let seen: map<text,bool> = {}
+    let seen: map<text, bool> = { }
     let wildcard = false
     while depth() == level + 1:
-        let skip = eat("case")
+        let _skip = eat("case")
         let key = ident()
         if eat("."):
-            check(key == obj.kind,"wrong enum")
+            check(key == obj.kind, "wrong enum")
             key = ident()
         let arm = unique()
         let prefix = choose(seen.length > 0, "else ", "")
-        check(not wildcard and not seen.has(key),"invalid match case")
+        check(not wildcard and not seen.has(key), "invalid match case")
         seen[key] = true
         wildcard = key == "_"
         let cond = "true"
         if not wildcard:
-            check(functions.has(obj.kind + "." + key),"unknown variant")
+            check(functions.has(obj.kind + "." + key), "unknown variant")
             if target == "native":
-                cond = runtime("tag_is",[value,literal(key,"text")])
+                cond = runtime("tag_is", [value, literal(key, "text")])
             else:
-                cond = choose(target == "unity",value + ".tag","(" + value + ".tag ?? " + value + ")") + " == " + quoted(key)
+                cond = choose(target == "unity", value + ".tag", "(" + value + ".tag ?? " + value + ")") + " == " + quoted(key)
         if target == "native":
             if wildcard:
                 jump("case" + arm)
             else:
-                branch(cond,"case" + arm,"skip" + arm)
+                branch(cond, "case" + arm, "skip" + arm)
             mark_block("case" + arm)
         else:
             emit(prefix + "if (" + cond + "){")
         if not wildcard and peek() != "(":
-            check(functions[obj.kind + "." + key].types.length == 0,"payload bindings required")
+            check(functions[obj.kind + "." + key].types.length == 0, "payload bindings required")
         if eat("("):
             let sig = functions[obj.kind + "." + key]
             let pos = 0
@@ -293,22 +293,22 @@ fn match_cases(level: number):
                 let ty = sig.types[pos]
                 let code = value + ".data[" + str(pos) + "]"
                 if target == "native":
-                    code = runtime("get",[value,literal(str(pos),"number")])
+                    code = runtime("get", [value, literal(str(pos), "number")])
                 if target == "unity":
                     code = "(" + cs_type(ty) + ")" + code
-                declare(name,ty,code,false)
+                declare(name, ty, code, false)
                 pos += 1
                 if peek() != ")":
                     need(",")
             need(")")
-            check(pos == sig.types.length,"payload arity")
+            check(pos == sig.types.length, "payload arity")
         suite(level + 1)
         if target == "native":
             jump("matched" + id)
             mark_block("skip" + arm)
         else:
             emit("}")
-    check(wildcard or seen.length == enums[obj.kind].length,"non-exhaustive match")
+    check(wildcard or seen.length == enums[obj.kind].length, "non-exhaustive match")
     if target == "native":
         jump("matched" + id)
         mark_block("matched" + id)
@@ -320,16 +320,16 @@ fn recovery(level: number):
     if target != "native":
         emit("try {")
     suite(level)
-    check(depth() == level and eat("catch"),"expected catch")
+    check(depth() == level and eat("catch"), "expected catch")
     let name = ident()
     if target == "native":
         jump("resume" + id)
         mark_block(handler)
-        declare(name,"text",load("@br_error"),false)
-        store("@br_error","null")
+        declare(name, "text", load("@br_error"), false)
+        store("@br_error", "null")
     else:
         emit(choose(target == "unity", "} catch(System.Exception problem){", "} catch(problem){"))
-        declare(name,"text",choose(target == "unity","problem.Message","problem.message"),false)
+        declare(name, "text", choose(target == "unity", "problem.Message", "problem.message"), false)
     handler = old
     suite(level)
     if target == "native":
@@ -347,7 +347,7 @@ fn block(level: number):
             if eat("spawn"):
                 spawning = true
                 let job = primary("")
-                check(not spawning and peek() == "","expected async invocation")
+                check(not spawning and peek() == "", "expected async invocation")
                 if target != "native":
                     emit(job.code + ";")
                 advance()
@@ -362,7 +362,7 @@ fn statement(level: number):
     else:
         if keyword == "loop" or keyword == "repeat" or keyword == "while" or keyword == "for":
             at += 1
-            iteration(level,keyword)
+            iteration(level, keyword)
         else:
             if eat("match"):
                 match_cases(level)

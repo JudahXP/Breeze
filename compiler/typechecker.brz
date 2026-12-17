@@ -5,7 +5,7 @@ fn typename() -> text:
         while eat(","):
             pieces.push(typename())
         need(")")
-        ty = "(" + join_text(pieces,",") + ")"
+        ty = "(" + join_text(pieces, ",") + ")"
     else:
         ty = ident()
     if ty == "string":
@@ -41,15 +41,15 @@ fn optional(ty: text) -> text:
 fn verify(want: text, got: text):
     let compatible = false
     if want.starts_with("(") and got.starts_with("("):
-        let a = want.slice(1,want.length - 1).split(",")
-        let b = got.slice(1,got.length - 1).split(",")
-        check(a.length == b.length,"tuple length mismatch")
+        let a = want.slice(1, want.length - 1).split(",")
+        let b = got.slice(1, got.length - 1).split(",")
+        check(a.length == b.length, "tuple length mismatch")
         let i = 0
         for ty in a:
-            verify(ty,b[i])
+            verify(ty, b[i])
             i += 1
         compatible = true
-    check(compatible or want == "" or want == "any" or want == got or (classes.has(got) and derived(got,want)) or (scalar(want) and scalar(got)) or (want.ends_with("?") and (got == "none" or got == optional(want))), "expected " + want + ", got " + got)
+    check(compatible or want == "" or want == "any" or want == got or (classes.has(got) and derived(got, want)) or (scalar(want) and scalar(got)) or (want.ends_with("?") and (got == "none" or got == optional(want))), "expected " + want + ", got " + got)
 
 fn signature() -> Signature:
     let sig = Signature()
@@ -98,7 +98,7 @@ fn scan():
                 let variants: list<text> = []
                 enums[name] = variants
             if keyword == "fn" or keyword == "function":
-                check(not functions.has(name) and not builtins.has(name),"duplicate function " + name)
+                check(not functions.has(name) and not builtins.has(name), "duplicate function " + name)
                 functions[name] = signature()
             if keyword == "on":
                 let sig = signature()
@@ -123,7 +123,7 @@ fn scan():
             if depth() == 1 and parent != "":
                 if enums.has(parent):
                     let variant = ident()
-                    check(not functions.has(parent + "." + variant),"duplicate variant")
+                    check(not functions.has(parent + "." + variant), "duplicate variant")
                     enums[parent].push(variant)
                     functions[parent + "." + variant] = signature()
                 else:
@@ -140,7 +140,7 @@ fn scan():
                         functions[key] = method
                         definitions[key] = current
                     else:
-                        let skip = eat("let")
+                        let _skip = eat("let")
                         let field = parent + "." + ident()
                         need(":")
                         fields[field] = typename()

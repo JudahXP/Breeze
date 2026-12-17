@@ -1,9 +1,9 @@
 # Scalar IR operands carry their LLVM type until a dynamic runtime boundary.
-let primitives: map<text,text> = {"int":"i64","long":"i64","byte":"i8","char":"i8","float":"float","double":"double","bool":"i1"}
-let integer_ops: map<text,text> = {"+":"add","-":"sub","*":"mul","/":"sdiv","%":"srem","<":"icmp slt",">":"icmp sgt","<=":"icmp sle",">=":"icmp sge","==":"icmp eq","!=":"icmp ne"}
-let typed_slots: map<text,text> = {}
-let immutable: map<text,bool> = {}
-let frozen: map<text,bool> = {}
+let primitives: map<text, text> = { "int": "i64", "long": "i64", "byte": "i8", "char": "i8", "float": "float", "double": "double", "bool": "i1" }
+let integer_ops: map<text, text> = { "+": "add", "-": "sub", "*": "mul", "/": "sdiv", "%": "srem", "<": "icmp slt", ">": "icmp sgt", "<=": "icmp sle", ">=": "icmp sge", "==": "icmp eq", "!=": "icmp ne" }
+let typed_slots: map<text, text> = { }
+let immutable: map<text, bool> = { }
+let frozen: map<text, bool> = { }
 let result_ir = "ptr"
 
 fn scalar(ty: text) -> bool:
@@ -16,14 +16,14 @@ fn llvm_type(ty: text) -> text:
     return result
 
 fn raw(ty: text, code: text) -> text:
-    return choose(ty == "ptr",code,"!" + ty + ":" + code)
+    return choose(ty == "ptr", code, "!" + ty + ":" + code)
 
 fn unbox(value: text, dest: text) -> text:
     let src = "ptr"
     let code = value
     if value.starts_with("!"):
         let pair = value.split(":")
-        src = pair[0].slice(1,pair[0].length)
+        src = pair[0].slice(1, pair[0].length)
         code = pair[1]
     if src != dest:
         if src == "ptr":
@@ -57,9 +57,9 @@ fn unbox(value: text, dest: text) -> text:
                 if src == "i64" and dest == "i8":
                     op = "trunc"
                 if src == "float" or src == "double":
-                    op = choose(dest == "i8","fptoui","fptosi")
+                    op = choose(dest == "i8", "fptoui", "fptosi")
                     if dest == "float" or dest == "double":
-                        op = choose(dest == "float","fptrunc","fpext")
+                        op = choose(dest == "float", "fptrunc", "fpext")
                 code = ins(op + " " + src + " " + code + " to " + dest)
     return code
 
@@ -79,16 +79,16 @@ fn scalar_math(op: text, lhs: Value, rhs: Value) -> Value:
     if priority(op) == 3:
         kind = "bool"
     if target == "native":
-        let a = unbox(lhs.code,ty)
-        let b = unbox(rhs.code,ty)
+        let a = unbox(lhs.code, ty)
+        let b = unbox(rhs.code, ty)
         let opcode = numeric[op]
         if ty == "i64":
             opcode = integer_ops[op]
             if op == "/" or op == "%":
                 b = ins("call i64 @br_divisor(i64 " + a + ", i64 " + b + ")")
                 propagate()
-        result = raw(llvm_type(kind),ins(opcode + " " + ty + " " + a + ", " + b))
-    return Value(kind,result)
+        result = raw(llvm_type(kind), ins(opcode + " " + ty + " " + a + ", " + b))
+    return Value(kind, result)
 
 fn slot_kind(slot: text) -> text:
     let kind = "ptr"
@@ -106,11 +106,11 @@ fn signature_call(symbol: text, sig: Signature, params: list<text>, member: bool
             i = 1
         for param_type in sig.types:
             let ty = llvm_type(param_type)
-            actual.push(ty + " " + unbox(params[i],ty))
+            actual.push(ty + " " + unbox(params[i], ty))
             i += 1
         let ret = llvm_type(sig.result)
-        result = raw(ret,ins("call " + ret + " @" + symbol + "(" + join_text(actual,", ") + ")"))
+        result = raw(ret, ins("call " + ret + " @" + symbol + "(" + join_text(actual, ", ") + ")"))
         propagate()
     else:
-        result = user_call(symbol,params)
+        result = user_call(symbol, params)
     return result

@@ -86,7 +86,12 @@ on start:
     src.write_text('# Add one\nfn plus(n:int)->int:\n    let unused=0  \n    return n+1\n    print 3\n')
     warnings=call('lint',src)
     assert all(s in warnings for s in ['unused variable','style','unreachable'])
+    original = src.read_bytes()
+    call('fmt','--check',src,error='needs formatting')
+    assert src.read_bytes() == original
     call('fmt',src)
+    assert not call('fmt','--check',src)
+    assert not call('fmt',src,'--check')
     assert 'let unused = 0' in src.read_text()
     assert not call('fmt',src)
     call('doc',src,cwd=directory)

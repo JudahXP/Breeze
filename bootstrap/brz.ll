@@ -209,7 +209,7 @@ declare ptr @root(ptr)
 @s306 = private unnamed_addr constant [7 x i8] c"std/fs\00"
 @s308 = private unnamed_addr constant [209 x i8] c"# Read a file or use a default when the file is missing.\0Afn read_or(path: text, fallback: text) -> text:\0A    let result = fallback\0A    if file_exists(path):\0A        result = read_file(path)\0A    return result\0A\00"
 @s311 = private unnamed_addr constant [9 x i8] c"std/path\00"
-@s313 = private unnamed_addr constant [292 x i8] c"fn path_join(parent: text, child: text) -> text:\0A    let separator = \22/\22\0A    if parent.ends_with(\22/\22) or parent == \22\22 or child.starts_with(\22/\22):\0A        separator = \22\22\0A    return parent + separator + child\0A\0Afn basename(path: text) -> text:\0A    return path.replace(\22\5C\5C\22,\22/\22).split(\22/\22).pop()\0A\00"
+@s313 = private unnamed_addr constant [293 x i8] c"fn path_join(parent: text, child: text) -> text:\0A    let separator = \22/\22\0A    if parent.ends_with(\22/\22) or parent == \22\22 or child.starts_with(\22/\22):\0A        separator = \22\22\0A    return parent + separator + child\0A\0Afn basename(path: text) -> text:\0A    return path.replace(\22\5C\5C\22, \22/\22).split(\22/\22).pop()\0A\00"
 @s316 = private unnamed_addr constant [8 x i8] c"std/log\00"
 @s318 = private unnamed_addr constant [116 x i8] c"fn info(message: text):\0A    print \22[info] \22 + message\0A\0Afn warning(message: text):\0A    print \22[warning] \22 + message\0A\00"
 @s321 = private unnamed_addr constant [12 x i8] c"std/testing\00"
@@ -217,7 +217,7 @@ declare ptr @root(ptr)
 @s326 = private unnamed_addr constant [16 x i8] c"std/collections\00"
 @s328 = private unnamed_addr constant [216 x i8] c"fn first<T>(items: list<T>) -> T?:\0A    if items.length > 0:\0A        return items[0]\0A    return none\0A\0Afn last<T>(items: list<T>) -> T?:\0A    if items.length > 0:\0A        return items[items.length - 1]\0A    return none\0A\00"
 @s331 = private unnamed_addr constant [11 x i8] c"std/string\00"
-@s333 = private unnamed_addr constant [224 x i8] c"fn repeat_text(value: text, count: int) -> text:\0A    let parts: list<text> = []\0A    repeat count times:\0A        parts.push(value)\0A    return join_text(parts,\22\22)\0A\0Afn blank(value: text) -> bool:\0A    return value.trim() == \22\22\0A\00"
+@s333 = private unnamed_addr constant [225 x i8] c"fn repeat_text(value: text, count: int) -> text:\0A    let parts: list<text> = []\0A    repeat count times:\0A        parts.push(value)\0A    return join_text(parts, \22\22)\0A\0Afn blank(value: text) -> bool:\0A    return value.trim() == \22\22\0A\00"
 @s336 = private unnamed_addr constant [9 x i8] c"std/math\00"
 @s338 = private unnamed_addr constant [261 x i8] c"fn clamp(value: number, lo: number, hi: number) -> number:\0A    let answer = value\0A    if answer < lo:\0A        answer = lo\0A    if answer > hi:\0A        answer = hi\0A    return answer\0A\0Afn lerp(a: number, b: number, t: number) -> number:\0A    return a + (b - a) * t\0A\00"
 @s341 = private unnamed_addr constant [9 x i8] c"std/time\00"
@@ -225,9 +225,9 @@ declare ptr @root(ptr)
 @s346 = private unnamed_addr constant [11 x i8] c"std/random\00"
 @s348 = private unnamed_addr constant [180 x i8] c"fn random_int(lo: number, exclusive: number) -> number:\0A    let result = floor(random(lo, exclusive))\0A    if result >= exclusive:\0A        result = exclusive - 1\0A    return result\0A\00"
 @s351 = private unnamed_addr constant [9 x i8] c"std/json\00"
-@s353 = private unnamed_addr constant [4959 x i8] c"# JsonValue keeps numeric lexemes so large integers survive a round trip.\0Aclass JsonValue:\0A    kind: text\0A    value: text\0A    items: list<JsonValue>\0A    fields: map<text,JsonValue>\0A    init(tag: text, raw: text):\0A        self.kind = tag\0A        self.value = raw\0A\0Afn json_expect(v: JsonValue, kind: text):\0A    if v.kind != kind:\0A        throw \22expected JSON \22 + kind + \22, got \22 + v.kind\0A\0Afn get_string(v: JsonValue) -> text:\0A    json_expect(v,\22string\22)\0A    return v.value\0A\0Afn get_number(v: JsonValue) -> number:\0A    json_expect(v,\22number\22)\0A    return decimal(v.value)\0A\0Afn get_bool(v: JsonValue) -> bool:\0A    json_expect(v,\22bool\22)\0A    return v.value == \22true\22\0A\0Afn get_list(v: JsonValue) -> list<JsonValue>:\0A    json_expect(v,\22list\22)\0A    return v.items\0A\0Afn get_map(v: JsonValue) -> map<text,JsonValue>:\0A    json_expect(v,\22map\22)\0A    return v.fields\0A\0Aclass JsonReader:\0A    source: text\0A    pos: number\0A\0A    fn ch() -> text:\0A        return self.source.char_at(self.pos)\0A\0A    fn skip():\0A        while self.pos < self.source.length and \22 \5Cr\5Cn\5Ct\22.contains(self.ch()):\0A            self.pos += 1\0A\0A    fn accept(token: text) -> bool:\0A        let ok = self.ch() == token\0A        if ok:\0A            self.pos += 1\0A        return ok\0A\0A    fn require(token: text):\0A        if not self.accept(token):\0A            throw \22expected \22 + token + \22 at \22 + str(self.pos)\0A\0A    fn quoted_text() -> text:\0A        self.require(\22\5C\22\22)\0A        let first = self.pos\0A        while self.pos < self.source.length and self.ch() != \22\5C\22\22:\0A            if self.accept(\22\5C\5C\22):\0A                if self.ch() == \22u\22:\0A                    self.pos += 1\0A                    repeat 4 times:\0A                        if self.ch() == \22\22 or not \220123456789abcdefABCDEF\22.contains(self.ch()):\0A                            throw \22invalid JSON unicode escape\22\0A                        self.pos += 1\0A                else:\0A                    if not \22\5C\22\5C\5C/bfnrt\22.contains(self.ch()):\0A                        throw \22invalid JSON escape\22\0A                    self.pos += 1\0A            else:\0A                self.pos += 1\0A        let raw = self.source.slice(first,self.pos)\0A        self.require(\22\5C\22\22)\0A        return json_unquote(raw)\0A\0A    fn digits():\0A        if not is_digit(self.ch()):\0A            throw \22expected JSON digit\22\0A        while is_digit(self.ch()):\0A            self.pos += 1\0A\0A    fn read(level: number) -> JsonValue:\0A        if level > 128:\0A            throw \22JSON nesting too deep\22\0A        self.skip()\0A        let result = JsonValue(\22null\22,\22null\22)\0A        if self.accept(\22{\22):\0A            result.kind = \22map\22\0A            self.skip()\0A            if not self.accept(\22}\22):\0A                let more = true\0A                while more:\0A                    self.skip()\0A                    let key = self.quoted_text()\0A                    self.skip()\0A                    self.require(\22:\22)\0A                    result.fields[key] = self.read(level + 1)\0A                    self.skip()\0A                    more = self.accept(\22,\22)\0A                self.require(\22}\22)\0A            return result\0A        if self.accept(\22[\22):\0A            result.kind = \22list\22\0A            self.skip()\0A            if not self.accept(\22]\22):\0A                let again = true\0A                while again:\0A                    result.items.push(self.read(level + 1))\0A                    self.skip()\0A                    again = self.accept(\22,\22)\0A                self.require(\22]\22)\0A            return result\0A        if self.ch() == \22\5C\22\22:\0A            return JsonValue(\22string\22,self.quoted_text())\0A        let start = self.pos\0A        if is_alpha(self.ch()):\0A            while is_alpha(self.ch()):\0A                self.pos += 1\0A            let word = self.source.slice(start,self.pos)\0A            if word == \22null\22:\0A                return result\0A            if word == \22true\22 or word == \22false\22:\0A                return JsonValue(\22bool\22,word)\0A            throw \22invalid JSON literal\22\0A        self.accept(\22-\22)\0A        if not self.accept(\220\22):\0A            self.digits()\0A        if self.accept(\22.\22):\0A            self.digits()\0A        if self.accept(\22e\22) or self.accept(\22E\22):\0A            if not self.accept(\22-\22):\0A                self.accept(\22+\22)\0A            self.digits()\0A        return JsonValue(\22number\22,self.source.slice(start,self.pos))\0A\0Afn json_parse(input: text) -> JsonValue:\0A    let reader = JsonReader()\0A    reader.source = input\0A    let result = reader.read(0)\0A    reader.skip()\0A    if reader.pos != input.length:\0A        throw \22trailing JSON data\22\0A    return result\0A\0Afn json_stringify(v: JsonValue) -> text:\0A    let parts: list<text> = []\0A    if v.kind == \22map\22:\0A        for key in v.fields.keys():\0A            parts.push(json_quote(key) + \22:\22 + json_stringify(v.fields[key]))\0A        return \22{\22 + join_text(parts,\22,\22) + \22}\22\0A    if v.kind == \22list\22:\0A        for item in v.items:\0A            parts.push(json_stringify(item))\0A        return \22[\22 + join_text(parts,\22,\22) + \22]\22\0A    if v.kind == \22string\22:\0A        return json_quote(v.value)\0A    return v.value\0A\00"
+@s353 = private unnamed_addr constant [4975 x i8] c"# JsonValue keeps numeric lexemes so large integers survive a round trip.\0Aclass JsonValue:\0A    kind: text\0A    value: text\0A    items: list<JsonValue>\0A    fields: map<text, JsonValue>\0A    init(tag: text, raw: text):\0A        self.kind = tag\0A        self.value = raw\0A\0Afn json_expect(v: JsonValue, kind: text):\0A    if v.kind != kind:\0A        throw \22expected JSON \22 + kind + \22, got \22 + v.kind\0A\0Afn get_string(v: JsonValue) -> text:\0A    json_expect(v, \22string\22)\0A    return v.value\0A\0Afn get_number(v: JsonValue) -> number:\0A    json_expect(v, \22number\22)\0A    return decimal(v.value)\0A\0Afn get_bool(v: JsonValue) -> bool:\0A    json_expect(v, \22bool\22)\0A    return v.value == \22true\22\0A\0Afn get_list(v: JsonValue) -> list<JsonValue>:\0A    json_expect(v, \22list\22)\0A    return v.items\0A\0Afn get_map(v: JsonValue) -> map<text, JsonValue>:\0A    json_expect(v, \22map\22)\0A    return v.fields\0A\0Aclass JsonReader:\0A    source: text\0A    pos: number\0A\0A    fn ch() -> text:\0A        return self.source.char_at(self.pos)\0A\0A    fn skip():\0A        while self.pos < self.source.length and \22 \5Cr\5Cn\5Ct\22.contains(self.ch()):\0A            self.pos += 1\0A\0A    fn accept(token: text) -> bool:\0A        let ok = self.ch() == token\0A        if ok:\0A            self.pos += 1\0A        return ok\0A\0A    fn require(token: text):\0A        if not self.accept(token):\0A            throw \22expected \22 + token + \22 at \22 + str(self.pos)\0A\0A    fn quoted_text() -> text:\0A        self.require(\22\5C\22\22)\0A        let first = self.pos\0A        while self.pos < self.source.length and self.ch() != \22\5C\22\22:\0A            if self.accept(\22\5C\5C\22):\0A                if self.ch() == \22u\22:\0A                    self.pos += 1\0A                    repeat 4 times:\0A                        if self.ch() == \22\22 or not \220123456789abcdefABCDEF\22.contains(self.ch()):\0A                            throw \22invalid JSON unicode escape\22\0A                        self.pos += 1\0A                else:\0A                    if not \22\5C\22\5C\5C/bfnrt\22.contains(self.ch()):\0A                        throw \22invalid JSON escape\22\0A                    self.pos += 1\0A            else:\0A                self.pos += 1\0A        let raw = self.source.slice(first, self.pos)\0A        self.require(\22\5C\22\22)\0A        return json_unquote(raw)\0A\0A    fn digits():\0A        if not is_digit(self.ch()):\0A            throw \22expected JSON digit\22\0A        while is_digit(self.ch()):\0A            self.pos += 1\0A\0A    fn read(level: number) -> JsonValue:\0A        if level > 128:\0A            throw \22JSON nesting too deep\22\0A        self.skip()\0A        let result = JsonValue(\22null\22, \22null\22)\0A        if self.accept(\22{\22):\0A            result.kind = \22map\22\0A            self.skip()\0A            if not self.accept(\22}\22):\0A                let more = true\0A                while more:\0A                    self.skip()\0A                    let key = self.quoted_text()\0A                    self.skip()\0A                    self.require(\22:\22)\0A                    result.fields[key] = self.read(level + 1)\0A                    self.skip()\0A                    more = self.accept(\22,\22)\0A                self.require(\22}\22)\0A            return result\0A        if self.accept(\22[\22):\0A            result.kind = \22list\22\0A            self.skip()\0A            if not self.accept(\22]\22):\0A                let again = true\0A                while again:\0A                    result.items.push(self.read(level + 1))\0A                    self.skip()\0A                    again = self.accept(\22,\22)\0A                self.require(\22]\22)\0A            return result\0A        if self.ch() == \22\5C\22\22:\0A            return JsonValue(\22string\22, self.quoted_text())\0A        let start = self.pos\0A        if is_alpha(self.ch()):\0A            while is_alpha(self.ch()):\0A                self.pos += 1\0A            let word = self.source.slice(start, self.pos)\0A            if word == \22null\22:\0A                return result\0A            if word == \22true\22 or word == \22false\22:\0A                return JsonValue(\22bool\22, word)\0A            throw \22invalid JSON literal\22\0A        self.accept(\22-\22)\0A        if not self.accept(\220\22):\0A            self.digits()\0A        if self.accept(\22.\22):\0A            self.digits()\0A        if self.accept(\22e\22) or self.accept(\22E\22):\0A            if not self.accept(\22-\22):\0A                self.accept(\22+\22)\0A            self.digits()\0A        return JsonValue(\22number\22, self.source.slice(start, self.pos))\0A\0Afn json_parse(input: text) -> JsonValue:\0A    let reader = JsonReader()\0A    reader.source = input\0A    let result = reader.read(0)\0A    reader.skip()\0A    if reader.pos != input.length:\0A        throw \22trailing JSON data\22\0A    return result\0A\0Afn json_stringify(v: JsonValue) -> text:\0A    let parts: list<text> = []\0A    if v.kind == \22map\22:\0A        for key in v.fields.keys():\0A            parts.push(json_quote(key) + \22:\22 + json_stringify(v.fields[key]))\0A        return \22{\22 + join_text(parts, \22,\22) + \22}\22\0A    if v.kind == \22list\22:\0A        for item in v.items:\0A            parts.push(json_stringify(item))\0A        return \22[\22 + join_text(parts, \22,\22) + \22]\22\0A    if v.kind == \22string\22:\0A        return json_quote(v.value)\0A    return v.value\0A\00"
 @s356 = private unnamed_addr constant [8 x i8] c"std/net\00"
-@s358 = private unnamed_addr constant [294 x i8] c"class HttpResponse:\0A    status: number\0A    body: text\0A    done: bool\0A    error: text\0A\0Afn http_get(url: text) -> HttpResponse:\0A    return net_request(\22GET\22,url,\22\22,\22\22)\0A\0Afn http_post(url: text, body: text, content_type: text) -> HttpResponse:\0A    return net_request(\22POST\22,url,body,content_type)\0A\00"
+@s358 = private unnamed_addr constant [300 x i8] c"class HttpResponse:\0A    status: number\0A    body: text\0A    done: bool\0A    error: text\0A\0Afn http_get(url: text) -> HttpResponse:\0A    return net_request(\22GET\22, url, \22\22, \22\22)\0A\0Afn http_post(url: text, body: text, content_type: text) -> HttpResponse:\0A    return net_request(\22POST\22, url, body, content_type)\0A\00"
 @b_modules = global ptr zeroinitializer
 @root_modules = private constant ptr @b_modules
 define ptr @br_init() {
@@ -4112,7 +4112,7 @@ define ptr @f_submit_task(ptr %p0, ptr %p1, ptr %p2) {
   %b_empty = alloca ptr
   %index2444 = alloca i64
   %b_arg = alloca ptr
-  %b_ignored = alloca ptr
+  %b__ignored = alloca ptr
   %b_interval = alloca ptr
   store ptr %p0, ptr %b_name
   store ptr %p1, ptr %b_params
@@ -4186,7 +4186,7 @@ traceok2461:
   call void @br_trace(ptr @s2464)
   br label %error
 ok2461:
-  store ptr %r2460, ptr %b_ignored
+  store ptr %r2460, ptr %b__ignored
   %r2465 = load i64, ptr %index2444
   %r2466 = add nuw i64 %r2465, 1
   store i64 %r2466, ptr %index2444
@@ -8769,7 +8769,7 @@ define ptr @f_dispatch_method(ptr %p0, ptr %p1, ptr %p2) {
   %b_id = alloca ptr
   %b_cond = alloca ptr
   %b_call = alloca ptr
-  %b_unused = alloca ptr
+  %b__unused = alloca ptr
   %b_actual = alloca ptr
   %b_i = alloca ptr
   %index5552 = alloca i64
@@ -9208,7 +9208,7 @@ traceok5436:
   call void @br_trace(ptr @s5431)
   br label %error
 ok5436:
-  store ptr %r5435, ptr %b_unused
+  store ptr %r5435, ptr %b__unused
   br label %done5416
 no5416:
   %r5439 = load ptr, ptr %b_slot
@@ -9506,7 +9506,7 @@ define ptr @f_tuple_value(ptr %p0) {
   %b_empty = alloca ptr
   %index5717 = alloca i64
   %b_code = alloca ptr
-  %b_unused = alloca ptr
+  %b__unused = alloca ptr
   store ptr %p0, ptr %b_first
   %r5631 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r5632 = load ptr, ptr %b_first
@@ -9661,7 +9661,7 @@ traceok5733:
   call void @br_trace(ptr @s5736)
   br label %error
 ok5733:
-  store ptr %r5732, ptr %b_unused
+  store ptr %r5732, ptr %b__unused
   %r5737 = load i64, ptr %index5717
   %r5738 = add nuw i64 %r5737, 1
   store i64 %r5738, ptr %index5717
@@ -13634,7 +13634,7 @@ define ptr @f_scan() {
   %b_short_8524 = alloca ptr
   %b_key = alloca ptr
   %b_method = alloca ptr
-  %b_skip = alloca i1
+  %b__skip = alloca i1
   %b_field = alloca ptr
   %r7989 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
   store ptr %r7989, ptr %b_parent
@@ -14582,7 +14582,7 @@ traceok8595:
   call void @br_trace(ptr @s8598)
   br label %error
 ok8595:
-  store i1 %r8594, ptr %b_skip
+  store i1 %r8594, ptr %b__skip
   %r8599 = load ptr, ptr %b_parent
   %r8600 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r8601 = call ptr @rt(i32 3, ptr %r8599, ptr %r8600, ptr null, ptr null, ptr null, ptr null)
@@ -17402,7 +17402,7 @@ define ptr @f_lambda_node() {
   %b_token = alloca ptr
   %b_short_10333 = alloca ptr
   %b_value = alloca ptr
-  %b_unused = alloca ptr
+  %b__unused = alloca ptr
   %index10385 = alloca i64
   %b_global_key = alloca ptr
   %b_index = alloca ptr
@@ -17608,7 +17608,7 @@ traceok10369:
   call void @br_trace(ptr @s10356)
   br label %error
 ok10369:
-  store ptr %r10368, ptr %b_unused
+  store ptr %r10368, ptr %b__unused
   %r10372 = load ptr, ptr %b_captures
   %r10373 = load ptr, ptr %b_token
   %r10374 = call ptr @rt(i32 55, ptr %r10372, ptr %r10373, ptr null, ptr null, ptr null, ptr null)
@@ -20018,7 +20018,7 @@ define ptr @f_declare(ptr %p0, ptr %p1, ptr %p2, i1 %p3) {
   %b_code = alloca ptr
   %b_top = alloca i1
   %b_slot = alloca ptr
-  %b_registered = alloca ptr
+  %b__registered = alloca ptr
   %b_binding_code = alloca ptr
   %b_short_11992 = alloca ptr
   %b_short_12003 = alloca ptr
@@ -20187,7 +20187,7 @@ traceok11917:
   call void @br_trace(ptr @s11920)
   br label %error
 ok11917:
-  store ptr %r11916, ptr %b_registered
+  store ptr %r11916, ptr %b__registered
   br label %done11889
 no11889:
   br label %done11889
@@ -30011,7 +30011,7 @@ define ptr @f_match_cases(ptr %p0) {
   %b_value = alloca ptr
   %b_seen = alloca ptr
   %b_wildcard = alloca i1
-  %b_skip = alloca i1
+  %b__skip = alloca i1
   %b_key = alloca ptr
   %b_arm = alloca ptr
   %b_prefix = alloca ptr
@@ -30186,7 +30186,7 @@ traceok17729:
   call void @br_trace(ptr @s17732)
   br label %error
 ok17729:
-  store i1 %r17728, ptr %b_skip
+  store i1 %r17728, ptr %b__skip
   %r17733 = call ptr @f_ident()
   %r17735 = load ptr, ptr @br_error
   %r17736 = icmp ne ptr %r17735, null
@@ -32370,13 +32370,13 @@ define ptr @f_factory(ptr %p0) {
   %b_obj = alloca ptr
   %b_short_19122 = alloca ptr
   %b_short_19127 = alloca ptr
-  %b_set_tag = alloca ptr
+  %b__set_tag = alloca ptr
   %b_parents = alloca ptr
   %b_declaration = alloca ptr
   %b_short_19267 = alloca ptr
   %b_short_19276 = alloca ptr
   %b_short_19285 = alloca ptr
-  %b_skip = alloca i1
+  %b__skip = alloca i1
   %b_field = alloca ptr
   %b_ty = alloca ptr
   %b_val = alloca ptr
@@ -32580,7 +32580,7 @@ traceok19155:
   call void @br_trace(ptr @s19145)
   br label %error
 ok19155:
-  store ptr %r19154, ptr %b_set_tag
+  store ptr %r19154, ptr %b__set_tag
   br label %done19118
 no19118:
   br label %done19118
@@ -32800,7 +32800,7 @@ traceok19297:
   call void @br_trace(ptr @s19300)
   br label %error
 ok19297:
-  store i1 %r19296, ptr %b_skip
+  store i1 %r19296, ptr %b__skip
   %r19301 = call ptr @f_ident()
   %r19303 = load ptr, ptr @br_error
   %r19304 = icmp ne ptr %r19303, null
@@ -33547,7 +33547,7 @@ define ptr @f_generate() {
   %index19840 = alloca i64
   %b_timer = alloca ptr
   %b_no_params = alloca ptr
-  %b_unused_timer = alloca ptr
+  %b__unused_timer = alloca ptr
   %b_pos = alloca ptr
   %b_encountered = alloca ptr
   %b_parent = alloca ptr
@@ -33811,7 +33811,7 @@ traceok19861:
   call void @br_trace(ptr @s19859)
   br label %error
 ok19861:
-  store ptr %r19860, ptr %b_unused_timer
+  store ptr %r19860, ptr %b__unused_timer
   %r19864 = load i64, ptr %index19840
   %r19865 = add nuw i64 %r19864, 1
   store i64 %r19865, ptr %index19840
@@ -35079,7 +35079,7 @@ define ptr @f_link_native(ptr %p0, ptr %p1, ptr %p2) {
   %b_short_21124 = alloca ptr
   %b_cached = alloca ptr
   %b_status = alloca ptr
-  %b_cleanup = alloca ptr
+  %b__cleanup = alloca ptr
   store ptr %p0, ptr %b_body_text
   store ptr %p1, ptr %b_dest
   store ptr %p2, ptr %b_params
@@ -36100,7 +36100,7 @@ traceok21333:
 ok21333:
   %r21336 = call ptr @rt(i32 3, ptr %r21330, ptr %r21332, ptr null, ptr null, ptr null, ptr null)
   %r21337 = call ptr @rt(i32 62, ptr %r21336, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r21337, ptr %b_cleanup
+  store ptr %r21337, ptr %b__cleanup
   %r21338 = load ptr, ptr %b_status
   %r21339 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r21340 = call double @br_float(ptr %r21338)
@@ -36307,7 +36307,7 @@ error:
 @s21539 = private unnamed_addr constant [5 x i8] c"game\00"
 @s21541 = private unnamed_addr constant [2705 x i8] c"# Jump over the incoming pulses. World Y points up.\0Aclass Runner:\0A    points: number\0A    best: number = 0\0A    let alive: bool = true\0A\0A    init(initial: number):\0A        self.best = initial\0A\0A    fn pass_gate():\0A        add 1 to self.points\0A        if self.points > self.best:\0A            self.best = self.points\0A        trigger accelerate\0A\0A    fn height() -> number:\0A        return body_y() - 98\0A\0Alet runner = Runner(0)\0Alet barrier = 820\0Alet speed = 320\0Alet started = false\0Alet ready = true\0Alet flash = 0\0Alet time = 0\0A\0Aon start:\0A    body(190, 100, 44, 44)\0A    platform(\22track\22, 480, 38, 960, 76)\0A    set_gravity(1300)\0A\0Aon accelerate:\0A    if speed < 580:\0A        speed += 18\0A\0Aon collide(other):\0A    if other == \22track\22:\0A        trigger landed(0.18)\0A\0Aon landed(duration: number):\0A    flash = duration\0A\0Aon update:\0A    time += delta\0A    if flash > 0:\0A        flash -= delta\0A    if not held(\22space\22):\0A        ready = true\0A    if ready and held(\22space\22) and is_grounded():\0A        ready = false\0A        if not runner.alive:\0A            runner = Runner(runner.best)\0A            speed = 320\0A            barrier = 820\0A            started = false\0A        else:\0A            started = true\0A            set_velocity(0, 0, 0)\0A            apply_force(0, 540, 0)\0A    if started and runner.alive:\0A        barrier -= speed * delta\0A        if abs(barrier - body_x()) < 40 and runner.height() < 50:\0A            runner.alive = false\0A        if barrier < -24:\0A            runner.pass_gate()\0A            barrier = random(830, 980)\0A\0Aon draw:\0A    clear(\22#101123\22)\0A    let px = 0\0A    repeat 40 times:\0A        let high = 55 + 38 * sin(px * 0.06) + 20 * sin(px * 0.27)\0A        box(px, 464 - high, 21, high, \22#202042\22)\0A        px += 24\0A    box(0, 464, 960, 76, \22#292850\22)\0A    box(0, 464, 960, 4, \22#a28aff\22)\0A    let stripe = 0\0A    repeat 24 times:\0A        box(stripe, 490, 3, 18, \22#4a4684\22)\0A        stripe += 40\0A    label(\22PULSE\22, 42, 34, 32, \22#a990ff\22)\0A    label(\22SCORE   \22 + str(runner.points), 605, 41, 20, \22#ffffff\22)\0A    label(\22BEST   \22 + str(runner.best), 800, 41, 20, \22#74f1cf\22)\0A    if not started:\0A        label(\22Jump the pulse\22, 290, 144, 46, \22#faf8ff\22)\0A        label(\22SPACE  /  TAP TO JUMP\22, 351, 215, 21, \22#74f1cf\22)\0A    if not runner.alive:\0A        label(\22Signal lost\22, 350, 144, 46, \22#ff748b\22)\0A        label(\22SPACE  /  TAP TO RESET\22, 348, 215, 21, \22#faf8ff\22)\0A    if flash > 0:\0A        box(152, 464, 76, 5, \22#74f1cf\22)\0A    let top = 540 - body_y() - 22\0A    box(168, top, 44, 44, \22#74f1cf\22)\0A    box(184, top + 9, 28, 15, \22#151832\22)\0A    box(200, top + 11, 6, 8, \22#ffffff\22)\0A    box(barrier - 18, 414, 36, 50, \22#ff526f\22)\0A    box(barrier - 18, 414, 36, 6, \22#ffb0b3\22)\0A    box(barrier - 6, 398 + 5 * sin(time * 6), 12, 8, \22#ff748b\22)\0A\00"
 @s21544 = private unnamed_addr constant [3 x i8] c"3d\00"
-@s21546 = private unnamed_addr constant [2648 x i8] c"# Steer the glider through the gaps. A wave blocks two lanes at a time.\0Alet ship = vec3(0,0.55,0)\0Alet wing: list<vec3> = [vec3(-0.9,0,0.5),vec3(0,0.33,0.4),vec3(0,0,-1),vec3(0,0.33,0.4),vec3(0.9,0,0.5),vec3(0,0,-1)]\0Alet gate = -17\0Alet gap = 3\0Alet score = 0\0Alet best = 0\0Alet playing = false\0Alet ready = true\0Alet clock = 0\0Alet bank = 0\0A\0Aon update:\0A    clock += delta\0A    if not held(\22space\22):\0A        ready = true\0A    if ready and held(\22space\22) and not playing:\0A        ready = false\0A        playing = true\0A        score = 0\0A        gate = -22\0A        ship = vec3(0,0.55,0)\0A    if playing:\0A        let steer = 0\0A        if held(\22left\22) or held(\22a\22):\0A            steer -= 1\0A        if held(\22right\22) or held(\22d\22):\0A            steer += 1\0A        bank = steer * -19\0A        let next = ship + vec3(steer * 10 * delta,0,0)\0A        if abs(next.x) < 3.75:\0A            ship = next\0A        gate += (12 + floor(10 * score / (score + 10))) * delta\0A        if abs(gate) < 1.05 and abs(ship.x - gap) > 0.95:\0A            playing = false\0A            bank = 0\0A            ready = false\0A        if gate > 2:\0A            score += 1\0A            if score > best:\0A                best = score\0A            gap = 3 * (floor(random(0,3)) - 1)\0A            gate = -23\0A\0Aon draw:\0A    clear(\22#120e33\22)\0A    set_camera_3d(vec3(0,4.8,7),vec3(0,0,-6),56)\0A    set_light_dir(vec3(-0.4,1,0.7))\0A    let flat = vec3(0,0,0)\0A    draw_sphere(vec3(0,5,-44),6,\22#ff9259\22)\0A    draw_plane(vec3(0,0,-19),vec2(9,50),\22#332368\22)\0A    for x in [-4.5,-1.5,1.5,4.5]:\0A        draw_cube(vec3(x,0,-19),vec3(0.055,0.05,50),flat,\22#59f6ff\22)\0A    let z = 4\0A    repeat 15 times:\0A        draw_cube(vec3(0,0,z),vec3(9,0.03,0.034),flat,\22#7959de\22)\0A        for side in [-1,1]:\0A            let h = 3 + 2 * sin(z + clock)\0A            draw_cube(vec3(side * 6.5,0,z),vec3(1.2,h * 2,1.2),vec3(0,clock * 32,0),\22#723ddd\22)\0A            draw_sphere(vec3(side * 6.5,h + 0.42,z),0.24,\22#fd7bea\22)\0A        z -= 3\0A    for lane in [-3,0,3]:\0A        if lane != gap:\0A            draw_cube(vec3(lane,0.78,gate),vec3(2.83,1.56,1),flat,\22#ff235f\22)\0A            draw_cube(vec3(lane,1.6,gate),vec3(2.85,0.12,1),flat,\22#ffdf9b\22)\0A    draw_mesh(wing,ship,vec3(1,1,1),vec3(0,0,bank),\22#46ffec\22)\0A    draw_sphere(ship + vec3(0,0.1,0.4),0.2,\22#ffffff\22)\0A    box(24,20,208,44,\22#140e32\22)\0A    box(654,20,284,44,\22#140e32\22)\0A    draw_text(\22VORTEX   /   3D\22,34,26,26,\22#68ffed\22)\0A    draw_text(\22GATES   \22 + str(score) + \22       BEST   \22 + str(best),675,29,20,\22#ffffff\22)\0A    if not playing:\0A        box(260,436,440,72,\22#140e32\22)\0A        draw_text(\22SPACE    /    LAUNCH\22,352,445,23,\22#ffffff\22)\0A        draw_text(\22STEER WITH A + D OR ARROW KEYS\22,320,478,17,\22#68ffed\22)\0A\00"
+@s21546 = private unnamed_addr constant [2778 x i8] c"# Steer the glider through the gaps. A wave blocks two lanes at a time.\0Alet ship = vec3(0, 0.55, 0)\0Alet wing: list<vec3> = [vec3(-0.9, 0, 0.5), vec3(0, 0.33, 0.4), vec3(0, 0, -1), vec3(0, 0.33, 0.4), vec3(0.9, 0, 0.5), vec3(0, 0, -1)]\0Alet gate = -17\0Alet gap = 3\0Alet score = 0\0Alet best = 0\0Alet playing = false\0Alet ready = true\0Alet clock = 0\0Alet bank = 0\0A\0Aon update:\0A    clock += delta\0A    if not held(\22space\22):\0A        ready = true\0A    if ready and held(\22space\22) and not playing:\0A        ready = false\0A        playing = true\0A        score = 0\0A        gate = -22\0A        ship = vec3(0, 0.55, 0)\0A    if playing:\0A        let steer = 0\0A        if held(\22left\22) or held(\22a\22):\0A            steer -= 1\0A        if held(\22right\22) or held(\22d\22):\0A            steer += 1\0A        bank = steer * -19\0A        let next = ship + vec3(steer * 10 * delta, 0, 0)\0A        if abs(next.x) < 3.75:\0A            ship = next\0A        gate += (12 + floor(10 * score / (score + 10))) * delta\0A        if abs(gate) < 1.05 and abs(ship.x - gap) > 0.95:\0A            playing = false\0A            bank = 0\0A            ready = false\0A        if gate > 2:\0A            score += 1\0A            if score > best:\0A                best = score\0A            gap = 3 * (floor(random(0, 3)) - 1)\0A            gate = -23\0A\0Aon draw:\0A    clear(\22#120e33\22)\0A    set_camera_3d(vec3(0, 4.8, 7), vec3(0, 0, -6), 56)\0A    set_light_dir(vec3(-0.4, 1, 0.7))\0A    let flat = vec3(0, 0, 0)\0A    draw_sphere(vec3(0, 5, -44), 6, \22#ff9259\22)\0A    draw_plane(vec3(0, 0, -19), vec2(9, 50), \22#332368\22)\0A    for x in [-4.5, -1.5, 1.5, 4.5]:\0A        draw_cube(vec3(x, 0, -19), vec3(0.055, 0.05, 50), flat, \22#59f6ff\22)\0A    let z = 4\0A    repeat 15 times:\0A        draw_cube(vec3(0, 0, z), vec3(9, 0.03, 0.034), flat, \22#7959de\22)\0A        for side in [-1, 1]:\0A            let h = 3 + 2 * sin(z + clock)\0A            draw_cube(vec3(side * 6.5, 0, z), vec3(1.2, h * 2, 1.2), vec3(0, clock * 32, 0), \22#723ddd\22)\0A            draw_sphere(vec3(side * 6.5, h + 0.42, z), 0.24, \22#fd7bea\22)\0A        z -= 3\0A    for lane in [-3, 0, 3]:\0A        if lane != gap:\0A            draw_cube(vec3(lane, 0.78, gate), vec3(2.83, 1.56, 1), flat, \22#ff235f\22)\0A            draw_cube(vec3(lane, 1.6, gate), vec3(2.85, 0.12, 1), flat, \22#ffdf9b\22)\0A    draw_mesh(wing, ship, vec3(1, 1, 1), vec3(0, 0, bank), \22#46ffec\22)\0A    draw_sphere(ship + vec3(0, 0.1, 0.4), 0.2, \22#ffffff\22)\0A    box(24, 20, 208, 44, \22#140e32\22)\0A    box(654, 20, 284, 44, \22#140e32\22)\0A    draw_text(\22VORTEX   /   3D\22, 34, 26, 26, \22#68ffed\22)\0A    draw_text(\22GATES   \22 + str(score) + \22       BEST   \22 + str(best), 675, 29, 20, \22#ffffff\22)\0A    if not playing:\0A        box(260, 436, 440, 72, \22#140e32\22)\0A        draw_text(\22SPACE    /    LAUNCH\22, 352, 445, 23, \22#ffffff\22)\0A        draw_text(\22STEER WITH A + D OR ARROW KEYS\22, 320, 478, 17, \22#68ffed\22)\0A\00"
 @s21552 = private unnamed_addr constant [25 x i8] c"expected cli, game or 3d\00"
 @s21559 = private unnamed_addr constant [36 x i8] c"projects.brz:21 in f_create_project\00"
 @s21560 = private unnamed_addr constant [7 x i8] c"mkdir \00"
@@ -39045,7 +39045,7 @@ error:
 @s23267 = private unnamed_addr constant [30 x i8] c"tooling.brz:49 in f_formatted\00"
 @s23277 = private unnamed_addr constant [39 x i8] c" if while return let const and or not \00"
 @s23304 = private unnamed_addr constant [30 x i8] c"tooling.brz:51 in f_formatted\00"
-@s23345 = private unnamed_addr constant [21 x i8] c" = ( [ , return * / \00"
+@s23345 = private unnamed_addr constant [37 x i8] c" = ( [ , return * / < > <= >= == != \00"
 @s23454 = private unnamed_addr constant [30 x i8] c"tooling.brz:63 in f_formatted\00"
 @s23471 = private unnamed_addr constant [30 x i8] c"tooling.brz:66 in f_formatted\00"
 @s23489 = private unnamed_addr constant [30 x i8] c"tooling.brz:67 in f_formatted\00"
@@ -39667,36 +39667,172 @@ after23504:
 error:
   ret ptr zeroinitializer
 }
-@s23510 = private unnamed_addr constant [32 x i8] c"tooling.brz:71 in f_source_tool\00"
-@s23516 = private unnamed_addr constant [4 x i8] c"## \00"
-@s23520 = private unnamed_addr constant [3 x i8] c"\0A\0A\00"
-@s23529 = private unnamed_addr constant [5 x i8] c"lint\00"
-@s23555 = private unnamed_addr constant [32 x i8] c"tooling.brz:81 in f_source_tool\00"
-@s23563 = private unnamed_addr constant [32 x i8] c"tooling.brz:82 in f_source_tool\00"
-@s23584 = private unnamed_addr constant [32 x i8] c"tooling.brz:84 in f_source_tool\00"
-@s23591 = private unnamed_addr constant [32 x i8] c"tooling.brz:85 in f_source_tool\00"
-@s23624 = private unnamed_addr constant [4 x i8] c"doc\00"
-@s23642 = private unnamed_addr constant [32 x i8] c"tooling.brz:91 in f_source_tool\00"
-@s23652 = private unnamed_addr constant [52 x i8] c" fn class struct interface enum const extern async \00"
-@s23663 = private unnamed_addr constant [32 x i8] c"tooling.brz:93 in f_source_tool\00"
-@s23677 = private unnamed_addr constant [8 x i8] c"private\00"
-@s23685 = private unnamed_addr constant [2 x i8] c"`\00"
-@s23690 = private unnamed_addr constant [4 x i8] c"`\0A\0A\00"
-@s23701 = private unnamed_addr constant [4 x i8] c"fmt\00"
-@s23713 = private unnamed_addr constant [32 x i8] c"tooling.brz:97 in f_source_tool\00"
-@s23735 = private unnamed_addr constant [33 x i8] c"tooling.brz:100 in f_source_tool\00"
-@s23742 = private unnamed_addr constant [33 x i8] c"tooling.brz:101 in f_source_tool\00"
-@s23749 = private unnamed_addr constant [33 x i8] c"tooling.brz:102 in f_source_tool\00"
-@s23762 = private unnamed_addr constant [18 x i8] c"style: whitespace\00"
-@s23796 = private unnamed_addr constant [33 x i8] c"tooling.brz:105 in f_source_tool\00"
-@s23812 = private unnamed_addr constant [17 x i8] c"unused variable \00"
-@s23828 = private unnamed_addr constant [33 x i8] c"tooling.brz:108 in f_source_tool\00"
-@s23856 = private unnamed_addr constant [22 x i8] c"unreachable statement\00"
-@s23907 = private unnamed_addr constant [33 x i8] c"tooling.brz:119 in f_source_tool\00"
-@s23908 = private unnamed_addr constant [11 x i8] c"Formatted \00"
-define ptr @f_source_tool(ptr %p0, ptr %p1) {
+@s23529 = private unnamed_addr constant [32 x i8] c"tooling.brz:74 in f_count_words\00"
+@s23537 = private unnamed_addr constant [32 x i8] c"tooling.brz:75 in f_count_words\00"
+@s23558 = private unnamed_addr constant [32 x i8] c"tooling.brz:77 in f_count_words\00"
+@s23565 = private unnamed_addr constant [32 x i8] c"tooling.brz:78 in f_count_words\00"
+define ptr @f_count_words(ptr %p0, ptr %p1, ptr %p2) {
+  %b_path = alloca ptr
+  %b_rows = alloca ptr
+  %b_counts = alloca ptr
+  %b_row = alloca ptr
+  %index23506 = alloca i64
+  %b_line = alloca ptr
+  %b_scanned = alloca ptr
+  %index23530 = alloca i64
+  %b_item = alloca ptr
+  store ptr %p0, ptr %b_path
+  store ptr %p1, ptr %b_rows
+  store ptr %p2, ptr %b_counts
+  %r23505 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23505, ptr %b_row
+  %r23507 = load ptr, ptr %b_rows
+  %r23508 = call ptr @rt(i32 68, ptr %r23507, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23509 = call i64 @br_size(ptr %r23508)
+  %r23510 = call ptr @br_items(ptr %r23508)
+  store i64 0, ptr %index23506
+  br label %test23506
+test23506:
+  %r23511 = load i64, ptr %index23506
+  %r23512 = icmp ult i64 %r23511, %r23509
+  br i1 %r23512, label %loop23506, label %exit23506
+loop23506:
+  %r23513 = getelementptr inbounds ptr, ptr %r23510, i64 %r23511
+  %r23514 = load ptr, ptr %r23513
+  store ptr %r23514, ptr %b_line
+  %r23515 = load ptr, ptr %b_row
+  %r23516 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23517 = call double @br_float(ptr %r23515)
+  %r23518 = call double @br_float(ptr %r23516)
+  %r23519 = fadd double %r23517, %r23518
+  %r23520 = call ptr @br_num(double %r23519)
+  store ptr %r23520, ptr %b_row
+  %r23521 = load ptr, ptr %b_line
+  %r23522 = call ptr @rt(i32 74, ptr %r23521, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23523 = load ptr, ptr %b_path
+  %r23524 = load ptr, ptr %b_row
+  %r23525 = call ptr @f_tokenize(ptr %r23522, ptr %r23523, ptr %r23524)
+  %r23527 = load ptr, ptr @br_error
+  %r23528 = icmp ne ptr %r23527, null
+  br i1 %r23528, label %traceok23526, label %ok23526
+traceok23526:
+  call void @br_trace(ptr @s23529)
+  br label %error
+ok23526:
+  store ptr %r23525, ptr %b_scanned
+  %r23531 = load ptr, ptr %b_scanned
+  %r23532 = call ptr @rt(i32 73, ptr @s401, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23533 = call ptr @rt(i32 31, ptr %r23531, ptr %r23532, ptr null, ptr null, ptr null, ptr null)
+  %r23535 = load ptr, ptr @br_error
+  %r23536 = icmp ne ptr %r23535, null
+  br i1 %r23536, label %traceok23534, label %ok23534
+traceok23534:
+  call void @br_trace(ptr @s23537)
+  br label %error
+ok23534:
+  %r23538 = call ptr @rt(i32 68, ptr %r23533, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23539 = call i64 @br_size(ptr %r23538)
+  %r23540 = call ptr @br_items(ptr %r23538)
+  store i64 0, ptr %index23530
+  br label %test23530
+test23530:
+  %r23541 = load i64, ptr %index23530
+  %r23542 = icmp ult i64 %r23541, %r23539
+  br i1 %r23542, label %loop23530, label %exit23530
+loop23530:
+  %r23543 = getelementptr inbounds ptr, ptr %r23540, i64 %r23541
+  %r23544 = load ptr, ptr %r23543
+  store ptr %r23544, ptr %b_item
+  %r23546 = load ptr, ptr %b_counts
+  %r23547 = load ptr, ptr %b_item
+  %r23548 = call ptr @rt(i32 35, ptr %r23546, ptr %r23547, ptr null, ptr null, ptr null, ptr null)
+  %r23549 = call ptr @rt(i32 50, ptr %r23548, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23550 = call i1 @truth(ptr %r23549)
+  br i1 %r23550, label %yes23545, label %no23545
+yes23545:
+  %r23551 = load ptr, ptr %b_counts
+  %r23552 = load ptr, ptr %b_item
+  %r23553 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23554 = call ptr @rt(i32 56, ptr %r23551, ptr %r23552, ptr %r23553, ptr null, ptr null, ptr null)
+  %r23556 = load ptr, ptr @br_error
+  %r23557 = icmp ne ptr %r23556, null
+  br i1 %r23557, label %traceok23555, label %ok23555
+traceok23555:
+  call void @br_trace(ptr @s23558)
+  br label %error
+ok23555:
+  br label %done23545
+no23545:
+  br label %done23545
+done23545:
+  %r23559 = load ptr, ptr %b_counts
+  %r23560 = load ptr, ptr %b_item
+  %r23561 = call ptr @rt(i32 34, ptr %r23559, ptr %r23560, ptr null, ptr null, ptr null, ptr null)
+  %r23563 = load ptr, ptr @br_error
+  %r23564 = icmp ne ptr %r23563, null
+  br i1 %r23564, label %traceok23562, label %ok23562
+traceok23562:
+  call void @br_trace(ptr @s23565)
+  br label %error
+ok23562:
+  %r23566 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23567 = call double @br_float(ptr %r23561)
+  %r23568 = call double @br_float(ptr %r23566)
+  %r23569 = fadd double %r23567, %r23568
+  %r23570 = call ptr @br_num(double %r23569)
+  %r23571 = call ptr @rt(i32 56, ptr %r23559, ptr %r23560, ptr %r23570, ptr null, ptr null, ptr null)
+  %r23573 = load ptr, ptr @br_error
+  %r23574 = icmp ne ptr %r23573, null
+  br i1 %r23574, label %traceok23572, label %ok23572
+traceok23572:
+  call void @br_trace(ptr @s23565)
+  br label %error
+ok23572:
+  %r23575 = load i64, ptr %index23530
+  %r23576 = add nuw i64 %r23575, 1
+  store i64 %r23576, ptr %index23530
+  br label %test23530
+exit23530:
+  %r23577 = load i64, ptr %index23506
+  %r23578 = add nuw i64 %r23577, 1
+  store i64 %r23578, ptr %index23506
+  br label %test23506
+exit23506:
+  ret ptr null
+error:
+  ret ptr zeroinitializer
+}
+@s23584 = private unnamed_addr constant [32 x i8] c"tooling.brz:81 in f_source_tool\00"
+@s23590 = private unnamed_addr constant [4 x i8] c"## \00"
+@s23594 = private unnamed_addr constant [3 x i8] c"\0A\0A\00"
+@s23603 = private unnamed_addr constant [5 x i8] c"lint\00"
+@s23614 = private unnamed_addr constant [32 x i8] c"tooling.brz:90 in f_source_tool\00"
+@s23634 = private unnamed_addr constant [4 x i8] c"doc\00"
+@s23652 = private unnamed_addr constant [32 x i8] c"tooling.brz:96 in f_source_tool\00"
+@s23662 = private unnamed_addr constant [52 x i8] c" fn class struct interface enum const extern async \00"
+@s23673 = private unnamed_addr constant [32 x i8] c"tooling.brz:98 in f_source_tool\00"
+@s23687 = private unnamed_addr constant [8 x i8] c"private\00"
+@s23695 = private unnamed_addr constant [2 x i8] c"`\00"
+@s23700 = private unnamed_addr constant [4 x i8] c"`\0A\0A\00"
+@s23711 = private unnamed_addr constant [4 x i8] c"fmt\00"
+@s23723 = private unnamed_addr constant [33 x i8] c"tooling.brz:102 in f_source_tool\00"
+@s23745 = private unnamed_addr constant [33 x i8] c"tooling.brz:105 in f_source_tool\00"
+@s23752 = private unnamed_addr constant [33 x i8] c"tooling.brz:106 in f_source_tool\00"
+@s23759 = private unnamed_addr constant [33 x i8] c"tooling.brz:107 in f_source_tool\00"
+@s23772 = private unnamed_addr constant [18 x i8] c"style: whitespace\00"
+@s23820 = private unnamed_addr constant [33 x i8] c"tooling.brz:113 in f_source_tool\00"
+@s23836 = private unnamed_addr constant [17 x i8] c"unused variable \00"
+@s23852 = private unnamed_addr constant [33 x i8] c"tooling.brz:116 in f_source_tool\00"
+@s23880 = private unnamed_addr constant [22 x i8] c"unreachable statement\00"
+@s23928 = private unnamed_addr constant [19 x i8] c"needs formatting: \00"
+@s23937 = private unnamed_addr constant [33 x i8] c"tooling.brz:127 in f_source_tool\00"
+@s23944 = private unnamed_addr constant [33 x i8] c"tooling.brz:128 in f_source_tool\00"
+@s23945 = private unnamed_addr constant [11 x i8] c"Formatted \00"
+define ptr @f_source_tool(ptr %p0, ptr %p1, i1 %p2, ptr %p3) {
   %b_action = alloca ptr
   %b_path = alloca ptr
+  %b_check_only = alloca i1
+  %b_project_counts = alloca ptr
   %b_content = alloca ptr
   %b_rows = alloca ptr
   %b_fresh = alloca ptr
@@ -39705,135 +39841,33 @@ define ptr @f_source_tool(ptr %p0, ptr %p1) {
   %b_pending = alloca ptr
   %b_stopped = alloca ptr
   %b_row = alloca ptr
-  %index23533 = alloca i64
-  %b_line = alloca ptr
-  %b_scanned = alloca ptr
-  %index23556 = alloca i64
-  %b_item = alloca ptr
-  %index23605 = alloca i64
+  %index23615 = alloca i64
   %b_source = alloca ptr
   %b_trimmed = alloca ptr
-  %b_short_23668 = alloca ptr
-  %b_short_23674 = alloca ptr
+  %b_short_23678 = alloca ptr
+  %b_short_23684 = alloca ptr
   %b_loc = alloca ptr
   %b_lex = alloca ptr
   %b_key = alloca ptr
   %b_name = alloca ptr
-  %b_short_23754 = alloca ptr
-  %b_short_23770 = alloca ptr
-  %b_short_23776 = alloca ptr
-  %b_short_23782 = alloca ptr
-  %b_short_23788 = alloca ptr
-  %b_short_23803 = alloca ptr
+  %b_short_23764 = alloca ptr
+  %b_uses = alloca ptr
+  %b_short_23781 = alloca ptr
+  %b_short_23794 = alloca ptr
+  %b_short_23800 = alloca ptr
+  %b_short_23806 = alloca ptr
+  %b_short_23812 = alloca ptr
+  %b_short_23827 = alloca ptr
   %b_indent = alloca ptr
-  %b_short_23845 = alloca ptr
-  %b_short_23867 = alloca ptr
+  %b_short_23869 = alloca ptr
+  %b_short_23891 = alloca ptr
   %b_output_text = alloca ptr
   store ptr %p0, ptr %b_action
   store ptr %p1, ptr %b_path
-  %r23505 = load ptr, ptr %b_path
-  %r23506 = call ptr @rt(i32 58, ptr %r23505, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23508 = load ptr, ptr @br_error
-  %r23509 = icmp ne ptr %r23508, null
-  br i1 %r23509, label %traceok23507, label %ok23507
-traceok23507:
-  call void @br_trace(ptr @s23510)
-  br label %error
-ok23507:
-  store ptr %r23506, ptr %b_content
-  %r23511 = load ptr, ptr %b_content
-  %r23512 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23513 = call ptr @rt(i32 69, ptr %r23511, ptr %r23512, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23513, ptr %b_rows
-  %r23514 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23514, ptr %b_fresh
-  %r23515 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23515, ptr %b_counts
-  %r23517 = call ptr @rt(i32 73, ptr @s23516, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23518 = load ptr, ptr %b_path
-  %r23519 = call ptr @rt(i32 3, ptr %r23517, ptr %r23518, ptr null, ptr null, ptr null, ptr null)
-  %r23521 = call ptr @rt(i32 73, ptr @s23520, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23522 = call ptr @rt(i32 3, ptr %r23519, ptr %r23521, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23522, ptr %b_docs
-  %r23523 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23523, ptr %b_pending
-  %r23524 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23525 = call ptr @rt(i32 48, ptr %r23524, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23525, ptr %b_stopped
-  %r23526 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23526, ptr %b_row
-  %r23528 = load ptr, ptr %b_action
-  %r23530 = call ptr @rt(i32 73, ptr @s23529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23531 = call ptr @rt(i32 8, ptr %r23528, ptr %r23530, ptr null, ptr null, ptr null, ptr null)
-  %r23532 = call i1 @truth(ptr %r23531)
-  br i1 %r23532, label %yes23527, label %no23527
-yes23527:
-  %r23534 = load ptr, ptr %b_rows
-  %r23535 = call ptr @rt(i32 68, ptr %r23534, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23536 = call i64 @br_size(ptr %r23535)
-  %r23537 = call ptr @br_items(ptr %r23535)
-  store i64 0, ptr %index23533
-  br label %test23533
-test23533:
-  %r23538 = load i64, ptr %index23533
-  %r23539 = icmp ult i64 %r23538, %r23536
-  br i1 %r23539, label %loop23533, label %exit23533
-loop23533:
-  %r23540 = getelementptr inbounds ptr, ptr %r23537, i64 %r23538
-  %r23541 = load ptr, ptr %r23540
-  store ptr %r23541, ptr %b_line
-  %r23542 = load ptr, ptr %b_line
-  %r23543 = call ptr @rt(i32 74, ptr %r23542, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23544 = load ptr, ptr %b_path
-  %r23545 = load ptr, ptr %b_row
-  %r23546 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23547 = call double @br_float(ptr %r23545)
-  %r23548 = call double @br_float(ptr %r23546)
-  %r23549 = fadd double %r23547, %r23548
-  %r23550 = call ptr @br_num(double %r23549)
-  %r23551 = call ptr @f_tokenize(ptr %r23543, ptr %r23544, ptr %r23550)
-  %r23553 = load ptr, ptr @br_error
-  %r23554 = icmp ne ptr %r23553, null
-  br i1 %r23554, label %traceok23552, label %ok23552
-traceok23552:
-  call void @br_trace(ptr @s23555)
-  br label %error
-ok23552:
-  store ptr %r23551, ptr %b_scanned
-  %r23557 = load ptr, ptr %b_scanned
-  %r23558 = call ptr @rt(i32 73, ptr @s401, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23559 = call ptr @rt(i32 31, ptr %r23557, ptr %r23558, ptr null, ptr null, ptr null, ptr null)
-  %r23561 = load ptr, ptr @br_error
-  %r23562 = icmp ne ptr %r23561, null
-  br i1 %r23562, label %traceok23560, label %ok23560
-traceok23560:
-  call void @br_trace(ptr @s23563)
-  br label %error
-ok23560:
-  %r23564 = call ptr @rt(i32 68, ptr %r23559, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23565 = call i64 @br_size(ptr %r23564)
-  %r23566 = call ptr @br_items(ptr %r23564)
-  store i64 0, ptr %index23556
-  br label %test23556
-test23556:
-  %r23567 = load i64, ptr %index23556
-  %r23568 = icmp ult i64 %r23567, %r23565
-  br i1 %r23568, label %loop23556, label %exit23556
-loop23556:
-  %r23569 = getelementptr inbounds ptr, ptr %r23566, i64 %r23567
-  %r23570 = load ptr, ptr %r23569
-  store ptr %r23570, ptr %b_item
-  %r23572 = load ptr, ptr %b_counts
-  %r23573 = load ptr, ptr %b_item
-  %r23574 = call ptr @rt(i32 35, ptr %r23572, ptr %r23573, ptr null, ptr null, ptr null, ptr null)
-  %r23575 = call ptr @rt(i32 50, ptr %r23574, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23576 = call i1 @truth(ptr %r23575)
-  br i1 %r23576, label %yes23571, label %no23571
-yes23571:
-  %r23577 = load ptr, ptr %b_counts
-  %r23578 = load ptr, ptr %b_item
-  %r23579 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23580 = call ptr @rt(i32 56, ptr %r23577, ptr %r23578, ptr %r23579, ptr null, ptr null, ptr null)
+  store i1 %p2, ptr %b_check_only
+  store ptr %p3, ptr %b_project_counts
+  %r23579 = load ptr, ptr %b_path
+  %r23580 = call ptr @rt(i32 58, ptr %r23579, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r23582 = load ptr, ptr @br_error
   %r23583 = icmp ne ptr %r23582, null
   br i1 %r23583, label %traceok23581, label %ok23581
@@ -39841,1102 +39875,1086 @@ traceok23581:
   call void @br_trace(ptr @s23584)
   br label %error
 ok23581:
-  br label %done23571
-no23571:
-  br label %done23571
-done23571:
-  %r23585 = load ptr, ptr %b_counts
-  %r23586 = load ptr, ptr %b_item
-  %r23587 = call ptr @rt(i32 34, ptr %r23585, ptr %r23586, ptr null, ptr null, ptr null, ptr null)
-  %r23589 = load ptr, ptr @br_error
-  %r23590 = icmp ne ptr %r23589, null
-  br i1 %r23590, label %traceok23588, label %ok23588
-traceok23588:
-  call void @br_trace(ptr @s23591)
+  store ptr %r23580, ptr %b_content
+  %r23585 = load ptr, ptr %b_content
+  %r23586 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23587 = call ptr @rt(i32 69, ptr %r23585, ptr %r23586, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23587, ptr %b_rows
+  %r23588 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23588, ptr %b_fresh
+  %r23589 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23589, ptr %b_counts
+  %r23591 = call ptr @rt(i32 73, ptr @s23590, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23592 = load ptr, ptr %b_path
+  %r23593 = call ptr @rt(i32 3, ptr %r23591, ptr %r23592, ptr null, ptr null, ptr null, ptr null)
+  %r23595 = call ptr @rt(i32 73, ptr @s23594, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23596 = call ptr @rt(i32 3, ptr %r23593, ptr %r23595, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23596, ptr %b_docs
+  %r23597 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23597, ptr %b_pending
+  %r23598 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23599 = call ptr @rt(i32 48, ptr %r23598, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23599, ptr %b_stopped
+  %r23600 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23600, ptr %b_row
+  %r23602 = load ptr, ptr %b_action
+  %r23604 = call ptr @rt(i32 73, ptr @s23603, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23605 = call ptr @rt(i32 8, ptr %r23602, ptr %r23604, ptr null, ptr null, ptr null, ptr null)
+  %r23606 = call i1 @truth(ptr %r23605)
+  br i1 %r23606, label %yes23601, label %no23601
+yes23601:
+  %r23607 = load ptr, ptr %b_path
+  %r23608 = load ptr, ptr %b_rows
+  %r23609 = load ptr, ptr %b_counts
+  %r23610 = call ptr @f_count_words(ptr %r23607, ptr %r23608, ptr %r23609)
+  %r23612 = load ptr, ptr @br_error
+  %r23613 = icmp ne ptr %r23612, null
+  br i1 %r23613, label %traceok23611, label %ok23611
+traceok23611:
+  call void @br_trace(ptr @s23614)
   br label %error
-ok23588:
-  %r23592 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23593 = call double @br_float(ptr %r23587)
-  %r23594 = call double @br_float(ptr %r23592)
-  %r23595 = fadd double %r23593, %r23594
-  %r23596 = call ptr @br_num(double %r23595)
-  %r23597 = call ptr @rt(i32 56, ptr %r23585, ptr %r23586, ptr %r23596, ptr null, ptr null, ptr null)
-  %r23599 = load ptr, ptr @br_error
-  %r23600 = icmp ne ptr %r23599, null
-  br i1 %r23600, label %traceok23598, label %ok23598
-traceok23598:
-  call void @br_trace(ptr @s23591)
+ok23611:
+  br label %done23601
+no23601:
+  br label %done23601
+done23601:
+  %r23616 = load ptr, ptr %b_rows
+  %r23617 = call ptr @rt(i32 68, ptr %r23616, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23618 = call i64 @br_size(ptr %r23617)
+  %r23619 = call ptr @br_items(ptr %r23617)
+  store i64 0, ptr %index23615
+  br label %test23615
+test23615:
+  %r23620 = load i64, ptr %index23615
+  %r23621 = icmp ult i64 %r23620, %r23618
+  br i1 %r23621, label %loop23615, label %exit23615
+loop23615:
+  %r23622 = getelementptr inbounds ptr, ptr %r23619, i64 %r23620
+  %r23623 = load ptr, ptr %r23622
+  store ptr %r23623, ptr %b_source
+  %r23624 = load ptr, ptr %b_row
+  %r23625 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23626 = call double @br_float(ptr %r23624)
+  %r23627 = call double @br_float(ptr %r23625)
+  %r23628 = fadd double %r23626, %r23627
+  %r23629 = call ptr @br_num(double %r23628)
+  store ptr %r23629, ptr %b_row
+  %r23630 = load ptr, ptr %b_source
+  %r23631 = call ptr @rt(i32 74, ptr %r23630, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23631, ptr %b_trimmed
+  %r23633 = load ptr, ptr %b_action
+  %r23635 = call ptr @rt(i32 73, ptr @s23634, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23636 = call ptr @rt(i32 8, ptr %r23633, ptr %r23635, ptr null, ptr null, ptr null, ptr null)
+  %r23637 = call i1 @truth(ptr %r23636)
+  br i1 %r23637, label %yes23632, label %no23632
+yes23632:
+  %r23639 = load ptr, ptr %b_trimmed
+  %r23640 = call ptr @rt(i32 73, ptr @s904, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23641 = call ptr @rt(i32 70, ptr %r23639, ptr %r23640, ptr null, ptr null, ptr null, ptr null)
+  %r23642 = call i1 @truth(ptr %r23641)
+  br i1 %r23642, label %yes23638, label %no23638
+yes23638:
+  %r23643 = load ptr, ptr %b_pending
+  %r23644 = load ptr, ptr %b_pending
+  %r23645 = load ptr, ptr %b_trimmed
+  %r23646 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23647 = load ptr, ptr %b_trimmed
+  %r23648 = call ptr @rt(i32 44, ptr %r23647, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23650 = load ptr, ptr @br_error
+  %r23651 = icmp ne ptr %r23650, null
+  br i1 %r23651, label %traceok23649, label %ok23649
+traceok23649:
+  call void @br_trace(ptr @s23652)
   br label %error
-ok23598:
-  %r23601 = load i64, ptr %index23556
-  %r23602 = add nuw i64 %r23601, 1
-  store i64 %r23602, ptr %index23556
-  br label %test23556
-exit23556:
-  %r23603 = load i64, ptr %index23533
-  %r23604 = add nuw i64 %r23603, 1
-  store i64 %r23604, ptr %index23533
-  br label %test23533
-exit23533:
-  br label %done23527
-no23527:
-  br label %done23527
-done23527:
-  %r23606 = load ptr, ptr %b_rows
-  %r23607 = call ptr @rt(i32 68, ptr %r23606, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23608 = call i64 @br_size(ptr %r23607)
-  %r23609 = call ptr @br_items(ptr %r23607)
-  store i64 0, ptr %index23605
-  br label %test23605
-test23605:
-  %r23610 = load i64, ptr %index23605
-  %r23611 = icmp ult i64 %r23610, %r23608
-  br i1 %r23611, label %loop23605, label %exit23605
-loop23605:
-  %r23612 = getelementptr inbounds ptr, ptr %r23609, i64 %r23610
-  %r23613 = load ptr, ptr %r23612
-  store ptr %r23613, ptr %b_source
-  %r23614 = load ptr, ptr %b_row
-  %r23615 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23616 = call double @br_float(ptr %r23614)
-  %r23617 = call double @br_float(ptr %r23615)
-  %r23618 = fadd double %r23616, %r23617
-  %r23619 = call ptr @br_num(double %r23618)
-  store ptr %r23619, ptr %b_row
-  %r23620 = load ptr, ptr %b_source
-  %r23621 = call ptr @rt(i32 74, ptr %r23620, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23621, ptr %b_trimmed
-  %r23623 = load ptr, ptr %b_action
-  %r23625 = call ptr @rt(i32 73, ptr @s23624, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23626 = call ptr @rt(i32 8, ptr %r23623, ptr %r23625, ptr null, ptr null, ptr null, ptr null)
-  %r23627 = call i1 @truth(ptr %r23626)
-  br i1 %r23627, label %yes23622, label %no23622
-yes23622:
-  %r23629 = load ptr, ptr %b_trimmed
-  %r23630 = call ptr @rt(i32 73, ptr @s904, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23631 = call ptr @rt(i32 70, ptr %r23629, ptr %r23630, ptr null, ptr null, ptr null, ptr null)
-  %r23632 = call i1 @truth(ptr %r23631)
-  br i1 %r23632, label %yes23628, label %no23628
-yes23628:
-  %r23633 = load ptr, ptr %b_pending
-  %r23634 = load ptr, ptr %b_pending
-  %r23635 = load ptr, ptr %b_trimmed
-  %r23636 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23637 = load ptr, ptr %b_trimmed
-  %r23638 = call ptr @rt(i32 44, ptr %r23637, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23640 = load ptr, ptr @br_error
-  %r23641 = icmp ne ptr %r23640, null
-  br i1 %r23641, label %traceok23639, label %ok23639
-traceok23639:
-  call void @br_trace(ptr @s23642)
+ok23649:
+  %r23653 = call ptr @rt(i32 67, ptr %r23645, ptr %r23646, ptr %r23648, ptr null, ptr null, ptr null)
+  %r23655 = load ptr, ptr @br_error
+  %r23656 = icmp ne ptr %r23655, null
+  br i1 %r23656, label %traceok23654, label %ok23654
+traceok23654:
+  call void @br_trace(ptr @s23652)
   br label %error
-ok23639:
-  %r23643 = call ptr @rt(i32 67, ptr %r23635, ptr %r23636, ptr %r23638, ptr null, ptr null, ptr null)
-  %r23645 = load ptr, ptr @br_error
-  %r23646 = icmp ne ptr %r23645, null
-  br i1 %r23646, label %traceok23644, label %ok23644
-traceok23644:
-  call void @br_trace(ptr @s23642)
+ok23654:
+  %r23657 = call ptr @rt(i32 74, ptr %r23653, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23658 = call ptr @rt(i32 3, ptr %r23644, ptr %r23657, ptr null, ptr null, ptr null, ptr null)
+  %r23659 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23660 = call ptr @rt(i32 3, ptr %r23658, ptr %r23659, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23660, ptr %b_pending
+  br label %done23638
+no23638:
+  %r23663 = call ptr @rt(i32 73, ptr @s23662, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23664 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23665 = load ptr, ptr %b_trimmed
+  %r23666 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23667 = call ptr @rt(i32 69, ptr %r23665, ptr %r23666, ptr null, ptr null, ptr null, ptr null)
+  %r23668 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23669 = call ptr @rt(i32 34, ptr %r23667, ptr %r23668, ptr null, ptr null, ptr null, ptr null)
+  %r23671 = load ptr, ptr @br_error
+  %r23672 = icmp ne ptr %r23671, null
+  br i1 %r23672, label %traceok23670, label %ok23670
+traceok23670:
+  call void @br_trace(ptr @s23673)
   br label %error
-ok23644:
-  %r23647 = call ptr @rt(i32 74, ptr %r23643, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23648 = call ptr @rt(i32 3, ptr %r23634, ptr %r23647, ptr null, ptr null, ptr null, ptr null)
-  %r23649 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23650 = call ptr @rt(i32 3, ptr %r23648, ptr %r23649, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23650, ptr %b_pending
-  br label %done23628
-no23628:
-  %r23653 = call ptr @rt(i32 73, ptr @s23652, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23654 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23655 = load ptr, ptr %b_trimmed
-  %r23656 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23657 = call ptr @rt(i32 69, ptr %r23655, ptr %r23656, ptr null, ptr null, ptr null, ptr null)
-  %r23658 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23659 = call ptr @rt(i32 34, ptr %r23657, ptr %r23658, ptr null, ptr null, ptr null, ptr null)
-  %r23661 = load ptr, ptr @br_error
-  %r23662 = icmp ne ptr %r23661, null
-  br i1 %r23662, label %traceok23660, label %ok23660
-traceok23660:
-  call void @br_trace(ptr @s23663)
+ok23670:
+  %r23674 = call ptr @rt(i32 3, ptr %r23664, ptr %r23669, ptr null, ptr null, ptr null, ptr null)
+  %r23675 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23676 = call ptr @rt(i32 3, ptr %r23674, ptr %r23675, ptr null, ptr null, ptr null, ptr null)
+  %r23677 = call ptr @rt(i32 23, ptr %r23663, ptr %r23676, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23677, ptr %b_short_23678
+  %r23679 = call i1 @truth(ptr %r23677)
+  br i1 %r23679, label %rhs23678, label %end23678
+rhs23678:
+  %r23680 = load ptr, ptr %b_trimmed
+  %r23681 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23682 = call ptr @rt(i32 0, ptr %r23680, ptr %r23681, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23682, ptr %b_short_23678
+  br label %end23678
+end23678:
+  %r23683 = load ptr, ptr %b_short_23678
+  store ptr %r23683, ptr %b_short_23684
+  %r23685 = call i1 @truth(ptr %r23683)
+  br i1 %r23685, label %rhs23684, label %end23684
+rhs23684:
+  %r23686 = load ptr, ptr %b_trimmed
+  %r23688 = call ptr @rt(i32 73, ptr @s23687, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23689 = call ptr @rt(i32 70, ptr %r23686, ptr %r23688, ptr null, ptr null, ptr null, ptr null)
+  %r23690 = call ptr @rt(i32 50, ptr %r23689, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23690, ptr %b_short_23684
+  br label %end23684
+end23684:
+  %r23691 = load ptr, ptr %b_short_23684
+  %r23692 = call i1 @truth(ptr %r23691)
+  br i1 %r23692, label %yes23661, label %no23661
+yes23661:
+  %r23693 = load ptr, ptr %b_docs
+  %r23694 = load ptr, ptr %b_docs
+  %r23696 = call ptr @rt(i32 73, ptr @s23695, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23697 = call ptr @rt(i32 3, ptr %r23694, ptr %r23696, ptr null, ptr null, ptr null, ptr null)
+  %r23698 = load ptr, ptr %b_trimmed
+  %r23699 = call ptr @rt(i32 3, ptr %r23697, ptr %r23698, ptr null, ptr null, ptr null, ptr null)
+  %r23701 = call ptr @rt(i32 73, ptr @s23700, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23702 = call ptr @rt(i32 3, ptr %r23699, ptr %r23701, ptr null, ptr null, ptr null, ptr null)
+  %r23703 = load ptr, ptr %b_pending
+  %r23704 = call ptr @rt(i32 3, ptr %r23702, ptr %r23703, ptr null, ptr null, ptr null, ptr null)
+  %r23705 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23706 = call ptr @rt(i32 3, ptr %r23704, ptr %r23705, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23706, ptr %b_docs
+  br label %done23661
+no23661:
+  br label %done23661
+done23661:
+  %r23707 = load ptr, ptr %b_pending
+  %r23708 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23708, ptr %b_pending
+  br label %done23638
+done23638:
+  br label %done23632
+no23632:
+  br label %done23632
+done23632:
+  %r23710 = load ptr, ptr %b_action
+  %r23712 = call ptr @rt(i32 73, ptr @s23711, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23713 = call ptr @rt(i32 8, ptr %r23710, ptr %r23712, ptr null, ptr null, ptr null, ptr null)
+  %r23714 = call i1 @truth(ptr %r23713)
+  br i1 %r23714, label %yes23709, label %no23709
+yes23709:
+  %r23715 = load ptr, ptr %b_fresh
+  %r23716 = load ptr, ptr %b_source
+  %r23717 = load ptr, ptr %b_path
+  %r23718 = load ptr, ptr %b_row
+  %r23719 = call ptr @f_formatted(ptr %r23716, ptr %r23717, ptr %r23718)
+  %r23721 = load ptr, ptr @br_error
+  %r23722 = icmp ne ptr %r23721, null
+  br i1 %r23722, label %traceok23720, label %ok23720
+traceok23720:
+  call void @br_trace(ptr @s23723)
   br label %error
-ok23660:
-  %r23664 = call ptr @rt(i32 3, ptr %r23654, ptr %r23659, ptr null, ptr null, ptr null, ptr null)
-  %r23665 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23666 = call ptr @rt(i32 3, ptr %r23664, ptr %r23665, ptr null, ptr null, ptr null, ptr null)
-  %r23667 = call ptr @rt(i32 23, ptr %r23653, ptr %r23666, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23667, ptr %b_short_23668
-  %r23669 = call i1 @truth(ptr %r23667)
-  br i1 %r23669, label %rhs23668, label %end23668
-rhs23668:
-  %r23670 = load ptr, ptr %b_trimmed
-  %r23671 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23672 = call ptr @rt(i32 0, ptr %r23670, ptr %r23671, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23672, ptr %b_short_23668
-  br label %end23668
-end23668:
-  %r23673 = load ptr, ptr %b_short_23668
-  store ptr %r23673, ptr %b_short_23674
-  %r23675 = call i1 @truth(ptr %r23673)
-  br i1 %r23675, label %rhs23674, label %end23674
-rhs23674:
-  %r23676 = load ptr, ptr %b_trimmed
-  %r23678 = call ptr @rt(i32 73, ptr @s23677, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23679 = call ptr @rt(i32 70, ptr %r23676, ptr %r23678, ptr null, ptr null, ptr null, ptr null)
-  %r23680 = call ptr @rt(i32 50, ptr %r23679, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23680, ptr %b_short_23674
-  br label %end23674
-end23674:
-  %r23681 = load ptr, ptr %b_short_23674
-  %r23682 = call i1 @truth(ptr %r23681)
-  br i1 %r23682, label %yes23651, label %no23651
-yes23651:
-  %r23683 = load ptr, ptr %b_docs
-  %r23684 = load ptr, ptr %b_docs
-  %r23686 = call ptr @rt(i32 73, ptr @s23685, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23687 = call ptr @rt(i32 3, ptr %r23684, ptr %r23686, ptr null, ptr null, ptr null, ptr null)
-  %r23688 = load ptr, ptr %b_trimmed
-  %r23689 = call ptr @rt(i32 3, ptr %r23687, ptr %r23688, ptr null, ptr null, ptr null, ptr null)
-  %r23691 = call ptr @rt(i32 73, ptr @s23690, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23692 = call ptr @rt(i32 3, ptr %r23689, ptr %r23691, ptr null, ptr null, ptr null, ptr null)
-  %r23693 = load ptr, ptr %b_pending
-  %r23694 = call ptr @rt(i32 3, ptr %r23692, ptr %r23693, ptr null, ptr null, ptr null, ptr null)
-  %r23695 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23696 = call ptr @rt(i32 3, ptr %r23694, ptr %r23695, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23696, ptr %b_docs
-  br label %done23651
-no23651:
-  br label %done23651
-done23651:
-  %r23697 = load ptr, ptr %b_pending
-  %r23698 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23698, ptr %b_pending
-  br label %done23628
-done23628:
-  br label %done23622
-no23622:
-  br label %done23622
-done23622:
-  %r23700 = load ptr, ptr %b_action
-  %r23702 = call ptr @rt(i32 73, ptr @s23701, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23703 = call ptr @rt(i32 8, ptr %r23700, ptr %r23702, ptr null, ptr null, ptr null, ptr null)
-  %r23704 = call i1 @truth(ptr %r23703)
-  br i1 %r23704, label %yes23699, label %no23699
-yes23699:
-  %r23705 = load ptr, ptr %b_fresh
-  %r23706 = load ptr, ptr %b_source
-  %r23707 = load ptr, ptr %b_path
-  %r23708 = load ptr, ptr %b_row
-  %r23709 = call ptr @f_formatted(ptr %r23706, ptr %r23707, ptr %r23708)
-  %r23711 = load ptr, ptr @br_error
-  %r23712 = icmp ne ptr %r23711, null
-  br i1 %r23712, label %traceok23710, label %ok23710
-traceok23710:
-  call void @br_trace(ptr @s23713)
+ok23720:
+  %r23724 = call ptr @rt(i32 55, ptr %r23715, ptr %r23719, ptr null, ptr null, ptr null, ptr null)
+  br label %done23709
+no23709:
+  br label %done23709
+done23709:
+  %r23726 = load ptr, ptr %b_action
+  %r23727 = call ptr @rt(i32 73, ptr @s23603, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23728 = call ptr @rt(i32 8, ptr %r23726, ptr %r23727, ptr null, ptr null, ptr null, ptr null)
+  %r23729 = call i1 @truth(ptr %r23728)
+  br i1 %r23729, label %yes23725, label %no23725
+yes23725:
+  %r23730 = load ptr, ptr %b_path
+  %r23731 = call ptr @rt(i32 73, ptr @s1585, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23732 = call ptr @rt(i32 3, ptr %r23730, ptr %r23731, ptr null, ptr null, ptr null, ptr null)
+  %r23733 = load ptr, ptr %b_row
+  %r23734 = call ptr @rt(i32 71, ptr %r23733, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23735 = call ptr @rt(i32 3, ptr %r23732, ptr %r23734, ptr null, ptr null, ptr null, ptr null)
+  %r23736 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23737 = call ptr @rt(i32 3, ptr %r23735, ptr %r23736, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23737, ptr %b_loc
+  %r23738 = load ptr, ptr %b_trimmed
+  %r23739 = load ptr, ptr %b_path
+  %r23740 = load ptr, ptr %b_row
+  %r23741 = call ptr @f_tokenize(ptr %r23738, ptr %r23739, ptr %r23740)
+  %r23743 = load ptr, ptr @br_error
+  %r23744 = icmp ne ptr %r23743, null
+  br i1 %r23744, label %traceok23742, label %ok23742
+traceok23742:
+  call void @br_trace(ptr @s23745)
   br label %error
-ok23710:
-  %r23714 = call ptr @rt(i32 55, ptr %r23705, ptr %r23709, ptr null, ptr null, ptr null, ptr null)
-  br label %done23699
-no23699:
-  br label %done23699
-done23699:
-  %r23716 = load ptr, ptr %b_action
-  %r23717 = call ptr @rt(i32 73, ptr @s23529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23718 = call ptr @rt(i32 8, ptr %r23716, ptr %r23717, ptr null, ptr null, ptr null, ptr null)
-  %r23719 = call i1 @truth(ptr %r23718)
-  br i1 %r23719, label %yes23715, label %no23715
-yes23715:
-  %r23720 = load ptr, ptr %b_path
-  %r23721 = call ptr @rt(i32 73, ptr @s1585, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23722 = call ptr @rt(i32 3, ptr %r23720, ptr %r23721, ptr null, ptr null, ptr null, ptr null)
-  %r23723 = load ptr, ptr %b_row
-  %r23724 = call ptr @rt(i32 71, ptr %r23723, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23725 = call ptr @rt(i32 3, ptr %r23722, ptr %r23724, ptr null, ptr null, ptr null, ptr null)
-  %r23726 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23727 = call ptr @rt(i32 3, ptr %r23725, ptr %r23726, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23727, ptr %b_loc
-  %r23728 = load ptr, ptr %b_trimmed
-  %r23729 = load ptr, ptr %b_path
-  %r23730 = load ptr, ptr %b_row
-  %r23731 = call ptr @f_tokenize(ptr %r23728, ptr %r23729, ptr %r23730)
-  %r23733 = load ptr, ptr @br_error
-  %r23734 = icmp ne ptr %r23733, null
-  br i1 %r23734, label %traceok23732, label %ok23732
-traceok23732:
-  call void @br_trace(ptr @s23735)
+ok23742:
+  store ptr %r23741, ptr %b_lex
+  %r23746 = load ptr, ptr %b_lex
+  %r23747 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23748 = call ptr @f_part(ptr %r23746, ptr %r23747)
+  %r23750 = load ptr, ptr @br_error
+  %r23751 = icmp ne ptr %r23750, null
+  br i1 %r23751, label %traceok23749, label %ok23749
+traceok23749:
+  call void @br_trace(ptr @s23752)
   br label %error
-ok23732:
-  store ptr %r23731, ptr %b_lex
-  %r23736 = load ptr, ptr %b_lex
-  %r23737 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23738 = call ptr @f_part(ptr %r23736, ptr %r23737)
-  %r23740 = load ptr, ptr @br_error
-  %r23741 = icmp ne ptr %r23740, null
-  br i1 %r23741, label %traceok23739, label %ok23739
-traceok23739:
-  call void @br_trace(ptr @s23742)
+ok23749:
+  store ptr %r23748, ptr %b_key
+  %r23753 = load ptr, ptr %b_lex
+  %r23754 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23755 = call ptr @f_part(ptr %r23753, ptr %r23754)
+  %r23757 = load ptr, ptr @br_error
+  %r23758 = icmp ne ptr %r23757, null
+  br i1 %r23758, label %traceok23756, label %ok23756
+traceok23756:
+  call void @br_trace(ptr @s23759)
   br label %error
-ok23739:
-  store ptr %r23738, ptr %b_key
-  %r23743 = load ptr, ptr %b_lex
-  %r23744 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23745 = call ptr @f_part(ptr %r23743, ptr %r23744)
-  %r23747 = load ptr, ptr @br_error
-  %r23748 = icmp ne ptr %r23747, null
-  br i1 %r23748, label %traceok23746, label %ok23746
-traceok23746:
-  call void @br_trace(ptr @s23749)
-  br label %error
-ok23746:
-  store ptr %r23745, ptr %b_name
-  %r23751 = load ptr, ptr %b_source
-  %r23752 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23753 = call ptr @rt(i32 26, ptr %r23751, ptr %r23752, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23753, ptr %b_short_23754
-  %r23755 = call i1 @truth(ptr %r23753)
-  br i1 %r23755, label %end23754, label %rhs23754
-rhs23754:
-  %r23756 = load ptr, ptr %b_source
-  %r23757 = call ptr @rt(i32 73, ptr @s727, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23758 = call ptr @rt(i32 70, ptr %r23756, ptr %r23757, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23758, ptr %b_short_23754
-  br label %end23754
-end23754:
-  %r23759 = load ptr, ptr %b_short_23754
-  %r23760 = call i1 @truth(ptr %r23759)
-  br i1 %r23760, label %yes23750, label %no23750
-yes23750:
-  %r23761 = load ptr, ptr %b_loc
-  %r23763 = call ptr @rt(i32 73, ptr @s23762, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23764 = call ptr @rt(i32 3, ptr %r23761, ptr %r23763, ptr null, ptr null, ptr null, ptr null)
-  %r23765 = call ptr @rt(i32 54, ptr %r23764, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done23750
-no23750:
-  br label %done23750
-done23750:
-  %r23767 = load ptr, ptr %b_key
-  %r23768 = call ptr @rt(i32 73, ptr @s3239, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23769 = call ptr @rt(i32 8, ptr %r23767, ptr %r23768, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23769, ptr %b_short_23770
-  %r23771 = call i1 @truth(ptr %r23769)
-  br i1 %r23771, label %end23770, label %rhs23770
-rhs23770:
-  %r23772 = load ptr, ptr %b_key
-  %r23773 = call ptr @rt(i32 73, ptr @s3250, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23774 = call ptr @rt(i32 8, ptr %r23772, ptr %r23773, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23774, ptr %b_short_23770
-  br label %end23770
-end23770:
-  %r23775 = load ptr, ptr %b_short_23770
-  store ptr %r23775, ptr %b_short_23776
-  %r23777 = call i1 @truth(ptr %r23775)
-  br i1 %r23777, label %rhs23776, label %end23776
-rhs23776:
-  %r23778 = load ptr, ptr %b_name
-  %r23779 = call ptr @rt(i32 73, ptr @s1980, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23780 = call ptr @rt(i32 0, ptr %r23778, ptr %r23779, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23780, ptr %b_short_23776
-  br label %end23776
-end23776:
-  %r23781 = load ptr, ptr %b_short_23776
-  store ptr %r23781, ptr %b_short_23782
-  %r23783 = call i1 @truth(ptr %r23781)
-  br i1 %r23783, label %rhs23782, label %end23782
-rhs23782:
-  %r23784 = load ptr, ptr %b_counts
-  %r23785 = load ptr, ptr %b_name
-  %r23786 = call ptr @rt(i32 35, ptr %r23784, ptr %r23785, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23786, ptr %b_short_23782
-  br label %end23782
-end23782:
-  %r23787 = load ptr, ptr %b_short_23782
-  store ptr %r23787, ptr %b_short_23788
-  %r23789 = call i1 @truth(ptr %r23787)
-  br i1 %r23789, label %rhs23788, label %end23788
-rhs23788:
-  %r23790 = load ptr, ptr %b_counts
-  %r23791 = load ptr, ptr %b_name
-  %r23792 = call ptr @rt(i32 34, ptr %r23790, ptr %r23791, ptr null, ptr null, ptr null, ptr null)
-  %r23794 = load ptr, ptr @br_error
-  %r23795 = icmp ne ptr %r23794, null
-  br i1 %r23795, label %traceok23793, label %ok23793
-traceok23793:
-  call void @br_trace(ptr @s23796)
-  br label %error
-ok23793:
-  %r23797 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23798 = call double @br_float(ptr %r23792)
-  %r23799 = call double @br_float(ptr %r23797)
-  %r23800 = fcmp oeq double %r23798, %r23799
-  %r23801 = call ptr @br_bool(i1 %r23800)
-  store ptr %r23801, ptr %b_short_23788
-  br label %end23788
-end23788:
-  %r23802 = load ptr, ptr %b_short_23788
-  store ptr %r23802, ptr %b_short_23803
-  %r23804 = call i1 @truth(ptr %r23802)
-  br i1 %r23804, label %rhs23803, label %end23803
-rhs23803:
-  %r23805 = load ptr, ptr %b_name
-  %r23806 = call ptr @rt(i32 73, ptr @s615, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23807 = call ptr @rt(i32 70, ptr %r23805, ptr %r23806, ptr null, ptr null, ptr null, ptr null)
-  %r23808 = call ptr @rt(i32 50, ptr %r23807, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23808, ptr %b_short_23803
-  br label %end23803
-end23803:
-  %r23809 = load ptr, ptr %b_short_23803
-  %r23810 = call i1 @truth(ptr %r23809)
-  br i1 %r23810, label %yes23766, label %no23766
-yes23766:
-  %r23811 = load ptr, ptr %b_loc
-  %r23813 = call ptr @rt(i32 73, ptr @s23812, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23814 = call ptr @rt(i32 3, ptr %r23811, ptr %r23813, ptr null, ptr null, ptr null, ptr null)
+ok23756:
+  store ptr %r23755, ptr %b_name
+  %r23761 = load ptr, ptr %b_source
+  %r23762 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23763 = call ptr @rt(i32 26, ptr %r23761, ptr %r23762, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23763, ptr %b_short_23764
+  %r23765 = call i1 @truth(ptr %r23763)
+  br i1 %r23765, label %end23764, label %rhs23764
+rhs23764:
+  %r23766 = load ptr, ptr %b_source
+  %r23767 = call ptr @rt(i32 73, ptr @s727, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23768 = call ptr @rt(i32 70, ptr %r23766, ptr %r23767, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23768, ptr %b_short_23764
+  br label %end23764
+end23764:
+  %r23769 = load ptr, ptr %b_short_23764
+  %r23770 = call i1 @truth(ptr %r23769)
+  br i1 %r23770, label %yes23760, label %no23760
+yes23760:
+  %r23771 = load ptr, ptr %b_loc
+  %r23773 = call ptr @rt(i32 73, ptr @s23772, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23774 = call ptr @rt(i32 3, ptr %r23771, ptr %r23773, ptr null, ptr null, ptr null, ptr null)
+  %r23775 = call ptr @rt(i32 54, ptr %r23774, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done23760
+no23760:
+  br label %done23760
+done23760:
+  %r23776 = load ptr, ptr %b_counts
+  store ptr %r23776, ptr %b_uses
+  %r23778 = load ptr, ptr %b_source
+  %r23779 = load ptr, ptr %b_trimmed
+  %r23780 = call ptr @rt(i32 8, ptr %r23778, ptr %r23779, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23780, ptr %b_short_23781
+  %r23782 = call i1 @truth(ptr %r23780)
+  br i1 %r23782, label %rhs23781, label %end23781
+rhs23781:
+  %r23783 = load ptr, ptr %b_project_counts
+  %r23784 = load ptr, ptr %b_name
+  %r23785 = call ptr @rt(i32 35, ptr %r23783, ptr %r23784, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23785, ptr %b_short_23781
+  br label %end23781
+end23781:
+  %r23786 = load ptr, ptr %b_short_23781
+  %r23787 = call i1 @truth(ptr %r23786)
+  br i1 %r23787, label %yes23777, label %no23777
+yes23777:
+  %r23788 = load ptr, ptr %b_uses
+  %r23789 = load ptr, ptr %b_project_counts
+  store ptr %r23789, ptr %b_uses
+  br label %done23777
+no23777:
+  br label %done23777
+done23777:
+  %r23791 = load ptr, ptr %b_key
+  %r23792 = call ptr @rt(i32 73, ptr @s3239, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23793 = call ptr @rt(i32 8, ptr %r23791, ptr %r23792, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23793, ptr %b_short_23794
+  %r23795 = call i1 @truth(ptr %r23793)
+  br i1 %r23795, label %end23794, label %rhs23794
+rhs23794:
+  %r23796 = load ptr, ptr %b_key
+  %r23797 = call ptr @rt(i32 73, ptr @s3250, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23798 = call ptr @rt(i32 8, ptr %r23796, ptr %r23797, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23798, ptr %b_short_23794
+  br label %end23794
+end23794:
+  %r23799 = load ptr, ptr %b_short_23794
+  store ptr %r23799, ptr %b_short_23800
+  %r23801 = call i1 @truth(ptr %r23799)
+  br i1 %r23801, label %rhs23800, label %end23800
+rhs23800:
+  %r23802 = load ptr, ptr %b_name
+  %r23803 = call ptr @rt(i32 73, ptr @s1980, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23804 = call ptr @rt(i32 0, ptr %r23802, ptr %r23803, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23804, ptr %b_short_23800
+  br label %end23800
+end23800:
+  %r23805 = load ptr, ptr %b_short_23800
+  store ptr %r23805, ptr %b_short_23806
+  %r23807 = call i1 @truth(ptr %r23805)
+  br i1 %r23807, label %rhs23806, label %end23806
+rhs23806:
+  %r23808 = load ptr, ptr %b_uses
+  %r23809 = load ptr, ptr %b_name
+  %r23810 = call ptr @rt(i32 35, ptr %r23808, ptr %r23809, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23810, ptr %b_short_23806
+  br label %end23806
+end23806:
+  %r23811 = load ptr, ptr %b_short_23806
+  store ptr %r23811, ptr %b_short_23812
+  %r23813 = call i1 @truth(ptr %r23811)
+  br i1 %r23813, label %rhs23812, label %end23812
+rhs23812:
+  %r23814 = load ptr, ptr %b_uses
   %r23815 = load ptr, ptr %b_name
-  %r23816 = call ptr @rt(i32 3, ptr %r23814, ptr %r23815, ptr null, ptr null, ptr null, ptr null)
-  %r23817 = call ptr @rt(i32 54, ptr %r23816, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done23766
-no23766:
-  br label %done23766
-done23766:
-  %r23819 = load ptr, ptr %b_key
-  %r23820 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23821 = call ptr @rt(i32 0, ptr %r23819, ptr %r23820, ptr null, ptr null, ptr null, ptr null)
-  %r23822 = call i1 @truth(ptr %r23821)
-  br i1 %r23822, label %yes23818, label %no23818
-yes23818:
-  %r23823 = load ptr, ptr %b_source
-  %r23824 = call ptr @rt(i32 44, ptr %r23823, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23826 = load ptr, ptr @br_error
-  %r23827 = icmp ne ptr %r23826, null
-  br i1 %r23827, label %traceok23825, label %ok23825
-traceok23825:
-  call void @br_trace(ptr @s23828)
+  %r23816 = call ptr @rt(i32 34, ptr %r23814, ptr %r23815, ptr null, ptr null, ptr null, ptr null)
+  %r23818 = load ptr, ptr @br_error
+  %r23819 = icmp ne ptr %r23818, null
+  br i1 %r23819, label %traceok23817, label %ok23817
+traceok23817:
+  call void @br_trace(ptr @s23820)
   br label %error
-ok23825:
-  %r23829 = load ptr, ptr %b_trimmed
-  %r23830 = call ptr @rt(i32 44, ptr %r23829, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23832 = load ptr, ptr @br_error
-  %r23833 = icmp ne ptr %r23832, null
-  br i1 %r23833, label %traceok23831, label %ok23831
-traceok23831:
-  call void @br_trace(ptr @s23828)
+ok23817:
+  %r23821 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23822 = call double @br_float(ptr %r23816)
+  %r23823 = call double @br_float(ptr %r23821)
+  %r23824 = fcmp oeq double %r23822, %r23823
+  %r23825 = call ptr @br_bool(i1 %r23824)
+  store ptr %r23825, ptr %b_short_23812
+  br label %end23812
+end23812:
+  %r23826 = load ptr, ptr %b_short_23812
+  store ptr %r23826, ptr %b_short_23827
+  %r23828 = call i1 @truth(ptr %r23826)
+  br i1 %r23828, label %rhs23827, label %end23827
+rhs23827:
+  %r23829 = load ptr, ptr %b_name
+  %r23830 = call ptr @rt(i32 73, ptr @s615, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23831 = call ptr @rt(i32 70, ptr %r23829, ptr %r23830, ptr null, ptr null, ptr null, ptr null)
+  %r23832 = call ptr @rt(i32 50, ptr %r23831, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23832, ptr %b_short_23827
+  br label %end23827
+end23827:
+  %r23833 = load ptr, ptr %b_short_23827
+  %r23834 = call i1 @truth(ptr %r23833)
+  br i1 %r23834, label %yes23790, label %no23790
+yes23790:
+  %r23835 = load ptr, ptr %b_loc
+  %r23837 = call ptr @rt(i32 73, ptr @s23836, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23838 = call ptr @rt(i32 3, ptr %r23835, ptr %r23837, ptr null, ptr null, ptr null, ptr null)
+  %r23839 = load ptr, ptr %b_name
+  %r23840 = call ptr @rt(i32 3, ptr %r23838, ptr %r23839, ptr null, ptr null, ptr null, ptr null)
+  %r23841 = call ptr @rt(i32 54, ptr %r23840, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done23790
+no23790:
+  br label %done23790
+done23790:
+  %r23843 = load ptr, ptr %b_key
+  %r23844 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23845 = call ptr @rt(i32 0, ptr %r23843, ptr %r23844, ptr null, ptr null, ptr null, ptr null)
+  %r23846 = call i1 @truth(ptr %r23845)
+  br i1 %r23846, label %yes23842, label %no23842
+yes23842:
+  %r23847 = load ptr, ptr %b_source
+  %r23848 = call ptr @rt(i32 44, ptr %r23847, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23850 = load ptr, ptr @br_error
+  %r23851 = icmp ne ptr %r23850, null
+  br i1 %r23851, label %traceok23849, label %ok23849
+traceok23849:
+  call void @br_trace(ptr @s23852)
   br label %error
-ok23831:
-  %r23834 = call double @br_float(ptr %r23824)
-  %r23835 = call double @br_float(ptr %r23830)
-  %r23836 = fsub double %r23834, %r23835
-  %r23837 = call ptr @br_num(double %r23836)
-  store ptr %r23837, ptr %b_indent
-  %r23839 = load ptr, ptr %b_stopped
-  %r23840 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23841 = call double @br_float(ptr %r23839)
-  %r23842 = call double @br_float(ptr %r23840)
-  %r23843 = fcmp oge double %r23841, %r23842
-  %r23844 = call ptr @br_bool(i1 %r23843)
-  store ptr %r23844, ptr %b_short_23845
-  %r23846 = call i1 @truth(ptr %r23844)
-  br i1 %r23846, label %rhs23845, label %end23845
-rhs23845:
-  %r23847 = load ptr, ptr %b_indent
-  %r23848 = load ptr, ptr %b_stopped
-  %r23849 = call double @br_float(ptr %r23847)
-  %r23850 = call double @br_float(ptr %r23848)
-  %r23851 = fcmp oge double %r23849, %r23850
-  %r23852 = call ptr @br_bool(i1 %r23851)
-  store ptr %r23852, ptr %b_short_23845
-  br label %end23845
-end23845:
-  %r23853 = load ptr, ptr %b_short_23845
-  %r23854 = call i1 @truth(ptr %r23853)
-  br i1 %r23854, label %yes23838, label %no23838
-yes23838:
-  %r23855 = load ptr, ptr %b_loc
-  %r23857 = call ptr @rt(i32 73, ptr @s23856, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23858 = call ptr @rt(i32 3, ptr %r23855, ptr %r23857, ptr null, ptr null, ptr null, ptr null)
-  %r23859 = call ptr @rt(i32 54, ptr %r23858, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done23838
-no23838:
-  br label %done23838
-done23838:
-  %r23860 = load ptr, ptr %b_stopped
-  %r23861 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23862 = call ptr @rt(i32 48, ptr %r23861, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23862, ptr %b_stopped
-  %r23864 = load ptr, ptr %b_key
-  %r23865 = call ptr @rt(i32 73, ptr @s15976, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23866 = call ptr @rt(i32 8, ptr %r23864, ptr %r23865, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23866, ptr %b_short_23867
-  %r23868 = call i1 @truth(ptr %r23866)
-  br i1 %r23868, label %end23867, label %rhs23867
-rhs23867:
-  %r23869 = load ptr, ptr %b_key
-  %r23870 = call ptr @rt(i32 73, ptr @s15983, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23871 = call ptr @rt(i32 8, ptr %r23869, ptr %r23870, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23871, ptr %b_short_23867
-  br label %end23867
-end23867:
-  %r23872 = load ptr, ptr %b_short_23867
-  %r23873 = call i1 @truth(ptr %r23872)
-  br i1 %r23873, label %yes23863, label %no23863
-yes23863:
-  %r23874 = load ptr, ptr %b_stopped
-  %r23875 = load ptr, ptr %b_indent
-  store ptr %r23875, ptr %b_stopped
-  br label %done23863
-no23863:
-  br label %done23863
-done23863:
-  br label %done23818
-no23818:
-  br label %done23818
-done23818:
-  br label %done23715
-no23715:
-  br label %done23715
-done23715:
-  %r23876 = load i64, ptr %index23605
-  %r23877 = add nuw i64 %r23876, 1
-  store i64 %r23877, ptr %index23605
-  br label %test23605
-exit23605:
-  %r23879 = load ptr, ptr %b_action
-  %r23880 = call ptr @rt(i32 73, ptr @s23701, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23881 = call ptr @rt(i32 8, ptr %r23879, ptr %r23880, ptr null, ptr null, ptr null, ptr null)
-  %r23882 = call i1 @truth(ptr %r23881)
-  br i1 %r23882, label %yes23878, label %no23878
-yes23878:
-  %r23883 = load ptr, ptr %b_fresh
-  %r23884 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23885 = call ptr @rt(i32 40, ptr %r23883, ptr %r23884, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23885, ptr %b_output_text
-  %r23887 = load ptr, ptr %b_output_text
-  %r23888 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23889 = call ptr @rt(i32 26, ptr %r23887, ptr %r23888, ptr null, ptr null, ptr null, ptr null)
-  %r23890 = call ptr @rt(i32 50, ptr %r23889, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23891 = call i1 @truth(ptr %r23890)
-  br i1 %r23891, label %yes23886, label %no23886
-yes23886:
-  %r23892 = load ptr, ptr %b_output_text
-  %r23893 = load ptr, ptr %b_output_text
-  %r23894 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23895 = call ptr @rt(i32 3, ptr %r23893, ptr %r23894, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23895, ptr %b_output_text
-  br label %done23886
-no23886:
-  br label %done23886
-done23886:
-  %r23897 = load ptr, ptr %b_output_text
-  %r23898 = load ptr, ptr %b_content
-  %r23899 = call ptr @rt(i32 0, ptr %r23897, ptr %r23898, ptr null, ptr null, ptr null, ptr null)
-  %r23900 = call i1 @truth(ptr %r23899)
-  br i1 %r23900, label %yes23896, label %no23896
-yes23896:
-  %r23901 = load ptr, ptr %b_path
-  %r23902 = load ptr, ptr %b_output_text
-  %r23903 = call ptr @rt(i32 79, ptr %r23901, ptr %r23902, ptr null, ptr null, ptr null, ptr null)
-  %r23905 = load ptr, ptr @br_error
-  %r23906 = icmp ne ptr %r23905, null
-  br i1 %r23906, label %traceok23904, label %ok23904
-traceok23904:
-  call void @br_trace(ptr @s23907)
+ok23849:
+  %r23853 = load ptr, ptr %b_trimmed
+  %r23854 = call ptr @rt(i32 44, ptr %r23853, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23856 = load ptr, ptr @br_error
+  %r23857 = icmp ne ptr %r23856, null
+  br i1 %r23857, label %traceok23855, label %ok23855
+traceok23855:
+  call void @br_trace(ptr @s23852)
   br label %error
-ok23904:
-  %r23909 = call ptr @rt(i32 73, ptr @s23908, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23910 = load ptr, ptr %b_path
-  %r23911 = call ptr @rt(i32 3, ptr %r23909, ptr %r23910, ptr null, ptr null, ptr null, ptr null)
-  %r23912 = call ptr @rt(i32 54, ptr %r23911, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done23896
-no23896:
-  br label %done23896
-done23896:
-  br label %done23878
-no23878:
-  br label %done23878
-done23878:
-  %r23913 = load ptr, ptr %b_docs
-  ret ptr %r23913
-after23914:
+ok23855:
+  %r23858 = call double @br_float(ptr %r23848)
+  %r23859 = call double @br_float(ptr %r23854)
+  %r23860 = fsub double %r23858, %r23859
+  %r23861 = call ptr @br_num(double %r23860)
+  store ptr %r23861, ptr %b_indent
+  %r23863 = load ptr, ptr %b_stopped
+  %r23864 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23865 = call double @br_float(ptr %r23863)
+  %r23866 = call double @br_float(ptr %r23864)
+  %r23867 = fcmp oge double %r23865, %r23866
+  %r23868 = call ptr @br_bool(i1 %r23867)
+  store ptr %r23868, ptr %b_short_23869
+  %r23870 = call i1 @truth(ptr %r23868)
+  br i1 %r23870, label %rhs23869, label %end23869
+rhs23869:
+  %r23871 = load ptr, ptr %b_indent
+  %r23872 = load ptr, ptr %b_stopped
+  %r23873 = call double @br_float(ptr %r23871)
+  %r23874 = call double @br_float(ptr %r23872)
+  %r23875 = fcmp oge double %r23873, %r23874
+  %r23876 = call ptr @br_bool(i1 %r23875)
+  store ptr %r23876, ptr %b_short_23869
+  br label %end23869
+end23869:
+  %r23877 = load ptr, ptr %b_short_23869
+  %r23878 = call i1 @truth(ptr %r23877)
+  br i1 %r23878, label %yes23862, label %no23862
+yes23862:
+  %r23879 = load ptr, ptr %b_loc
+  %r23881 = call ptr @rt(i32 73, ptr @s23880, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23882 = call ptr @rt(i32 3, ptr %r23879, ptr %r23881, ptr null, ptr null, ptr null, ptr null)
+  %r23883 = call ptr @rt(i32 54, ptr %r23882, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done23862
+no23862:
+  br label %done23862
+done23862:
+  %r23884 = load ptr, ptr %b_stopped
+  %r23885 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23886 = call ptr @rt(i32 48, ptr %r23885, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23886, ptr %b_stopped
+  %r23888 = load ptr, ptr %b_key
+  %r23889 = call ptr @rt(i32 73, ptr @s15976, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23890 = call ptr @rt(i32 8, ptr %r23888, ptr %r23889, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23890, ptr %b_short_23891
+  %r23892 = call i1 @truth(ptr %r23890)
+  br i1 %r23892, label %end23891, label %rhs23891
+rhs23891:
+  %r23893 = load ptr, ptr %b_key
+  %r23894 = call ptr @rt(i32 73, ptr @s15983, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23895 = call ptr @rt(i32 8, ptr %r23893, ptr %r23894, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23895, ptr %b_short_23891
+  br label %end23891
+end23891:
+  %r23896 = load ptr, ptr %b_short_23891
+  %r23897 = call i1 @truth(ptr %r23896)
+  br i1 %r23897, label %yes23887, label %no23887
+yes23887:
+  %r23898 = load ptr, ptr %b_stopped
+  %r23899 = load ptr, ptr %b_indent
+  store ptr %r23899, ptr %b_stopped
+  br label %done23887
+no23887:
+  br label %done23887
+done23887:
+  br label %done23842
+no23842:
+  br label %done23842
+done23842:
+  br label %done23725
+no23725:
+  br label %done23725
+done23725:
+  %r23900 = load i64, ptr %index23615
+  %r23901 = add nuw i64 %r23900, 1
+  store i64 %r23901, ptr %index23615
+  br label %test23615
+exit23615:
+  %r23903 = load ptr, ptr %b_action
+  %r23904 = call ptr @rt(i32 73, ptr @s23711, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23905 = call ptr @rt(i32 8, ptr %r23903, ptr %r23904, ptr null, ptr null, ptr null, ptr null)
+  %r23906 = call i1 @truth(ptr %r23905)
+  br i1 %r23906, label %yes23902, label %no23902
+yes23902:
+  %r23907 = load ptr, ptr %b_fresh
+  %r23908 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23909 = call ptr @rt(i32 40, ptr %r23907, ptr %r23908, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23909, ptr %b_output_text
+  %r23911 = load ptr, ptr %b_output_text
+  %r23912 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23913 = call ptr @rt(i32 26, ptr %r23911, ptr %r23912, ptr null, ptr null, ptr null, ptr null)
+  %r23914 = call ptr @rt(i32 50, ptr %r23913, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23915 = call i1 @truth(ptr %r23914)
+  br i1 %r23915, label %yes23910, label %no23910
+yes23910:
+  %r23916 = load ptr, ptr %b_output_text
+  %r23917 = load ptr, ptr %b_output_text
+  %r23918 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23919 = call ptr @rt(i32 3, ptr %r23917, ptr %r23918, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23919, ptr %b_output_text
+  br label %done23910
+no23910:
+  br label %done23910
+done23910:
+  %r23921 = load ptr, ptr %b_output_text
+  %r23922 = load ptr, ptr %b_content
+  %r23923 = call ptr @rt(i32 0, ptr %r23921, ptr %r23922, ptr null, ptr null, ptr null, ptr null)
+  %r23924 = call i1 @truth(ptr %r23923)
+  br i1 %r23924, label %yes23920, label %no23920
+yes23920:
+  %r23925 = load i1, ptr %b_check_only
+  %r23926 = call ptr @br_bool(i1 %r23925)
+  %r23927 = call ptr @rt(i32 50, ptr %r23926, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23929 = call ptr @rt(i32 73, ptr @s23928, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23930 = load ptr, ptr %b_path
+  %r23931 = call ptr @rt(i32 3, ptr %r23929, ptr %r23930, ptr null, ptr null, ptr null, ptr null)
+  %r23932 = call i1 @truth(ptr %r23927)
+  %r23933 = call ptr @f_check(i1 %r23932, ptr %r23931)
+  %r23935 = load ptr, ptr @br_error
+  %r23936 = icmp ne ptr %r23935, null
+  br i1 %r23936, label %traceok23934, label %ok23934
+traceok23934:
+  call void @br_trace(ptr @s23937)
+  br label %error
+ok23934:
+  %r23938 = load ptr, ptr %b_path
+  %r23939 = load ptr, ptr %b_output_text
+  %r23940 = call ptr @rt(i32 79, ptr %r23938, ptr %r23939, ptr null, ptr null, ptr null, ptr null)
+  %r23942 = load ptr, ptr @br_error
+  %r23943 = icmp ne ptr %r23942, null
+  br i1 %r23943, label %traceok23941, label %ok23941
+traceok23941:
+  call void @br_trace(ptr @s23944)
+  br label %error
+ok23941:
+  %r23946 = call ptr @rt(i32 73, ptr @s23945, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23947 = load ptr, ptr %b_path
+  %r23948 = call ptr @rt(i32 3, ptr %r23946, ptr %r23947, ptr null, ptr null, ptr null, ptr null)
+  %r23949 = call ptr @rt(i32 54, ptr %r23948, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done23920
+no23920:
+  br label %done23920
+done23920:
+  br label %done23902
+no23902:
+  br label %done23902
+done23902:
+  %r23950 = load ptr, ptr %b_docs
+  ret ptr %r23950
+after23951:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s23920 = private unnamed_addr constant [31 x i8] c"tooling.brz:124 in f_benchmark\00"
-@s23926 = private unnamed_addr constant [32 x i8] c"usage: brz bench FILE [-- args]\00"
-@s23935 = private unnamed_addr constant [7 x i8] c"/bench\00"
-@s23939 = private unnamed_addr constant [6 x i8] c"build\00"
-@s23948 = private unnamed_addr constant [31 x i8] c"tooling.brz:127 in f_benchmark\00"
-@s23950 = private unnamed_addr constant [3 x i8] c"-o\00"
-@s23970 = private unnamed_addr constant [31 x i8] c"tooling.brz:128 in f_benchmark\00"
-@s23982 = private unnamed_addr constant [31 x i8] c"tooling.brz:129 in f_benchmark\00"
-@s23987 = private unnamed_addr constant [14 x i8] c"MiniTokenizer\00"
-@s24013 = private unnamed_addr constant [31 x i8] c"tooling.brz:132 in f_benchmark\00"
-@s24018 = private unnamed_addr constant [10 x i8] c"Pulse.brz\00"
-@s24026 = private unnamed_addr constant [4 x i8] c"100\00"
-@s24041 = private unnamed_addr constant [7 x i8] c"/input\00"
-@s24049 = private unnamed_addr constant [31 x i8] c"tooling.brz:135 in f_benchmark\00"
-@s24053 = private unnamed_addr constant [7 x i8] c" bytes\00"
-@s24068 = private unnamed_addr constant [31 x i8] c"tooling.brz:137 in f_benchmark\00"
-@s24070 = private unnamed_addr constant [9 x i8] c" --count\00"
-@s24081 = private unnamed_addr constant [31 x i8] c"tooling.brz:139 in f_benchmark\00"
-@s24094 = private unnamed_addr constant [31 x i8] c"tooling.brz:140 in f_benchmark\00"
-@s24095 = private unnamed_addr constant [3 x i8] c"--\00"
-@s24109 = private unnamed_addr constant [31 x i8] c"tooling.brz:141 in f_benchmark\00"
-@s24124 = private unnamed_addr constant [2 x i8] c"8\00"
-@s24133 = private unnamed_addr constant [4 x i8] c" > \00"
-@s24137 = private unnamed_addr constant [8 x i8] c"/result\00"
-@s24144 = private unnamed_addr constant [31 x i8] c"tooling.brz:147 in f_benchmark\00"
-@s24164 = private unnamed_addr constant [17 x i8] c"benchmark failed\00"
-@s24171 = private unnamed_addr constant [31 x i8] c"tooling.brz:149 in f_benchmark\00"
-@s24188 = private unnamed_addr constant [31 x i8] c"tooling.brz:152 in f_benchmark\00"
-@s24209 = private unnamed_addr constant [31 x i8] c"tooling.brz:153 in f_benchmark\00"
-@s24238 = private unnamed_addr constant [31 x i8] c"tooling.brz:154 in f_benchmark\00"
-@s24252 = private unnamed_addr constant [31 x i8] c"tooling.brz:155 in f_benchmark\00"
-@s24264 = private unnamed_addr constant [31 x i8] c"tooling.brz:156 in f_benchmark\00"
-@s24289 = private unnamed_addr constant [31 x i8] c"tooling.brz:160 in f_benchmark\00"
-@s24291 = private unnamed_addr constant [8 x i8] c" tokens\00"
-@s24295 = private unnamed_addr constant [5 x i8] c"min \00"
-@s24303 = private unnamed_addr constant [31 x i8] c"tooling.brz:161 in f_benchmark\00"
-@s24317 = private unnamed_addr constant [14 x i8] c" ms   median \00"
-@s24339 = private unnamed_addr constant [11 x i8] c" ms   max \00"
-@s24361 = private unnamed_addr constant [4 x i8] c" ms\00"
-@s24371 = private unnamed_addr constant [31 x i8] c"tooling.brz:162 in f_benchmark\00"
+@s23957 = private unnamed_addr constant [31 x i8] c"tooling.brz:133 in f_benchmark\00"
+@s23963 = private unnamed_addr constant [32 x i8] c"usage: brz bench FILE [-- args]\00"
+@s23972 = private unnamed_addr constant [7 x i8] c"/bench\00"
+@s23976 = private unnamed_addr constant [6 x i8] c"build\00"
+@s23985 = private unnamed_addr constant [31 x i8] c"tooling.brz:136 in f_benchmark\00"
+@s23987 = private unnamed_addr constant [3 x i8] c"-o\00"
+@s24007 = private unnamed_addr constant [31 x i8] c"tooling.brz:137 in f_benchmark\00"
+@s24019 = private unnamed_addr constant [31 x i8] c"tooling.brz:138 in f_benchmark\00"
+@s24024 = private unnamed_addr constant [14 x i8] c"MiniTokenizer\00"
+@s24050 = private unnamed_addr constant [31 x i8] c"tooling.brz:141 in f_benchmark\00"
+@s24055 = private unnamed_addr constant [10 x i8] c"Pulse.brz\00"
+@s24063 = private unnamed_addr constant [4 x i8] c"100\00"
+@s24078 = private unnamed_addr constant [7 x i8] c"/input\00"
+@s24086 = private unnamed_addr constant [31 x i8] c"tooling.brz:144 in f_benchmark\00"
+@s24090 = private unnamed_addr constant [7 x i8] c" bytes\00"
+@s24105 = private unnamed_addr constant [31 x i8] c"tooling.brz:146 in f_benchmark\00"
+@s24107 = private unnamed_addr constant [9 x i8] c" --count\00"
+@s24118 = private unnamed_addr constant [31 x i8] c"tooling.brz:148 in f_benchmark\00"
+@s24131 = private unnamed_addr constant [31 x i8] c"tooling.brz:149 in f_benchmark\00"
+@s24132 = private unnamed_addr constant [3 x i8] c"--\00"
+@s24146 = private unnamed_addr constant [31 x i8] c"tooling.brz:150 in f_benchmark\00"
+@s24161 = private unnamed_addr constant [2 x i8] c"8\00"
+@s24170 = private unnamed_addr constant [4 x i8] c" > \00"
+@s24174 = private unnamed_addr constant [8 x i8] c"/result\00"
+@s24181 = private unnamed_addr constant [31 x i8] c"tooling.brz:156 in f_benchmark\00"
+@s24201 = private unnamed_addr constant [17 x i8] c"benchmark failed\00"
+@s24208 = private unnamed_addr constant [31 x i8] c"tooling.brz:158 in f_benchmark\00"
+@s24225 = private unnamed_addr constant [31 x i8] c"tooling.brz:161 in f_benchmark\00"
+@s24246 = private unnamed_addr constant [31 x i8] c"tooling.brz:162 in f_benchmark\00"
+@s24275 = private unnamed_addr constant [31 x i8] c"tooling.brz:163 in f_benchmark\00"
+@s24289 = private unnamed_addr constant [31 x i8] c"tooling.brz:164 in f_benchmark\00"
+@s24301 = private unnamed_addr constant [31 x i8] c"tooling.brz:165 in f_benchmark\00"
+@s24326 = private unnamed_addr constant [31 x i8] c"tooling.brz:169 in f_benchmark\00"
+@s24328 = private unnamed_addr constant [8 x i8] c" tokens\00"
+@s24332 = private unnamed_addr constant [5 x i8] c"min \00"
+@s24340 = private unnamed_addr constant [31 x i8] c"tooling.brz:170 in f_benchmark\00"
+@s24354 = private unnamed_addr constant [14 x i8] c" ms   median \00"
+@s24376 = private unnamed_addr constant [11 x i8] c" ms   max \00"
+@s24398 = private unnamed_addr constant [4 x i8] c" ms\00"
+@s24408 = private unnamed_addr constant [31 x i8] c"tooling.brz:171 in f_benchmark\00"
 define ptr @f_benchmark(ptr %p0) {
   %b_argv = alloca ptr
   %b_dir = alloca ptr
   %b_binary = alloca ptr
   %b_invoke = alloca ptr
-  %b_short_23990 = alloca ptr
+  %b_short_24027 = alloca ptr
   %b_tokenizer = alloca i1
   %b_data = alloca ptr
   %b_fixture = alloca ptr
-  %b_index_24025 = alloca ptr
+  %b_index_24062 = alloca ptr
   %b_j = alloca ptr
   %b_samples = alloca ptr
   %b_round = alloca ptr
-  %b_index_24123 = alloca ptr
+  %b_index_24160 = alloca ptr
   %b_start_time = alloca ptr
   %b_status = alloca ptr
   %b_duration = alloca ptr
   %b_pos = alloca ptr
-  %b_short_24201 = alloca ptr
+  %b_short_24238 = alloca ptr
   %b_earlier = alloca ptr
   store ptr %p0, ptr %b_argv
-  %r23915 = load ptr, ptr %b_argv
-  %r23916 = call ptr @rt(i32 44, ptr %r23915, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23918 = load ptr, ptr @br_error
-  %r23919 = icmp ne ptr %r23918, null
-  br i1 %r23919, label %traceok23917, label %ok23917
-traceok23917:
-  call void @br_trace(ptr @s23920)
+  %r23952 = load ptr, ptr %b_argv
+  %r23953 = call ptr @rt(i32 44, ptr %r23952, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23955 = load ptr, ptr @br_error
+  %r23956 = icmp ne ptr %r23955, null
+  br i1 %r23956, label %traceok23954, label %ok23954
+traceok23954:
+  call void @br_trace(ptr @s23957)
   br label %error
-ok23917:
-  %r23921 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23922 = call double @br_float(ptr %r23916)
-  %r23923 = call double @br_float(ptr %r23921)
-  %r23924 = fcmp oge double %r23922, %r23923
-  %r23925 = call ptr @br_bool(i1 %r23924)
-  %r23927 = call ptr @rt(i32 73, ptr @s23926, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23928 = call i1 @truth(ptr %r23925)
-  %r23929 = call ptr @f_check(i1 %r23928, ptr %r23927)
-  %r23931 = load ptr, ptr @br_error
-  %r23932 = icmp ne ptr %r23931, null
-  br i1 %r23932, label %traceok23930, label %ok23930
-traceok23930:
-  call void @br_trace(ptr @s23920)
-  br label %error
-ok23930:
-  %r23933 = call ptr @rt(i32 83, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23933, ptr %b_dir
-  %r23934 = load ptr, ptr %b_dir
-  %r23936 = call ptr @rt(i32 73, ptr @s23935, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23937 = call ptr @rt(i32 3, ptr %r23934, ptr %r23936, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23937, ptr %b_binary
-  %r23938 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23940 = call ptr @rt(i32 73, ptr @s23939, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23941 = call ptr @rt(i32 55, ptr %r23938, ptr %r23940, ptr %r23940, ptr null, ptr null, ptr null)
-  %r23942 = load ptr, ptr %b_argv
-  %r23943 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23944 = call ptr @rt(i32 34, ptr %r23942, ptr %r23943, ptr null, ptr null, ptr null, ptr null)
-  %r23946 = load ptr, ptr @br_error
-  %r23947 = icmp ne ptr %r23946, null
-  br i1 %r23947, label %traceok23945, label %ok23945
-traceok23945:
-  call void @br_trace(ptr @s23948)
-  br label %error
-ok23945:
-  %r23949 = call ptr @rt(i32 55, ptr %r23938, ptr %r23944, ptr %r23944, ptr null, ptr null, ptr null)
-  %r23951 = call ptr @rt(i32 73, ptr @s23950, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23952 = call ptr @rt(i32 55, ptr %r23938, ptr %r23951, ptr %r23951, ptr null, ptr null, ptr null)
-  %r23953 = load ptr, ptr %b_binary
-  %r23954 = call ptr @rt(i32 55, ptr %r23938, ptr %r23953, ptr %r23953, ptr null, ptr null, ptr null)
-  %r23955 = call ptr @f_command(ptr %r23938)
-  %r23957 = load ptr, ptr @br_error
-  %r23958 = icmp ne ptr %r23957, null
-  br i1 %r23958, label %traceok23956, label %ok23956
-traceok23956:
-  call void @br_trace(ptr @s23948)
-  br label %error
-ok23956:
-  %r23959 = load ptr, ptr %b_binary
-  %r23960 = load ptr, ptr @b_machine
-  %r23961 = call ptr @rt(i32 73, ptr @s284, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23962 = call ptr @rt(i32 8, ptr %r23960, ptr %r23961, ptr null, ptr null, ptr null, ptr null)
-  %r23963 = call ptr @rt(i32 73, ptr @s20630, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23964 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+ok23954:
+  %r23958 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23959 = call double @br_float(ptr %r23953)
+  %r23960 = call double @br_float(ptr %r23958)
+  %r23961 = fcmp oge double %r23959, %r23960
+  %r23962 = call ptr @br_bool(i1 %r23961)
+  %r23964 = call ptr @rt(i32 73, ptr @s23963, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r23965 = call i1 @truth(ptr %r23962)
-  %r23966 = call ptr @f_choose(i1 %r23965, ptr %r23963, ptr %r23964)
+  %r23966 = call ptr @f_check(i1 %r23965, ptr %r23964)
   %r23968 = load ptr, ptr @br_error
   %r23969 = icmp ne ptr %r23968, null
   br i1 %r23969, label %traceok23967, label %ok23967
 traceok23967:
-  call void @br_trace(ptr @s23970)
+  call void @br_trace(ptr @s23957)
   br label %error
 ok23967:
-  %r23971 = call ptr @rt(i32 3, ptr %r23959, ptr %r23966, ptr null, ptr null, ptr null, ptr null)
-  %r23972 = call ptr @f_shell(ptr %r23971)
-  %r23974 = load ptr, ptr @br_error
-  %r23975 = icmp ne ptr %r23974, null
-  br i1 %r23975, label %traceok23973, label %ok23973
-traceok23973:
-  call void @br_trace(ptr @s23970)
+  %r23970 = call ptr @rt(i32 83, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23970, ptr %b_dir
+  %r23971 = load ptr, ptr %b_dir
+  %r23973 = call ptr @rt(i32 73, ptr @s23972, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23974 = call ptr @rt(i32 3, ptr %r23971, ptr %r23973, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r23974, ptr %b_binary
+  %r23975 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23977 = call ptr @rt(i32 73, ptr @s23976, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23978 = call ptr @rt(i32 55, ptr %r23975, ptr %r23977, ptr %r23977, ptr null, ptr null, ptr null)
+  %r23979 = load ptr, ptr %b_argv
+  %r23980 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23981 = call ptr @rt(i32 34, ptr %r23979, ptr %r23980, ptr null, ptr null, ptr null, ptr null)
+  %r23983 = load ptr, ptr @br_error
+  %r23984 = icmp ne ptr %r23983, null
+  br i1 %r23984, label %traceok23982, label %ok23982
+traceok23982:
+  call void @br_trace(ptr @s23985)
   br label %error
-ok23973:
-  store ptr %r23972, ptr %b_invoke
-  %r23976 = load ptr, ptr %b_argv
-  %r23977 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23978 = call ptr @rt(i32 34, ptr %r23976, ptr %r23977, ptr null, ptr null, ptr null, ptr null)
-  %r23980 = load ptr, ptr @br_error
-  %r23981 = icmp ne ptr %r23980, null
-  br i1 %r23981, label %traceok23979, label %ok23979
-traceok23979:
-  call void @br_trace(ptr @s23982)
-  br label %error
-ok23979:
-  %r23983 = call ptr @f_stem(ptr %r23978)
-  %r23985 = load ptr, ptr @br_error
-  %r23986 = icmp ne ptr %r23985, null
-  br i1 %r23986, label %traceok23984, label %ok23984
-traceok23984:
-  call void @br_trace(ptr @s23982)
-  br label %error
-ok23984:
+ok23982:
+  %r23986 = call ptr @rt(i32 55, ptr %r23975, ptr %r23981, ptr %r23981, ptr null, ptr null, ptr null)
   %r23988 = call ptr @rt(i32 73, ptr @s23987, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23989 = call ptr @rt(i32 8, ptr %r23983, ptr %r23988, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r23989, ptr %b_short_23990
-  %r23991 = call i1 @truth(ptr %r23989)
-  br i1 %r23991, label %rhs23990, label %end23990
-rhs23990:
-  %r23992 = load ptr, ptr %b_argv
-  %r23993 = call ptr @rt(i32 44, ptr %r23992, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23995 = load ptr, ptr @br_error
-  %r23996 = icmp ne ptr %r23995, null
-  br i1 %r23996, label %traceok23994, label %ok23994
-traceok23994:
-  call void @br_trace(ptr @s23982)
+  %r23989 = call ptr @rt(i32 55, ptr %r23975, ptr %r23988, ptr %r23988, ptr null, ptr null, ptr null)
+  %r23990 = load ptr, ptr %b_binary
+  %r23991 = call ptr @rt(i32 55, ptr %r23975, ptr %r23990, ptr %r23990, ptr null, ptr null, ptr null)
+  %r23992 = call ptr @f_command(ptr %r23975)
+  %r23994 = load ptr, ptr @br_error
+  %r23995 = icmp ne ptr %r23994, null
+  br i1 %r23995, label %traceok23993, label %ok23993
+traceok23993:
+  call void @br_trace(ptr @s23985)
   br label %error
-ok23994:
-  %r23997 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r23998 = call double @br_float(ptr %r23993)
-  %r23999 = call double @br_float(ptr %r23997)
-  %r24000 = fcmp oeq double %r23998, %r23999
-  %r24001 = call ptr @br_bool(i1 %r24000)
-  store ptr %r24001, ptr %b_short_23990
-  br label %end23990
-end23990:
-  %r24002 = load ptr, ptr %b_short_23990
-  %r24003 = call i1 @truth(ptr %r24002)
-  store i1 %r24003, ptr %b_tokenizer
-  %r24005 = load i1, ptr %b_tokenizer
-  br i1 %r24005, label %yes24004, label %no24004
-yes24004:
-  %r24006 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24006, ptr %b_data
-  %r24007 = load ptr, ptr %b_argv
-  %r24008 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24009 = call ptr @rt(i32 34, ptr %r24007, ptr %r24008, ptr null, ptr null, ptr null, ptr null)
+ok23993:
+  %r23996 = load ptr, ptr %b_binary
+  %r23997 = load ptr, ptr @b_machine
+  %r23998 = call ptr @rt(i32 73, ptr @s284, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r23999 = call ptr @rt(i32 8, ptr %r23997, ptr %r23998, ptr null, ptr null, ptr null, ptr null)
+  %r24000 = call ptr @rt(i32 73, ptr @s20630, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24001 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24002 = call i1 @truth(ptr %r23999)
+  %r24003 = call ptr @f_choose(i1 %r24002, ptr %r24000, ptr %r24001)
+  %r24005 = load ptr, ptr @br_error
+  %r24006 = icmp ne ptr %r24005, null
+  br i1 %r24006, label %traceok24004, label %ok24004
+traceok24004:
+  call void @br_trace(ptr @s24007)
+  br label %error
+ok24004:
+  %r24008 = call ptr @rt(i32 3, ptr %r23996, ptr %r24003, ptr null, ptr null, ptr null, ptr null)
+  %r24009 = call ptr @f_shell(ptr %r24008)
   %r24011 = load ptr, ptr @br_error
   %r24012 = icmp ne ptr %r24011, null
   br i1 %r24012, label %traceok24010, label %ok24010
 traceok24010:
-  call void @br_trace(ptr @s24013)
+  call void @br_trace(ptr @s24007)
   br label %error
 ok24010:
-  %r24014 = call ptr @f_directory(ptr %r24009)
-  %r24016 = load ptr, ptr @br_error
-  %r24017 = icmp ne ptr %r24016, null
-  br i1 %r24017, label %traceok24015, label %ok24015
-traceok24015:
-  call void @br_trace(ptr @s24013)
+  store ptr %r24009, ptr %b_invoke
+  %r24013 = load ptr, ptr %b_argv
+  %r24014 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24015 = call ptr @rt(i32 34, ptr %r24013, ptr %r24014, ptr null, ptr null, ptr null, ptr null)
+  %r24017 = load ptr, ptr @br_error
+  %r24018 = icmp ne ptr %r24017, null
+  br i1 %r24018, label %traceok24016, label %ok24016
+traceok24016:
+  call void @br_trace(ptr @s24019)
   br label %error
-ok24015:
-  %r24019 = call ptr @rt(i32 73, ptr @s24018, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24020 = call ptr @rt(i32 3, ptr %r24014, ptr %r24019, ptr null, ptr null, ptr null, ptr null)
-  %r24021 = call ptr @rt(i32 58, ptr %r24020, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24023 = load ptr, ptr @br_error
-  %r24024 = icmp ne ptr %r24023, null
-  br i1 %r24024, label %traceok24022, label %ok24022
-traceok24022:
-  call void @br_trace(ptr @s24013)
+ok24016:
+  %r24020 = call ptr @f_stem(ptr %r24015)
+  %r24022 = load ptr, ptr @br_error
+  %r24023 = icmp ne ptr %r24022, null
+  br i1 %r24023, label %traceok24021, label %ok24021
+traceok24021:
+  call void @br_trace(ptr @s24019)
   br label %error
-ok24022:
-  store ptr %r24021, ptr %b_fixture
-  %r24027 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24028 = call ptr @rt(i32 33, ptr %r24027, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24029 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24029, ptr %b_index_24025
-  br label %test24025
-test24025:
-  %r24030 = load ptr, ptr %b_index_24025
-  %r24031 = call ptr @rt(i32 6, ptr %r24030, ptr %r24028, ptr null, ptr null, ptr null, ptr null)
-  %r24032 = call i1 @truth(ptr %r24031)
-  br i1 %r24032, label %loop24025, label %exit24025
-loop24025:
-  %r24033 = load ptr, ptr %b_data
-  %r24034 = load ptr, ptr %b_data
-  %r24035 = load ptr, ptr %b_fixture
-  %r24036 = call ptr @rt(i32 3, ptr %r24034, ptr %r24035, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24036, ptr %b_data
-  %r24037 = load ptr, ptr %b_index_24025
-  %r24038 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24039 = call ptr @rt(i32 3, ptr %r24037, ptr %r24038, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24039, ptr %b_index_24025
-  br label %test24025
-exit24025:
-  %r24040 = load ptr, ptr %b_dir
-  %r24042 = call ptr @rt(i32 73, ptr @s24041, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24043 = call ptr @rt(i32 3, ptr %r24040, ptr %r24042, ptr null, ptr null, ptr null, ptr null)
-  %r24044 = load ptr, ptr %b_data
-  %r24045 = call ptr @rt(i32 79, ptr %r24043, ptr %r24044, ptr null, ptr null, ptr null, ptr null)
-  %r24047 = load ptr, ptr @br_error
-  %r24048 = icmp ne ptr %r24047, null
-  br i1 %r24048, label %traceok24046, label %ok24046
-traceok24046:
-  call void @br_trace(ptr @s24049)
+ok24021:
+  %r24025 = call ptr @rt(i32 73, ptr @s24024, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24026 = call ptr @rt(i32 8, ptr %r24020, ptr %r24025, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24026, ptr %b_short_24027
+  %r24028 = call i1 @truth(ptr %r24026)
+  br i1 %r24028, label %rhs24027, label %end24027
+rhs24027:
+  %r24029 = load ptr, ptr %b_argv
+  %r24030 = call ptr @rt(i32 44, ptr %r24029, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24032 = load ptr, ptr @br_error
+  %r24033 = icmp ne ptr %r24032, null
+  br i1 %r24033, label %traceok24031, label %ok24031
+traceok24031:
+  call void @br_trace(ptr @s24019)
   br label %error
-ok24046:
-  %r24050 = load ptr, ptr %b_data
-  %r24051 = call ptr @rt(i32 20, ptr %r24050, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24052 = call ptr @rt(i32 71, ptr %r24051, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24054 = call ptr @rt(i32 73, ptr @s24053, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24055 = call ptr @rt(i32 3, ptr %r24052, ptr %r24054, ptr null, ptr null, ptr null, ptr null)
-  %r24056 = call ptr @rt(i32 54, ptr %r24055, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24057 = load ptr, ptr %b_invoke
-  %r24058 = load ptr, ptr %b_invoke
-  %r24059 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24060 = call ptr @rt(i32 3, ptr %r24058, ptr %r24059, ptr null, ptr null, ptr null, ptr null)
-  %r24061 = load ptr, ptr %b_dir
-  %r24062 = call ptr @rt(i32 73, ptr @s24041, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24063 = call ptr @rt(i32 3, ptr %r24061, ptr %r24062, ptr null, ptr null, ptr null, ptr null)
-  %r24064 = call ptr @f_shell(ptr %r24063)
-  %r24066 = load ptr, ptr @br_error
-  %r24067 = icmp ne ptr %r24066, null
-  br i1 %r24067, label %traceok24065, label %ok24065
-traceok24065:
-  call void @br_trace(ptr @s24068)
+ok24031:
+  %r24034 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24035 = call double @br_float(ptr %r24030)
+  %r24036 = call double @br_float(ptr %r24034)
+  %r24037 = fcmp oeq double %r24035, %r24036
+  %r24038 = call ptr @br_bool(i1 %r24037)
+  store ptr %r24038, ptr %b_short_24027
+  br label %end24027
+end24027:
+  %r24039 = load ptr, ptr %b_short_24027
+  %r24040 = call i1 @truth(ptr %r24039)
+  store i1 %r24040, ptr %b_tokenizer
+  %r24042 = load i1, ptr %b_tokenizer
+  br i1 %r24042, label %yes24041, label %no24041
+yes24041:
+  %r24043 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24043, ptr %b_data
+  %r24044 = load ptr, ptr %b_argv
+  %r24045 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24046 = call ptr @rt(i32 34, ptr %r24044, ptr %r24045, ptr null, ptr null, ptr null, ptr null)
+  %r24048 = load ptr, ptr @br_error
+  %r24049 = icmp ne ptr %r24048, null
+  br i1 %r24049, label %traceok24047, label %ok24047
+traceok24047:
+  call void @br_trace(ptr @s24050)
   br label %error
-ok24065:
-  %r24069 = call ptr @rt(i32 3, ptr %r24060, ptr %r24064, ptr null, ptr null, ptr null, ptr null)
-  %r24071 = call ptr @rt(i32 73, ptr @s24070, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24072 = call ptr @rt(i32 3, ptr %r24069, ptr %r24071, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24072, ptr %b_invoke
-  br label %done24004
-no24004:
-  br label %done24004
-done24004:
-  %r24073 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24073, ptr %b_j
-  br label %test24074
-test24074:
-  %r24075 = load ptr, ptr %b_j
-  %r24076 = load ptr, ptr %b_argv
-  %r24077 = call ptr @rt(i32 44, ptr %r24076, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24079 = load ptr, ptr @br_error
-  %r24080 = icmp ne ptr %r24079, null
-  br i1 %r24080, label %traceok24078, label %ok24078
-traceok24078:
-  call void @br_trace(ptr @s24081)
+ok24047:
+  %r24051 = call ptr @f_directory(ptr %r24046)
+  %r24053 = load ptr, ptr @br_error
+  %r24054 = icmp ne ptr %r24053, null
+  br i1 %r24054, label %traceok24052, label %ok24052
+traceok24052:
+  call void @br_trace(ptr @s24050)
   br label %error
-ok24078:
-  %r24082 = call double @br_float(ptr %r24075)
-  %r24083 = call double @br_float(ptr %r24077)
-  %r24084 = fcmp olt double %r24082, %r24083
-  %r24085 = call ptr @br_bool(i1 %r24084)
-  %r24086 = call i1 @truth(ptr %r24085)
-  br i1 %r24086, label %loop24074, label %exit24074
-loop24074:
-  %r24088 = load ptr, ptr %b_argv
-  %r24089 = load ptr, ptr %b_j
-  %r24090 = call ptr @rt(i32 34, ptr %r24088, ptr %r24089, ptr null, ptr null, ptr null, ptr null)
-  %r24092 = load ptr, ptr @br_error
-  %r24093 = icmp ne ptr %r24092, null
-  br i1 %r24093, label %traceok24091, label %ok24091
-traceok24091:
-  call void @br_trace(ptr @s24094)
+ok24052:
+  %r24056 = call ptr @rt(i32 73, ptr @s24055, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24057 = call ptr @rt(i32 3, ptr %r24051, ptr %r24056, ptr null, ptr null, ptr null, ptr null)
+  %r24058 = call ptr @rt(i32 58, ptr %r24057, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24060 = load ptr, ptr @br_error
+  %r24061 = icmp ne ptr %r24060, null
+  br i1 %r24061, label %traceok24059, label %ok24059
+traceok24059:
+  call void @br_trace(ptr @s24050)
   br label %error
-ok24091:
-  %r24096 = call ptr @rt(i32 73, ptr @s24095, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24097 = call ptr @rt(i32 0, ptr %r24090, ptr %r24096, ptr null, ptr null, ptr null, ptr null)
-  %r24098 = call i1 @truth(ptr %r24097)
-  br i1 %r24098, label %yes24087, label %no24087
-yes24087:
-  %r24099 = load ptr, ptr %b_invoke
-  %r24100 = load ptr, ptr %b_invoke
-  %r24101 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24102 = call ptr @rt(i32 3, ptr %r24100, ptr %r24101, ptr null, ptr null, ptr null, ptr null)
-  %r24103 = load ptr, ptr %b_argv
-  %r24104 = load ptr, ptr %b_j
-  %r24105 = call ptr @rt(i32 34, ptr %r24103, ptr %r24104, ptr null, ptr null, ptr null, ptr null)
-  %r24107 = load ptr, ptr @br_error
-  %r24108 = icmp ne ptr %r24107, null
-  br i1 %r24108, label %traceok24106, label %ok24106
-traceok24106:
-  call void @br_trace(ptr @s24109)
+ok24059:
+  store ptr %r24058, ptr %b_fixture
+  %r24064 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24065 = call ptr @rt(i32 33, ptr %r24064, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24066 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24066, ptr %b_index_24062
+  br label %test24062
+test24062:
+  %r24067 = load ptr, ptr %b_index_24062
+  %r24068 = call ptr @rt(i32 6, ptr %r24067, ptr %r24065, ptr null, ptr null, ptr null, ptr null)
+  %r24069 = call i1 @truth(ptr %r24068)
+  br i1 %r24069, label %loop24062, label %exit24062
+loop24062:
+  %r24070 = load ptr, ptr %b_data
+  %r24071 = load ptr, ptr %b_data
+  %r24072 = load ptr, ptr %b_fixture
+  %r24073 = call ptr @rt(i32 3, ptr %r24071, ptr %r24072, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24073, ptr %b_data
+  %r24074 = load ptr, ptr %b_index_24062
+  %r24075 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24076 = call ptr @rt(i32 3, ptr %r24074, ptr %r24075, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24076, ptr %b_index_24062
+  br label %test24062
+exit24062:
+  %r24077 = load ptr, ptr %b_dir
+  %r24079 = call ptr @rt(i32 73, ptr @s24078, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24080 = call ptr @rt(i32 3, ptr %r24077, ptr %r24079, ptr null, ptr null, ptr null, ptr null)
+  %r24081 = load ptr, ptr %b_data
+  %r24082 = call ptr @rt(i32 79, ptr %r24080, ptr %r24081, ptr null, ptr null, ptr null, ptr null)
+  %r24084 = load ptr, ptr @br_error
+  %r24085 = icmp ne ptr %r24084, null
+  br i1 %r24085, label %traceok24083, label %ok24083
+traceok24083:
+  call void @br_trace(ptr @s24086)
   br label %error
-ok24106:
-  %r24110 = call ptr @f_shell(ptr %r24105)
-  %r24112 = load ptr, ptr @br_error
-  %r24113 = icmp ne ptr %r24112, null
-  br i1 %r24113, label %traceok24111, label %ok24111
-traceok24111:
-  call void @br_trace(ptr @s24109)
+ok24083:
+  %r24087 = load ptr, ptr %b_data
+  %r24088 = call ptr @rt(i32 20, ptr %r24087, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24089 = call ptr @rt(i32 71, ptr %r24088, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24091 = call ptr @rt(i32 73, ptr @s24090, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24092 = call ptr @rt(i32 3, ptr %r24089, ptr %r24091, ptr null, ptr null, ptr null, ptr null)
+  %r24093 = call ptr @rt(i32 54, ptr %r24092, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24094 = load ptr, ptr %b_invoke
+  %r24095 = load ptr, ptr %b_invoke
+  %r24096 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24097 = call ptr @rt(i32 3, ptr %r24095, ptr %r24096, ptr null, ptr null, ptr null, ptr null)
+  %r24098 = load ptr, ptr %b_dir
+  %r24099 = call ptr @rt(i32 73, ptr @s24078, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24100 = call ptr @rt(i32 3, ptr %r24098, ptr %r24099, ptr null, ptr null, ptr null, ptr null)
+  %r24101 = call ptr @f_shell(ptr %r24100)
+  %r24103 = load ptr, ptr @br_error
+  %r24104 = icmp ne ptr %r24103, null
+  br i1 %r24104, label %traceok24102, label %ok24102
+traceok24102:
+  call void @br_trace(ptr @s24105)
   br label %error
-ok24111:
-  %r24114 = call ptr @rt(i32 3, ptr %r24102, ptr %r24110, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24114, ptr %b_invoke
-  br label %done24087
-no24087:
-  br label %done24087
-done24087:
-  %r24115 = load ptr, ptr %b_j
-  %r24116 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24117 = call double @br_float(ptr %r24115)
-  %r24118 = call double @br_float(ptr %r24116)
-  %r24119 = fadd double %r24117, %r24118
-  %r24120 = call ptr @br_num(double %r24119)
-  store ptr %r24120, ptr %b_j
-  br label %test24074
-exit24074:
-  %r24121 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24121, ptr %b_samples
-  %r24122 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24122, ptr %b_round
-  %r24125 = call ptr @rt(i32 51, ptr @s24124, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24126 = call ptr @rt(i32 33, ptr %r24125, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24127 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24127, ptr %b_index_24123
-  br label %test24123
-test24123:
-  %r24128 = load ptr, ptr %b_index_24123
-  %r24129 = call ptr @rt(i32 6, ptr %r24128, ptr %r24126, ptr null, ptr null, ptr null, ptr null)
-  %r24130 = call i1 @truth(ptr %r24129)
-  br i1 %r24130, label %loop24123, label %exit24123
-loop24123:
-  %r24131 = call ptr @rt(i32 85, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24131, ptr %b_start_time
-  %r24132 = load ptr, ptr %b_invoke
-  %r24134 = call ptr @rt(i32 73, ptr @s24133, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24135 = call ptr @rt(i32 3, ptr %r24132, ptr %r24134, ptr null, ptr null, ptr null, ptr null)
-  %r24136 = load ptr, ptr %b_dir
-  %r24138 = call ptr @rt(i32 73, ptr @s24137, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24139 = call ptr @rt(i32 3, ptr %r24136, ptr %r24138, ptr null, ptr null, ptr null, ptr null)
-  %r24140 = call ptr @f_shell(ptr %r24139)
-  %r24142 = load ptr, ptr @br_error
-  %r24143 = icmp ne ptr %r24142, null
-  br i1 %r24143, label %traceok24141, label %ok24141
-traceok24141:
-  call void @br_trace(ptr @s24144)
+ok24102:
+  %r24106 = call ptr @rt(i32 3, ptr %r24097, ptr %r24101, ptr null, ptr null, ptr null, ptr null)
+  %r24108 = call ptr @rt(i32 73, ptr @s24107, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24109 = call ptr @rt(i32 3, ptr %r24106, ptr %r24108, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24109, ptr %b_invoke
+  br label %done24041
+no24041:
+  br label %done24041
+done24041:
+  %r24110 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24110, ptr %b_j
+  br label %test24111
+test24111:
+  %r24112 = load ptr, ptr %b_j
+  %r24113 = load ptr, ptr %b_argv
+  %r24114 = call ptr @rt(i32 44, ptr %r24113, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24116 = load ptr, ptr @br_error
+  %r24117 = icmp ne ptr %r24116, null
+  br i1 %r24117, label %traceok24115, label %ok24115
+traceok24115:
+  call void @br_trace(ptr @s24118)
   br label %error
-ok24141:
-  %r24145 = call ptr @rt(i32 3, ptr %r24135, ptr %r24140, ptr null, ptr null, ptr null, ptr null)
-  %r24146 = call ptr @rt(i32 62, ptr %r24145, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24146, ptr %b_status
-  %r24147 = call ptr @rt(i32 85, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24148 = load ptr, ptr %b_start_time
-  %r24149 = call double @br_float(ptr %r24147)
-  %r24150 = call double @br_float(ptr %r24148)
-  %r24151 = fsub double %r24149, %r24150
-  %r24152 = call ptr @br_num(double %r24151)
-  %r24153 = call ptr @rt(i32 51, ptr @s1802, ptr null, ptr null, ptr null, ptr null, ptr null)
+ok24115:
+  %r24119 = call double @br_float(ptr %r24112)
+  %r24120 = call double @br_float(ptr %r24114)
+  %r24121 = fcmp olt double %r24119, %r24120
+  %r24122 = call ptr @br_bool(i1 %r24121)
+  %r24123 = call i1 @truth(ptr %r24122)
+  br i1 %r24123, label %loop24111, label %exit24111
+loop24111:
+  %r24125 = load ptr, ptr %b_argv
+  %r24126 = load ptr, ptr %b_j
+  %r24127 = call ptr @rt(i32 34, ptr %r24125, ptr %r24126, ptr null, ptr null, ptr null, ptr null)
+  %r24129 = load ptr, ptr @br_error
+  %r24130 = icmp ne ptr %r24129, null
+  br i1 %r24130, label %traceok24128, label %ok24128
+traceok24128:
+  call void @br_trace(ptr @s24131)
+  br label %error
+ok24128:
+  %r24133 = call ptr @rt(i32 73, ptr @s24132, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24134 = call ptr @rt(i32 0, ptr %r24127, ptr %r24133, ptr null, ptr null, ptr null, ptr null)
+  %r24135 = call i1 @truth(ptr %r24134)
+  br i1 %r24135, label %yes24124, label %no24124
+yes24124:
+  %r24136 = load ptr, ptr %b_invoke
+  %r24137 = load ptr, ptr %b_invoke
+  %r24138 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24139 = call ptr @rt(i32 3, ptr %r24137, ptr %r24138, ptr null, ptr null, ptr null, ptr null)
+  %r24140 = load ptr, ptr %b_argv
+  %r24141 = load ptr, ptr %b_j
+  %r24142 = call ptr @rt(i32 34, ptr %r24140, ptr %r24141, ptr null, ptr null, ptr null, ptr null)
+  %r24144 = load ptr, ptr @br_error
+  %r24145 = icmp ne ptr %r24144, null
+  br i1 %r24145, label %traceok24143, label %ok24143
+traceok24143:
+  call void @br_trace(ptr @s24146)
+  br label %error
+ok24143:
+  %r24147 = call ptr @f_shell(ptr %r24142)
+  %r24149 = load ptr, ptr @br_error
+  %r24150 = icmp ne ptr %r24149, null
+  br i1 %r24150, label %traceok24148, label %ok24148
+traceok24148:
+  call void @br_trace(ptr @s24146)
+  br label %error
+ok24148:
+  %r24151 = call ptr @rt(i32 3, ptr %r24139, ptr %r24147, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24151, ptr %b_invoke
+  br label %done24124
+no24124:
+  br label %done24124
+done24124:
+  %r24152 = load ptr, ptr %b_j
+  %r24153 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r24154 = call double @br_float(ptr %r24152)
   %r24155 = call double @br_float(ptr %r24153)
-  %r24156 = fmul double %r24154, %r24155
+  %r24156 = fadd double %r24154, %r24155
   %r24157 = call ptr @br_num(double %r24156)
-  store ptr %r24157, ptr %b_duration
-  %r24158 = load ptr, ptr %b_status
+  store ptr %r24157, ptr %b_j
+  br label %test24111
+exit24111:
+  %r24158 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24158, ptr %b_samples
   %r24159 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24160 = call double @br_float(ptr %r24158)
-  %r24161 = call double @br_float(ptr %r24159)
-  %r24162 = fcmp oeq double %r24160, %r24161
-  %r24163 = call ptr @br_bool(i1 %r24162)
-  %r24165 = call ptr @rt(i32 73, ptr @s24164, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24166 = call i1 @truth(ptr %r24163)
-  %r24167 = call ptr @f_check(i1 %r24166, ptr %r24165)
-  %r24169 = load ptr, ptr @br_error
-  %r24170 = icmp ne ptr %r24169, null
-  br i1 %r24170, label %traceok24168, label %ok24168
-traceok24168:
-  call void @br_trace(ptr @s24171)
+  store ptr %r24159, ptr %b_round
+  %r24162 = call ptr @rt(i32 51, ptr @s24161, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24163 = call ptr @rt(i32 33, ptr %r24162, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24164 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24164, ptr %b_index_24160
+  br label %test24160
+test24160:
+  %r24165 = load ptr, ptr %b_index_24160
+  %r24166 = call ptr @rt(i32 6, ptr %r24165, ptr %r24163, ptr null, ptr null, ptr null, ptr null)
+  %r24167 = call i1 @truth(ptr %r24166)
+  br i1 %r24167, label %loop24160, label %exit24160
+loop24160:
+  %r24168 = call ptr @rt(i32 85, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24168, ptr %b_start_time
+  %r24169 = load ptr, ptr %b_invoke
+  %r24171 = call ptr @rt(i32 73, ptr @s24170, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24172 = call ptr @rt(i32 3, ptr %r24169, ptr %r24171, ptr null, ptr null, ptr null, ptr null)
+  %r24173 = load ptr, ptr %b_dir
+  %r24175 = call ptr @rt(i32 73, ptr @s24174, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24176 = call ptr @rt(i32 3, ptr %r24173, ptr %r24175, ptr null, ptr null, ptr null, ptr null)
+  %r24177 = call ptr @f_shell(ptr %r24176)
+  %r24179 = load ptr, ptr @br_error
+  %r24180 = icmp ne ptr %r24179, null
+  br i1 %r24180, label %traceok24178, label %ok24178
+traceok24178:
+  call void @br_trace(ptr @s24181)
   br label %error
-ok24168:
-  %r24173 = load ptr, ptr %b_round
-  %r24174 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24175 = call double @br_float(ptr %r24173)
-  %r24176 = call double @br_float(ptr %r24174)
-  %r24177 = fcmp ogt double %r24175, %r24176
-  %r24178 = call ptr @br_bool(i1 %r24177)
-  %r24179 = call i1 @truth(ptr %r24178)
-  br i1 %r24179, label %yes24172, label %no24172
-yes24172:
-  %r24180 = load ptr, ptr %b_samples
-  %r24181 = load ptr, ptr %b_duration
-  %r24182 = call ptr @rt(i32 55, ptr %r24180, ptr %r24181, ptr null, ptr null, ptr null, ptr null)
-  %r24183 = load ptr, ptr %b_samples
-  %r24184 = call ptr @rt(i32 44, ptr %r24183, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24186 = load ptr, ptr @br_error
-  %r24187 = icmp ne ptr %r24186, null
-  br i1 %r24187, label %traceok24185, label %ok24185
-traceok24185:
-  call void @br_trace(ptr @s24188)
-  br label %error
-ok24185:
-  %r24189 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24190 = call double @br_float(ptr %r24184)
+ok24178:
+  %r24182 = call ptr @rt(i32 3, ptr %r24172, ptr %r24177, ptr null, ptr null, ptr null, ptr null)
+  %r24183 = call ptr @rt(i32 62, ptr %r24182, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24183, ptr %b_status
+  %r24184 = call ptr @rt(i32 85, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24185 = load ptr, ptr %b_start_time
+  %r24186 = call double @br_float(ptr %r24184)
+  %r24187 = call double @br_float(ptr %r24185)
+  %r24188 = fsub double %r24186, %r24187
+  %r24189 = call ptr @br_num(double %r24188)
+  %r24190 = call ptr @rt(i32 51, ptr @s1802, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r24191 = call double @br_float(ptr %r24189)
-  %r24192 = fsub double %r24190, %r24191
-  %r24193 = call ptr @br_num(double %r24192)
-  store ptr %r24193, ptr %b_pos
-  br label %test24194
-test24194:
-  %r24195 = load ptr, ptr %b_pos
+  %r24192 = call double @br_float(ptr %r24190)
+  %r24193 = fmul double %r24191, %r24192
+  %r24194 = call ptr @br_num(double %r24193)
+  store ptr %r24194, ptr %b_duration
+  %r24195 = load ptr, ptr %b_status
   %r24196 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r24197 = call double @br_float(ptr %r24195)
   %r24198 = call double @br_float(ptr %r24196)
-  %r24199 = fcmp ogt double %r24197, %r24198
+  %r24199 = fcmp oeq double %r24197, %r24198
   %r24200 = call ptr @br_bool(i1 %r24199)
-  store ptr %r24200, ptr %b_short_24201
-  %r24202 = call i1 @truth(ptr %r24200)
-  br i1 %r24202, label %rhs24201, label %end24201
-rhs24201:
-  %r24203 = load ptr, ptr %b_samples
-  %r24204 = load ptr, ptr %b_pos
-  %r24205 = call ptr @rt(i32 34, ptr %r24203, ptr %r24204, ptr null, ptr null, ptr null, ptr null)
-  %r24207 = load ptr, ptr @br_error
-  %r24208 = icmp ne ptr %r24207, null
-  br i1 %r24208, label %traceok24206, label %ok24206
-traceok24206:
-  call void @br_trace(ptr @s24209)
+  %r24202 = call ptr @rt(i32 73, ptr @s24201, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24203 = call i1 @truth(ptr %r24200)
+  %r24204 = call ptr @f_check(i1 %r24203, ptr %r24202)
+  %r24206 = load ptr, ptr @br_error
+  %r24207 = icmp ne ptr %r24206, null
+  br i1 %r24207, label %traceok24205, label %ok24205
+traceok24205:
+  call void @br_trace(ptr @s24208)
   br label %error
-ok24206:
-  %r24210 = load ptr, ptr %b_samples
-  %r24211 = load ptr, ptr %b_pos
-  %r24212 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+ok24205:
+  %r24210 = load ptr, ptr %b_round
+  %r24211 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24212 = call double @br_float(ptr %r24210)
   %r24213 = call double @br_float(ptr %r24211)
-  %r24214 = call double @br_float(ptr %r24212)
-  %r24215 = fsub double %r24213, %r24214
-  %r24216 = call ptr @br_num(double %r24215)
-  %r24217 = call ptr @rt(i32 34, ptr %r24210, ptr %r24216, ptr null, ptr null, ptr null, ptr null)
-  %r24219 = load ptr, ptr @br_error
-  %r24220 = icmp ne ptr %r24219, null
-  br i1 %r24220, label %traceok24218, label %ok24218
-traceok24218:
-  call void @br_trace(ptr @s24209)
+  %r24214 = fcmp ogt double %r24212, %r24213
+  %r24215 = call ptr @br_bool(i1 %r24214)
+  %r24216 = call i1 @truth(ptr %r24215)
+  br i1 %r24216, label %yes24209, label %no24209
+yes24209:
+  %r24217 = load ptr, ptr %b_samples
+  %r24218 = load ptr, ptr %b_duration
+  %r24219 = call ptr @rt(i32 55, ptr %r24217, ptr %r24218, ptr null, ptr null, ptr null, ptr null)
+  %r24220 = load ptr, ptr %b_samples
+  %r24221 = call ptr @rt(i32 44, ptr %r24220, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24223 = load ptr, ptr @br_error
+  %r24224 = icmp ne ptr %r24223, null
+  br i1 %r24224, label %traceok24222, label %ok24222
+traceok24222:
+  call void @br_trace(ptr @s24225)
   br label %error
-ok24218:
-  %r24221 = call double @br_float(ptr %r24205)
-  %r24222 = call double @br_float(ptr %r24217)
-  %r24223 = fcmp olt double %r24221, %r24222
-  %r24224 = call ptr @br_bool(i1 %r24223)
-  store ptr %r24224, ptr %b_short_24201
-  br label %end24201
-end24201:
-  %r24225 = load ptr, ptr %b_short_24201
-  %r24226 = call i1 @truth(ptr %r24225)
-  br i1 %r24226, label %loop24194, label %exit24194
-loop24194:
-  %r24227 = load ptr, ptr %b_samples
-  %r24228 = load ptr, ptr %b_pos
-  %r24229 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24230 = call double @br_float(ptr %r24228)
-  %r24231 = call double @br_float(ptr %r24229)
-  %r24232 = fsub double %r24230, %r24231
-  %r24233 = call ptr @br_num(double %r24232)
-  %r24234 = call ptr @rt(i32 34, ptr %r24227, ptr %r24233, ptr null, ptr null, ptr null, ptr null)
-  %r24236 = load ptr, ptr @br_error
-  %r24237 = icmp ne ptr %r24236, null
-  br i1 %r24237, label %traceok24235, label %ok24235
-traceok24235:
-  call void @br_trace(ptr @s24238)
+ok24222:
+  %r24226 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24227 = call double @br_float(ptr %r24221)
+  %r24228 = call double @br_float(ptr %r24226)
+  %r24229 = fsub double %r24227, %r24228
+  %r24230 = call ptr @br_num(double %r24229)
+  store ptr %r24230, ptr %b_pos
+  br label %test24231
+test24231:
+  %r24232 = load ptr, ptr %b_pos
+  %r24233 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24234 = call double @br_float(ptr %r24232)
+  %r24235 = call double @br_float(ptr %r24233)
+  %r24236 = fcmp ogt double %r24234, %r24235
+  %r24237 = call ptr @br_bool(i1 %r24236)
+  store ptr %r24237, ptr %b_short_24238
+  %r24239 = call i1 @truth(ptr %r24237)
+  br i1 %r24239, label %rhs24238, label %end24238
+rhs24238:
+  %r24240 = load ptr, ptr %b_samples
+  %r24241 = load ptr, ptr %b_pos
+  %r24242 = call ptr @rt(i32 34, ptr %r24240, ptr %r24241, ptr null, ptr null, ptr null, ptr null)
+  %r24244 = load ptr, ptr @br_error
+  %r24245 = icmp ne ptr %r24244, null
+  br i1 %r24245, label %traceok24243, label %ok24243
+traceok24243:
+  call void @br_trace(ptr @s24246)
   br label %error
-ok24235:
-  store ptr %r24234, ptr %b_earlier
-  %r24239 = load ptr, ptr %b_samples
-  %r24240 = load ptr, ptr %b_pos
-  %r24241 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24242 = call double @br_float(ptr %r24240)
-  %r24243 = call double @br_float(ptr %r24241)
-  %r24244 = fsub double %r24242, %r24243
-  %r24245 = call ptr @br_num(double %r24244)
-  %r24246 = load ptr, ptr %b_samples
-  %r24247 = load ptr, ptr %b_pos
-  %r24248 = call ptr @rt(i32 34, ptr %r24246, ptr %r24247, ptr null, ptr null, ptr null, ptr null)
-  %r24250 = load ptr, ptr @br_error
-  %r24251 = icmp ne ptr %r24250, null
-  br i1 %r24251, label %traceok24249, label %ok24249
-traceok24249:
-  call void @br_trace(ptr @s24252)
+ok24243:
+  %r24247 = load ptr, ptr %b_samples
+  %r24248 = load ptr, ptr %b_pos
+  %r24249 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24250 = call double @br_float(ptr %r24248)
+  %r24251 = call double @br_float(ptr %r24249)
+  %r24252 = fsub double %r24250, %r24251
+  %r24253 = call ptr @br_num(double %r24252)
+  %r24254 = call ptr @rt(i32 34, ptr %r24247, ptr %r24253, ptr null, ptr null, ptr null, ptr null)
+  %r24256 = load ptr, ptr @br_error
+  %r24257 = icmp ne ptr %r24256, null
+  br i1 %r24257, label %traceok24255, label %ok24255
+traceok24255:
+  call void @br_trace(ptr @s24246)
   br label %error
-ok24249:
-  %r24253 = call ptr @rt(i32 56, ptr %r24239, ptr %r24245, ptr %r24248, ptr null, ptr null, ptr null)
-  %r24255 = load ptr, ptr @br_error
-  %r24256 = icmp ne ptr %r24255, null
-  br i1 %r24256, label %traceok24254, label %ok24254
-traceok24254:
-  call void @br_trace(ptr @s24252)
-  br label %error
-ok24254:
-  %r24257 = load ptr, ptr %b_samples
-  %r24258 = load ptr, ptr %b_pos
-  %r24259 = load ptr, ptr %b_earlier
-  %r24260 = call ptr @rt(i32 56, ptr %r24257, ptr %r24258, ptr %r24259, ptr null, ptr null, ptr null)
-  %r24262 = load ptr, ptr @br_error
-  %r24263 = icmp ne ptr %r24262, null
-  br i1 %r24263, label %traceok24261, label %ok24261
-traceok24261:
-  call void @br_trace(ptr @s24264)
-  br label %error
-ok24261:
+ok24255:
+  %r24258 = call double @br_float(ptr %r24242)
+  %r24259 = call double @br_float(ptr %r24254)
+  %r24260 = fcmp olt double %r24258, %r24259
+  %r24261 = call ptr @br_bool(i1 %r24260)
+  store ptr %r24261, ptr %b_short_24238
+  br label %end24238
+end24238:
+  %r24262 = load ptr, ptr %b_short_24238
+  %r24263 = call i1 @truth(ptr %r24262)
+  br i1 %r24263, label %loop24231, label %exit24231
+loop24231:
+  %r24264 = load ptr, ptr %b_samples
   %r24265 = load ptr, ptr %b_pos
   %r24266 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r24267 = call double @br_float(ptr %r24265)
   %r24268 = call double @br_float(ptr %r24266)
   %r24269 = fsub double %r24267, %r24268
   %r24270 = call ptr @br_num(double %r24269)
-  store ptr %r24270, ptr %b_pos
-  br label %test24194
-exit24194:
-  br label %done24172
-no24172:
-  br label %done24172
-done24172:
-  %r24271 = load ptr, ptr %b_round
-  %r24272 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24273 = call double @br_float(ptr %r24271)
-  %r24274 = call double @br_float(ptr %r24272)
-  %r24275 = fadd double %r24273, %r24274
-  %r24276 = call ptr @br_num(double %r24275)
-  store ptr %r24276, ptr %b_round
-  %r24277 = load ptr, ptr %b_index_24123
+  %r24271 = call ptr @rt(i32 34, ptr %r24264, ptr %r24270, ptr null, ptr null, ptr null, ptr null)
+  %r24273 = load ptr, ptr @br_error
+  %r24274 = icmp ne ptr %r24273, null
+  br i1 %r24274, label %traceok24272, label %ok24272
+traceok24272:
+  call void @br_trace(ptr @s24275)
+  br label %error
+ok24272:
+  store ptr %r24271, ptr %b_earlier
+  %r24276 = load ptr, ptr %b_samples
+  %r24277 = load ptr, ptr %b_pos
   %r24278 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24279 = call ptr @rt(i32 3, ptr %r24277, ptr %r24278, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24279, ptr %b_index_24123
-  br label %test24123
-exit24123:
-  %r24281 = load i1, ptr %b_tokenizer
-  br i1 %r24281, label %yes24280, label %no24280
-yes24280:
-  %r24282 = load ptr, ptr %b_dir
-  %r24283 = call ptr @rt(i32 73, ptr @s24137, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24284 = call ptr @rt(i32 3, ptr %r24282, ptr %r24283, ptr null, ptr null, ptr null, ptr null)
-  %r24285 = call ptr @rt(i32 58, ptr %r24284, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24279 = call double @br_float(ptr %r24277)
+  %r24280 = call double @br_float(ptr %r24278)
+  %r24281 = fsub double %r24279, %r24280
+  %r24282 = call ptr @br_num(double %r24281)
+  %r24283 = load ptr, ptr %b_samples
+  %r24284 = load ptr, ptr %b_pos
+  %r24285 = call ptr @rt(i32 34, ptr %r24283, ptr %r24284, ptr null, ptr null, ptr null, ptr null)
   %r24287 = load ptr, ptr @br_error
   %r24288 = icmp ne ptr %r24287, null
   br i1 %r24288, label %traceok24286, label %ok24286
@@ -40944,737 +40962,1073 @@ traceok24286:
   call void @br_trace(ptr @s24289)
   br label %error
 ok24286:
-  %r24290 = call ptr @rt(i32 74, ptr %r24285, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24292 = call ptr @rt(i32 73, ptr @s24291, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24293 = call ptr @rt(i32 3, ptr %r24290, ptr %r24292, ptr null, ptr null, ptr null, ptr null)
-  %r24294 = call ptr @rt(i32 54, ptr %r24293, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done24280
-no24280:
-  br label %done24280
-done24280:
-  %r24296 = call ptr @rt(i32 73, ptr @s24295, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24297 = load ptr, ptr %b_samples
-  %r24298 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24299 = call ptr @rt(i32 34, ptr %r24297, ptr %r24298, ptr null, ptr null, ptr null, ptr null)
-  %r24301 = load ptr, ptr @br_error
-  %r24302 = icmp ne ptr %r24301, null
-  br i1 %r24302, label %traceok24300, label %ok24300
-traceok24300:
-  call void @br_trace(ptr @s24303)
+  %r24290 = call ptr @rt(i32 56, ptr %r24276, ptr %r24282, ptr %r24285, ptr null, ptr null, ptr null)
+  %r24292 = load ptr, ptr @br_error
+  %r24293 = icmp ne ptr %r24292, null
+  br i1 %r24293, label %traceok24291, label %ok24291
+traceok24291:
+  call void @br_trace(ptr @s24289)
   br label %error
-ok24300:
-  %r24304 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24305 = call double @br_float(ptr %r24299)
-  %r24306 = call double @br_float(ptr %r24304)
-  %r24307 = fmul double %r24305, %r24306
-  %r24308 = call ptr @br_num(double %r24307)
-  %r24309 = call ptr @rt(i32 33, ptr %r24308, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24310 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
+ok24291:
+  %r24294 = load ptr, ptr %b_samples
+  %r24295 = load ptr, ptr %b_pos
+  %r24296 = load ptr, ptr %b_earlier
+  %r24297 = call ptr @rt(i32 56, ptr %r24294, ptr %r24295, ptr %r24296, ptr null, ptr null, ptr null)
+  %r24299 = load ptr, ptr @br_error
+  %r24300 = icmp ne ptr %r24299, null
+  br i1 %r24300, label %traceok24298, label %ok24298
+traceok24298:
+  call void @br_trace(ptr @s24301)
+  br label %error
+ok24298:
+  %r24302 = load ptr, ptr %b_pos
+  %r24303 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24304 = call double @br_float(ptr %r24302)
+  %r24305 = call double @br_float(ptr %r24303)
+  %r24306 = fsub double %r24304, %r24305
+  %r24307 = call ptr @br_num(double %r24306)
+  store ptr %r24307, ptr %b_pos
+  br label %test24231
+exit24231:
+  br label %done24209
+no24209:
+  br label %done24209
+done24209:
+  %r24308 = load ptr, ptr %b_round
+  %r24309 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24310 = call double @br_float(ptr %r24308)
   %r24311 = call double @br_float(ptr %r24309)
-  %r24312 = call double @br_float(ptr %r24310)
-  %r24313 = fdiv double %r24311, %r24312
-  %r24314 = call ptr @br_num(double %r24313)
-  %r24315 = call ptr @rt(i32 71, ptr %r24314, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24316 = call ptr @rt(i32 3, ptr %r24296, ptr %r24315, ptr null, ptr null, ptr null, ptr null)
-  %r24318 = call ptr @rt(i32 73, ptr @s24317, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24319 = call ptr @rt(i32 3, ptr %r24316, ptr %r24318, ptr null, ptr null, ptr null, ptr null)
-  %r24320 = load ptr, ptr %b_samples
-  %r24321 = call ptr @rt(i32 51, ptr @s1888, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24322 = call ptr @rt(i32 34, ptr %r24320, ptr %r24321, ptr null, ptr null, ptr null, ptr null)
+  %r24312 = fadd double %r24310, %r24311
+  %r24313 = call ptr @br_num(double %r24312)
+  store ptr %r24313, ptr %b_round
+  %r24314 = load ptr, ptr %b_index_24160
+  %r24315 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24316 = call ptr @rt(i32 3, ptr %r24314, ptr %r24315, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24316, ptr %b_index_24160
+  br label %test24160
+exit24160:
+  %r24318 = load i1, ptr %b_tokenizer
+  br i1 %r24318, label %yes24317, label %no24317
+yes24317:
+  %r24319 = load ptr, ptr %b_dir
+  %r24320 = call ptr @rt(i32 73, ptr @s24174, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24321 = call ptr @rt(i32 3, ptr %r24319, ptr %r24320, ptr null, ptr null, ptr null, ptr null)
+  %r24322 = call ptr @rt(i32 58, ptr %r24321, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r24324 = load ptr, ptr @br_error
   %r24325 = icmp ne ptr %r24324, null
   br i1 %r24325, label %traceok24323, label %ok24323
 traceok24323:
-  call void @br_trace(ptr @s24303)
+  call void @br_trace(ptr @s24326)
   br label %error
 ok24323:
-  %r24326 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24327 = call double @br_float(ptr %r24322)
-  %r24328 = call double @br_float(ptr %r24326)
-  %r24329 = fmul double %r24327, %r24328
-  %r24330 = call ptr @br_num(double %r24329)
-  %r24331 = call ptr @rt(i32 33, ptr %r24330, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24332 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24333 = call double @br_float(ptr %r24331)
-  %r24334 = call double @br_float(ptr %r24332)
-  %r24335 = fdiv double %r24333, %r24334
-  %r24336 = call ptr @br_num(double %r24335)
-  %r24337 = call ptr @rt(i32 71, ptr %r24336, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24338 = call ptr @rt(i32 3, ptr %r24319, ptr %r24337, ptr null, ptr null, ptr null, ptr null)
-  %r24340 = call ptr @rt(i32 73, ptr @s24339, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24341 = call ptr @rt(i32 3, ptr %r24338, ptr %r24340, ptr null, ptr null, ptr null, ptr null)
-  %r24342 = load ptr, ptr %b_samples
-  %r24343 = call ptr @rt(i32 51, ptr @s8877, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24344 = call ptr @rt(i32 34, ptr %r24342, ptr %r24343, ptr null, ptr null, ptr null, ptr null)
-  %r24346 = load ptr, ptr @br_error
-  %r24347 = icmp ne ptr %r24346, null
-  br i1 %r24347, label %traceok24345, label %ok24345
-traceok24345:
-  call void @br_trace(ptr @s24303)
+  %r24327 = call ptr @rt(i32 74, ptr %r24322, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24329 = call ptr @rt(i32 73, ptr @s24328, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24330 = call ptr @rt(i32 3, ptr %r24327, ptr %r24329, ptr null, ptr null, ptr null, ptr null)
+  %r24331 = call ptr @rt(i32 54, ptr %r24330, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done24317
+no24317:
+  br label %done24317
+done24317:
+  %r24333 = call ptr @rt(i32 73, ptr @s24332, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24334 = load ptr, ptr %b_samples
+  %r24335 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24336 = call ptr @rt(i32 34, ptr %r24334, ptr %r24335, ptr null, ptr null, ptr null, ptr null)
+  %r24338 = load ptr, ptr @br_error
+  %r24339 = icmp ne ptr %r24338, null
+  br i1 %r24339, label %traceok24337, label %ok24337
+traceok24337:
+  call void @br_trace(ptr @s24340)
   br label %error
-ok24345:
-  %r24348 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24349 = call double @br_float(ptr %r24344)
-  %r24350 = call double @br_float(ptr %r24348)
-  %r24351 = fmul double %r24349, %r24350
-  %r24352 = call ptr @br_num(double %r24351)
-  %r24353 = call ptr @rt(i32 33, ptr %r24352, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24354 = call ptr @rt(i32 51, ptr @s24026, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24355 = call double @br_float(ptr %r24353)
-  %r24356 = call double @br_float(ptr %r24354)
-  %r24357 = fdiv double %r24355, %r24356
-  %r24358 = call ptr @br_num(double %r24357)
-  %r24359 = call ptr @rt(i32 71, ptr %r24358, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24360 = call ptr @rt(i32 3, ptr %r24341, ptr %r24359, ptr null, ptr null, ptr null, ptr null)
-  %r24362 = call ptr @rt(i32 73, ptr @s24361, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24363 = call ptr @rt(i32 3, ptr %r24360, ptr %r24362, ptr null, ptr null, ptr null, ptr null)
-  %r24364 = call ptr @rt(i32 54, ptr %r24363, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24365 = call ptr @rt(i32 73, ptr @s22183, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24366 = load ptr, ptr %b_dir
-  %r24367 = call ptr @f_shell(ptr %r24366)
-  %r24369 = load ptr, ptr @br_error
-  %r24370 = icmp ne ptr %r24369, null
-  br i1 %r24370, label %traceok24368, label %ok24368
-traceok24368:
-  call void @br_trace(ptr @s24371)
+ok24337:
+  %r24341 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24342 = call double @br_float(ptr %r24336)
+  %r24343 = call double @br_float(ptr %r24341)
+  %r24344 = fmul double %r24342, %r24343
+  %r24345 = call ptr @br_num(double %r24344)
+  %r24346 = call ptr @rt(i32 33, ptr %r24345, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24347 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24348 = call double @br_float(ptr %r24346)
+  %r24349 = call double @br_float(ptr %r24347)
+  %r24350 = fdiv double %r24348, %r24349
+  %r24351 = call ptr @br_num(double %r24350)
+  %r24352 = call ptr @rt(i32 71, ptr %r24351, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24353 = call ptr @rt(i32 3, ptr %r24333, ptr %r24352, ptr null, ptr null, ptr null, ptr null)
+  %r24355 = call ptr @rt(i32 73, ptr @s24354, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24356 = call ptr @rt(i32 3, ptr %r24353, ptr %r24355, ptr null, ptr null, ptr null, ptr null)
+  %r24357 = load ptr, ptr %b_samples
+  %r24358 = call ptr @rt(i32 51, ptr @s1888, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24359 = call ptr @rt(i32 34, ptr %r24357, ptr %r24358, ptr null, ptr null, ptr null, ptr null)
+  %r24361 = load ptr, ptr @br_error
+  %r24362 = icmp ne ptr %r24361, null
+  br i1 %r24362, label %traceok24360, label %ok24360
+traceok24360:
+  call void @br_trace(ptr @s24340)
   br label %error
-ok24368:
-  %r24372 = call ptr @rt(i32 3, ptr %r24365, ptr %r24367, ptr null, ptr null, ptr null, ptr null)
-  %r24373 = call ptr @f_checked_command(ptr %r24372)
-  %r24375 = load ptr, ptr @br_error
-  %r24376 = icmp ne ptr %r24375, null
-  br i1 %r24376, label %traceok24374, label %ok24374
-traceok24374:
-  call void @br_trace(ptr @s24371)
+ok24360:
+  %r24363 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24364 = call double @br_float(ptr %r24359)
+  %r24365 = call double @br_float(ptr %r24363)
+  %r24366 = fmul double %r24364, %r24365
+  %r24367 = call ptr @br_num(double %r24366)
+  %r24368 = call ptr @rt(i32 33, ptr %r24367, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24369 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24370 = call double @br_float(ptr %r24368)
+  %r24371 = call double @br_float(ptr %r24369)
+  %r24372 = fdiv double %r24370, %r24371
+  %r24373 = call ptr @br_num(double %r24372)
+  %r24374 = call ptr @rt(i32 71, ptr %r24373, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24375 = call ptr @rt(i32 3, ptr %r24356, ptr %r24374, ptr null, ptr null, ptr null, ptr null)
+  %r24377 = call ptr @rt(i32 73, ptr @s24376, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24378 = call ptr @rt(i32 3, ptr %r24375, ptr %r24377, ptr null, ptr null, ptr null, ptr null)
+  %r24379 = load ptr, ptr %b_samples
+  %r24380 = call ptr @rt(i32 51, ptr @s8877, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24381 = call ptr @rt(i32 34, ptr %r24379, ptr %r24380, ptr null, ptr null, ptr null, ptr null)
+  %r24383 = load ptr, ptr @br_error
+  %r24384 = icmp ne ptr %r24383, null
+  br i1 %r24384, label %traceok24382, label %ok24382
+traceok24382:
+  call void @br_trace(ptr @s24340)
   br label %error
-ok24374:
+ok24382:
+  %r24385 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24386 = call double @br_float(ptr %r24381)
+  %r24387 = call double @br_float(ptr %r24385)
+  %r24388 = fmul double %r24386, %r24387
+  %r24389 = call ptr @br_num(double %r24388)
+  %r24390 = call ptr @rt(i32 33, ptr %r24389, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24391 = call ptr @rt(i32 51, ptr @s24063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24392 = call double @br_float(ptr %r24390)
+  %r24393 = call double @br_float(ptr %r24391)
+  %r24394 = fdiv double %r24392, %r24393
+  %r24395 = call ptr @br_num(double %r24394)
+  %r24396 = call ptr @rt(i32 71, ptr %r24395, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24397 = call ptr @rt(i32 3, ptr %r24378, ptr %r24396, ptr null, ptr null, ptr null, ptr null)
+  %r24399 = call ptr @rt(i32 73, ptr @s24398, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24400 = call ptr @rt(i32 3, ptr %r24397, ptr %r24399, ptr null, ptr null, ptr null, ptr null)
+  %r24401 = call ptr @rt(i32 54, ptr %r24400, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24402 = call ptr @rt(i32 73, ptr @s22183, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24403 = load ptr, ptr %b_dir
+  %r24404 = call ptr @f_shell(ptr %r24403)
+  %r24406 = load ptr, ptr @br_error
+  %r24407 = icmp ne ptr %r24406, null
+  br i1 %r24407, label %traceok24405, label %ok24405
+traceok24405:
+  call void @br_trace(ptr @s24408)
+  br label %error
+ok24405:
+  %r24409 = call ptr @rt(i32 3, ptr %r24402, ptr %r24404, ptr null, ptr null, ptr null, ptr null)
+  %r24410 = call ptr @f_checked_command(ptr %r24409)
+  %r24412 = load ptr, ptr @br_error
+  %r24413 = icmp ne ptr %r24412, null
+  br i1 %r24413, label %traceok24411, label %ok24411
+traceok24411:
+  call void @br_trace(ptr @s24408)
+  br label %error
+ok24411:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s24383 = private unnamed_addr constant [50 x i8] c"tooling.brz:165 in define i1 @f_developer_command\00"
-@s24413 = private unnamed_addr constant [50 x i8] c"tooling.brz:168 in define i1 @f_developer_command\00"
-@s24419 = private unnamed_addr constant [29 x i8] c"expected a file or directory\00"
-@s24426 = private unnamed_addr constant [15 x i8] c"# Breeze API\0A\0A\00"
-@s24435 = private unnamed_addr constant [50 x i8] c"tooling.brz:170 in define i1 @f_developer_command\00"
-@s24456 = private unnamed_addr constant [50 x i8] c"tooling.brz:172 in define i1 @f_developer_command\00"
-@s24464 = private unnamed_addr constant [50 x i8] c"tooling.brz:174 in define i1 @f_developer_command\00"
-@s24469 = private unnamed_addr constant [50 x i8] c"tooling.brz:175 in define i1 @f_developer_command\00"
-@s24470 = private unnamed_addr constant [9 x i8] c"Checked \00"
-@s24483 = private unnamed_addr constant [50 x i8] c"tooling.brz:178 in define i1 @f_developer_command\00"
-@s24492 = private unnamed_addr constant [7 x i8] c"API.md\00"
-@s24499 = private unnamed_addr constant [50 x i8] c"tooling.brz:180 in define i1 @f_developer_command\00"
-@s24504 = private unnamed_addr constant [6 x i8] c"bench\00"
-@s24513 = private unnamed_addr constant [50 x i8] c"tooling.brz:183 in define i1 @f_developer_command\00"
-@s24516 = private unnamed_addr constant [7 x i8] c"doctor\00"
-@s24520 = private unnamed_addr constant [16 x i8] c"Breeze 0.7.0   \00"
-@s24527 = private unnamed_addr constant [6 x i8] c"clang\00"
-@s24530 = private unnamed_addr constant [4 x i8] c"llc\00"
-@s24533 = private unnamed_addr constant [8 x i8] c"wasm-ld\00"
-@s24536 = private unnamed_addr constant [4 x i8] c"git\00"
-@s24541 = private unnamed_addr constant [3 x i8] c"sh\00"
-@s24551 = private unnamed_addr constant [12 x i8] c"command -v \00"
-@s24555 = private unnamed_addr constant [12 x i8] c" >/dev/null\00"
-@s24566 = private unnamed_addr constant [11 x i8] c" available\00"
-@s24568 = private unnamed_addr constant [9 x i8] c" missing\00"
-@s24575 = private unnamed_addr constant [50 x i8] c"tooling.brz:188 in define i1 @f_developer_command\00"
-@s24582 = private unnamed_addr constant [5 x i8] c"sdl2\00"
-@s24585 = private unnamed_addr constant [11 x i8] c"SDL2_image\00"
-@s24588 = private unnamed_addr constant [9 x i8] c"SDL2_ttf\00"
-@s24591 = private unnamed_addr constant [11 x i8] c"SDL2_mixer\00"
-@s24594 = private unnamed_addr constant [8 x i8] c"libcurl\00"
-@s24604 = private unnamed_addr constant [21 x i8] c"pkg-config --exists \00"
-@s24608 = private unnamed_addr constant [13 x i8] c" 2>/dev/null\00"
-@s24620 = private unnamed_addr constant [28 x i8] c" unavailable via pkg-config\00"
-@s24627 = private unnamed_addr constant [50 x i8] c"tooling.brz:191 in define i1 @f_developer_command\00"
-@s24642 = private unnamed_addr constant [36 x i8] c"echo 'int value;' | clang --target=\00"
-@s24650 = private unnamed_addr constant [50 x i8] c"tooling.brz:193 in define i1 @f_developer_command\00"
-@s24652 = private unnamed_addr constant [36 x i8] c" -x c -c - -o /dev/null 2>/dev/null\00"
-@s24663 = private unnamed_addr constant [16 x i8] c" object support\00"
-@s24665 = private unnamed_addr constant [13 x i8] c" unavailable\00"
-@s24672 = private unnamed_addr constant [50 x i8] c"tooling.brz:194 in define i1 @f_developer_command\00"
+@s24420 = private unnamed_addr constant [50 x i8] c"tooling.brz:174 in define i1 @f_developer_command\00"
+@s24455 = private unnamed_addr constant [50 x i8] c"tooling.brz:177 in define i1 @f_developer_command\00"
+@s24470 = private unnamed_addr constant [8 x i8] c"--check\00"
+@s24503 = private unnamed_addr constant [50 x i8] c"tooling.brz:180 in define i1 @f_developer_command\00"
+@s24509 = private unnamed_addr constant [30 x i8] c"usage: brz fmt --check [PATH]\00"
+@s24522 = private unnamed_addr constant [50 x i8] c"tooling.brz:181 in define i1 @f_developer_command\00"
+@s24536 = private unnamed_addr constant [50 x i8] c"tooling.brz:182 in define i1 @f_developer_command\00"
+@s24561 = private unnamed_addr constant [50 x i8] c"tooling.brz:184 in define i1 @f_developer_command\00"
+@s24567 = private unnamed_addr constant [29 x i8] c"expected a file or directory\00"
+@s24581 = private unnamed_addr constant [50 x i8] c"tooling.brz:185 in define i1 @f_developer_command\00"
+@s24587 = private unnamed_addr constant [50 x i8] c"tooling.brz:186 in define i1 @f_developer_command\00"
+@s24600 = private unnamed_addr constant [50 x i8] c"tooling.brz:188 in define i1 @f_developer_command\00"
+@s24623 = private unnamed_addr constant [50 x i8] c"tooling.brz:191 in define i1 @f_developer_command\00"
+@s24633 = private unnamed_addr constant [15 x i8] c"# Breeze API\0A\0A\00"
+@s24653 = private unnamed_addr constant [50 x i8] c"tooling.brz:195 in define i1 @f_developer_command\00"
+@s24661 = private unnamed_addr constant [50 x i8] c"tooling.brz:197 in define i1 @f_developer_command\00"
+@s24666 = private unnamed_addr constant [50 x i8] c"tooling.brz:198 in define i1 @f_developer_command\00"
+@s24667 = private unnamed_addr constant [9 x i8] c"Checked \00"
+@s24682 = private unnamed_addr constant [50 x i8] c"tooling.brz:201 in define i1 @f_developer_command\00"
+@s24691 = private unnamed_addr constant [7 x i8] c"API.md\00"
+@s24698 = private unnamed_addr constant [50 x i8] c"tooling.brz:203 in define i1 @f_developer_command\00"
+@s24703 = private unnamed_addr constant [6 x i8] c"bench\00"
+@s24712 = private unnamed_addr constant [50 x i8] c"tooling.brz:206 in define i1 @f_developer_command\00"
+@s24715 = private unnamed_addr constant [7 x i8] c"doctor\00"
+@s24719 = private unnamed_addr constant [16 x i8] c"Breeze 0.7.0   \00"
+@s24726 = private unnamed_addr constant [6 x i8] c"clang\00"
+@s24729 = private unnamed_addr constant [4 x i8] c"llc\00"
+@s24732 = private unnamed_addr constant [8 x i8] c"wasm-ld\00"
+@s24735 = private unnamed_addr constant [4 x i8] c"git\00"
+@s24740 = private unnamed_addr constant [3 x i8] c"sh\00"
+@s24750 = private unnamed_addr constant [12 x i8] c"command -v \00"
+@s24754 = private unnamed_addr constant [12 x i8] c" >/dev/null\00"
+@s24765 = private unnamed_addr constant [11 x i8] c" available\00"
+@s24767 = private unnamed_addr constant [9 x i8] c" missing\00"
+@s24774 = private unnamed_addr constant [50 x i8] c"tooling.brz:211 in define i1 @f_developer_command\00"
+@s24781 = private unnamed_addr constant [5 x i8] c"sdl2\00"
+@s24784 = private unnamed_addr constant [11 x i8] c"SDL2_image\00"
+@s24787 = private unnamed_addr constant [9 x i8] c"SDL2_ttf\00"
+@s24790 = private unnamed_addr constant [11 x i8] c"SDL2_mixer\00"
+@s24793 = private unnamed_addr constant [8 x i8] c"libcurl\00"
+@s24803 = private unnamed_addr constant [21 x i8] c"pkg-config --exists \00"
+@s24807 = private unnamed_addr constant [13 x i8] c" 2>/dev/null\00"
+@s24819 = private unnamed_addr constant [28 x i8] c" unavailable via pkg-config\00"
+@s24826 = private unnamed_addr constant [50 x i8] c"tooling.brz:214 in define i1 @f_developer_command\00"
+@s24841 = private unnamed_addr constant [36 x i8] c"echo 'int value;' | clang --target=\00"
+@s24849 = private unnamed_addr constant [50 x i8] c"tooling.brz:216 in define i1 @f_developer_command\00"
+@s24851 = private unnamed_addr constant [36 x i8] c" -x c -c - -o /dev/null 2>/dev/null\00"
+@s24862 = private unnamed_addr constant [16 x i8] c" object support\00"
+@s24864 = private unnamed_addr constant [13 x i8] c" unavailable\00"
+@s24871 = private unnamed_addr constant [50 x i8] c"tooling.brz:217 in define i1 @f_developer_command\00"
 define i1 @f_developer_command(ptr %p0) {
   %b_argv = alloca ptr
   %b_action = alloca ptr
-  %b_short_24387 = alloca ptr
-  %b_short_24393 = alloca ptr
-  %b_short_24399 = alloca ptr
+  %b_short_24424 = alloca ptr
+  %b_short_24430 = alloca ptr
+  %b_short_24436 = alloca ptr
   %b_source_action = alloca i1
+  %b_short_24448 = alloca ptr
+  %b_short_24462 = alloca ptr
+  %b_short_24473 = alloca ptr
+  %b_check_only = alloca i1
+  %b_input = alloca ptr
+  %b_files = alloca ptr
+  %b_project_counts = alloca ptr
+  %b_short_24593 = alloca ptr
+  %index24608 = alloca i64
+  %b_file = alloca ptr
   %b_doc = alloca ptr
-  %index24428 = alloca i64
+  %index24635 = alloca i64
   %b_path = alloca ptr
-  %index24525 = alloca i64
+  %index24724 = alloca i64
   %b_tool = alloca ptr
   %b_status = alloca ptr
-  %index24580 = alloca i64
+  %index24779 = alloca i64
   %b_dep = alloca ptr
   %b_state = alloca ptr
-  %index24632 = alloca i64
+  %index24831 = alloca i64
   %b_platform = alloca ptr
   %b_available = alloca ptr
-  %b_short_24678 = alloca ptr
-  %b_short_24684 = alloca ptr
+  %b_short_24877 = alloca ptr
+  %b_short_24883 = alloca ptr
   store ptr %p0, ptr %b_argv
-  %r24377 = load ptr, ptr %b_argv
-  %r24378 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24379 = call ptr @rt(i32 34, ptr %r24377, ptr %r24378, ptr null, ptr null, ptr null, ptr null)
-  %r24381 = load ptr, ptr @br_error
-  %r24382 = icmp ne ptr %r24381, null
-  br i1 %r24382, label %traceok24380, label %ok24380
-traceok24380:
-  call void @br_trace(ptr @s24383)
+  %r24414 = load ptr, ptr %b_argv
+  %r24415 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24416 = call ptr @rt(i32 34, ptr %r24414, ptr %r24415, ptr null, ptr null, ptr null, ptr null)
+  %r24418 = load ptr, ptr @br_error
+  %r24419 = icmp ne ptr %r24418, null
+  br i1 %r24419, label %traceok24417, label %ok24417
+traceok24417:
+  call void @br_trace(ptr @s24420)
   br label %error
-ok24380:
-  store ptr %r24379, ptr %b_action
-  %r24384 = load ptr, ptr %b_action
-  %r24385 = call ptr @rt(i32 73, ptr @s23701, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24386 = call ptr @rt(i32 8, ptr %r24384, ptr %r24385, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24386, ptr %b_short_24387
-  %r24388 = call i1 @truth(ptr %r24386)
-  br i1 %r24388, label %end24387, label %rhs24387
-rhs24387:
-  %r24389 = load ptr, ptr %b_action
-  %r24390 = call ptr @rt(i32 73, ptr @s23624, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24391 = call ptr @rt(i32 8, ptr %r24389, ptr %r24390, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24391, ptr %b_short_24387
-  br label %end24387
-end24387:
-  %r24392 = load ptr, ptr %b_short_24387
-  store ptr %r24392, ptr %b_short_24393
-  %r24394 = call i1 @truth(ptr %r24392)
-  br i1 %r24394, label %end24393, label %rhs24393
-rhs24393:
-  %r24395 = load ptr, ptr %b_action
-  %r24396 = call ptr @rt(i32 73, ptr @s12854, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24397 = call ptr @rt(i32 8, ptr %r24395, ptr %r24396, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24397, ptr %b_short_24393
-  br label %end24393
-end24393:
-  %r24398 = load ptr, ptr %b_short_24393
-  store ptr %r24398, ptr %b_short_24399
-  %r24400 = call i1 @truth(ptr %r24398)
-  br i1 %r24400, label %end24399, label %rhs24399
-rhs24399:
-  %r24401 = load ptr, ptr %b_action
-  %r24402 = call ptr @rt(i32 73, ptr @s23529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24403 = call ptr @rt(i32 8, ptr %r24401, ptr %r24402, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24403, ptr %b_short_24399
-  br label %end24399
-end24399:
-  %r24404 = load ptr, ptr %b_short_24399
-  %r24405 = call i1 @truth(ptr %r24404)
-  store i1 %r24405, ptr %b_source_action
-  %r24407 = load i1, ptr %b_source_action
-  br i1 %r24407, label %yes24406, label %no24406
-yes24406:
-  %r24408 = load ptr, ptr %b_argv
-  %r24409 = call ptr @rt(i32 44, ptr %r24408, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24411 = load ptr, ptr @br_error
-  %r24412 = icmp ne ptr %r24411, null
-  br i1 %r24412, label %traceok24410, label %ok24410
-traceok24410:
-  call void @br_trace(ptr @s24413)
+ok24417:
+  store ptr %r24416, ptr %b_action
+  %r24421 = load ptr, ptr %b_action
+  %r24422 = call ptr @rt(i32 73, ptr @s23711, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24423 = call ptr @rt(i32 8, ptr %r24421, ptr %r24422, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24423, ptr %b_short_24424
+  %r24425 = call i1 @truth(ptr %r24423)
+  br i1 %r24425, label %end24424, label %rhs24424
+rhs24424:
+  %r24426 = load ptr, ptr %b_action
+  %r24427 = call ptr @rt(i32 73, ptr @s23634, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24428 = call ptr @rt(i32 8, ptr %r24426, ptr %r24427, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24428, ptr %b_short_24424
+  br label %end24424
+end24424:
+  %r24429 = load ptr, ptr %b_short_24424
+  store ptr %r24429, ptr %b_short_24430
+  %r24431 = call i1 @truth(ptr %r24429)
+  br i1 %r24431, label %end24430, label %rhs24430
+rhs24430:
+  %r24432 = load ptr, ptr %b_action
+  %r24433 = call ptr @rt(i32 73, ptr @s12854, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24434 = call ptr @rt(i32 8, ptr %r24432, ptr %r24433, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24434, ptr %b_short_24430
+  br label %end24430
+end24430:
+  %r24435 = load ptr, ptr %b_short_24430
+  store ptr %r24435, ptr %b_short_24436
+  %r24437 = call i1 @truth(ptr %r24435)
+  br i1 %r24437, label %end24436, label %rhs24436
+rhs24436:
+  %r24438 = load ptr, ptr %b_action
+  %r24439 = call ptr @rt(i32 73, ptr @s23603, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24440 = call ptr @rt(i32 8, ptr %r24438, ptr %r24439, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24440, ptr %b_short_24436
+  br label %end24436
+end24436:
+  %r24441 = load ptr, ptr %b_short_24436
+  %r24442 = call i1 @truth(ptr %r24441)
+  store i1 %r24442, ptr %b_source_action
+  %r24444 = load i1, ptr %b_source_action
+  br i1 %r24444, label %yes24443, label %no24443
+yes24443:
+  %r24445 = load ptr, ptr %b_action
+  %r24446 = call ptr @rt(i32 73, ptr @s23711, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24447 = call ptr @rt(i32 8, ptr %r24445, ptr %r24446, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24447, ptr %b_short_24448
+  %r24449 = call i1 @truth(ptr %r24447)
+  br i1 %r24449, label %rhs24448, label %end24448
+rhs24448:
+  %r24450 = load ptr, ptr %b_argv
+  %r24451 = call ptr @rt(i32 44, ptr %r24450, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24453 = load ptr, ptr @br_error
+  %r24454 = icmp ne ptr %r24453, null
+  br i1 %r24454, label %traceok24452, label %ok24452
+traceok24452:
+  call void @br_trace(ptr @s24455)
   br label %error
-ok24410:
-  %r24414 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24415 = call double @br_float(ptr %r24409)
-  %r24416 = call double @br_float(ptr %r24414)
-  %r24417 = fcmp oeq double %r24415, %r24416
-  %r24418 = call ptr @br_bool(i1 %r24417)
-  %r24420 = call ptr @rt(i32 73, ptr @s24419, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24421 = call i1 @truth(ptr %r24418)
-  %r24422 = call ptr @f_check(i1 %r24421, ptr %r24420)
-  %r24424 = load ptr, ptr @br_error
-  %r24425 = icmp ne ptr %r24424, null
-  br i1 %r24425, label %traceok24423, label %ok24423
-traceok24423:
-  call void @br_trace(ptr @s24413)
+ok24452:
+  %r24456 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24457 = call double @br_float(ptr %r24451)
+  %r24458 = call double @br_float(ptr %r24456)
+  %r24459 = fcmp oge double %r24457, %r24458
+  %r24460 = call ptr @br_bool(i1 %r24459)
+  store ptr %r24460, ptr %b_short_24448
+  br label %end24448
+end24448:
+  %r24461 = load ptr, ptr %b_short_24448
+  store ptr %r24461, ptr %b_short_24462
+  %r24463 = call i1 @truth(ptr %r24461)
+  br i1 %r24463, label %rhs24462, label %end24462
+rhs24462:
+  %r24464 = load ptr, ptr %b_argv
+  %r24465 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24466 = call ptr @rt(i32 34, ptr %r24464, ptr %r24465, ptr null, ptr null, ptr null, ptr null)
+  %r24468 = load ptr, ptr @br_error
+  %r24469 = icmp ne ptr %r24468, null
+  br i1 %r24469, label %traceok24467, label %ok24467
+traceok24467:
+  call void @br_trace(ptr @s24455)
   br label %error
-ok24423:
-  %r24427 = call ptr @rt(i32 73, ptr @s24426, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24427, ptr %b_doc
-  %r24429 = load ptr, ptr %b_argv
-  %r24430 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24431 = call ptr @rt(i32 34, ptr %r24429, ptr %r24430, ptr null, ptr null, ptr null, ptr null)
-  %r24433 = load ptr, ptr @br_error
-  %r24434 = icmp ne ptr %r24433, null
-  br i1 %r24434, label %traceok24432, label %ok24432
-traceok24432:
-  call void @br_trace(ptr @s24435)
-  br label %error
-ok24432:
-  %r24436 = call ptr @f_source_files(ptr %r24431)
-  %r24438 = load ptr, ptr @br_error
-  %r24439 = icmp ne ptr %r24438, null
-  br i1 %r24439, label %traceok24437, label %ok24437
-traceok24437:
-  call void @br_trace(ptr @s24435)
-  br label %error
-ok24437:
-  %r24440 = call ptr @rt(i32 68, ptr %r24436, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24441 = call i64 @br_size(ptr %r24440)
-  %r24442 = call ptr @br_items(ptr %r24440)
-  store i64 0, ptr %index24428
-  br label %test24428
-test24428:
-  %r24443 = load i64, ptr %index24428
-  %r24444 = icmp ult i64 %r24443, %r24441
-  br i1 %r24444, label %loop24428, label %exit24428
-loop24428:
-  %r24445 = getelementptr inbounds ptr, ptr %r24442, i64 %r24443
-  %r24446 = load ptr, ptr %r24445
-  store ptr %r24446, ptr %b_path
-  %r24448 = load ptr, ptr %b_action
-  %r24449 = call ptr @rt(i32 73, ptr @s12854, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24450 = call ptr @rt(i32 8, ptr %r24448, ptr %r24449, ptr null, ptr null, ptr null, ptr null)
-  %r24451 = call i1 @truth(ptr %r24450)
-  br i1 %r24451, label %yes24447, label %no24447
-yes24447:
-  %r24452 = call ptr @f_reset_analysis()
-  %r24454 = load ptr, ptr @br_error
-  %r24455 = icmp ne ptr %r24454, null
-  br i1 %r24455, label %traceok24453, label %ok24453
-traceok24453:
-  call void @br_trace(ptr @s24456)
-  br label %error
-ok24453:
-  %r24457 = load ptr, ptr @b_mode
-  %r24458 = call ptr @rt(i32 73, ptr @s12854, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24458, ptr @b_mode
-  %r24459 = load ptr, ptr %b_path
-  %r24460 = call ptr @f_load_file(ptr %r24459)
-  %r24462 = load ptr, ptr @br_error
-  %r24463 = icmp ne ptr %r24462, null
-  br i1 %r24463, label %traceok24461, label %ok24461
-traceok24461:
-  call void @br_trace(ptr @s24464)
-  br label %error
-ok24461:
-  %r24465 = call ptr @f_generate()
-  %r24467 = load ptr, ptr @br_error
-  %r24468 = icmp ne ptr %r24467, null
-  br i1 %r24468, label %traceok24466, label %ok24466
-traceok24466:
-  call void @br_trace(ptr @s24469)
-  br label %error
-ok24466:
+ok24467:
   %r24471 = call ptr @rt(i32 73, ptr @s24470, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24472 = load ptr, ptr %b_path
-  %r24473 = call ptr @rt(i32 3, ptr %r24471, ptr %r24472, ptr null, ptr null, ptr null, ptr null)
-  %r24474 = call ptr @rt(i32 54, ptr %r24473, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done24447
-no24447:
-  %r24475 = load ptr, ptr %b_doc
-  %r24476 = load ptr, ptr %b_doc
-  %r24477 = load ptr, ptr %b_action
-  %r24478 = load ptr, ptr %b_path
-  %r24479 = call ptr @f_source_tool(ptr %r24477, ptr %r24478)
-  %r24481 = load ptr, ptr @br_error
-  %r24482 = icmp ne ptr %r24481, null
-  br i1 %r24482, label %traceok24480, label %ok24480
-traceok24480:
-  call void @br_trace(ptr @s24483)
+  %r24472 = call ptr @rt(i32 8, ptr %r24466, ptr %r24471, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24472, ptr %b_short_24473
+  %r24474 = call i1 @truth(ptr %r24472)
+  br i1 %r24474, label %end24473, label %rhs24473
+rhs24473:
+  %r24475 = load ptr, ptr %b_argv
+  %r24476 = load ptr, ptr %b_argv
+  %r24477 = call ptr @rt(i32 44, ptr %r24476, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24479 = load ptr, ptr @br_error
+  %r24480 = icmp ne ptr %r24479, null
+  br i1 %r24480, label %traceok24478, label %ok24478
+traceok24478:
+  call void @br_trace(ptr @s24455)
   br label %error
-ok24480:
-  %r24484 = call ptr @rt(i32 3, ptr %r24476, ptr %r24479, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24484, ptr %b_doc
-  br label %done24447
-done24447:
-  %r24485 = load i64, ptr %index24428
-  %r24486 = add nuw i64 %r24485, 1
-  store i64 %r24486, ptr %index24428
-  br label %test24428
-exit24428:
-  %r24488 = load ptr, ptr %b_action
-  %r24489 = call ptr @rt(i32 73, ptr @s23624, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24490 = call ptr @rt(i32 8, ptr %r24488, ptr %r24489, ptr null, ptr null, ptr null, ptr null)
-  %r24491 = call i1 @truth(ptr %r24490)
-  br i1 %r24491, label %yes24487, label %no24487
-yes24487:
-  %r24493 = call ptr @rt(i32 73, ptr @s24492, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24494 = load ptr, ptr %b_doc
-  %r24495 = call ptr @rt(i32 79, ptr %r24493, ptr %r24494, ptr null, ptr null, ptr null, ptr null)
-  %r24497 = load ptr, ptr @br_error
-  %r24498 = icmp ne ptr %r24497, null
-  br i1 %r24498, label %traceok24496, label %ok24496
-traceok24496:
-  call void @br_trace(ptr @s24499)
+ok24478:
+  %r24481 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24482 = call double @br_float(ptr %r24477)
+  %r24483 = call double @br_float(ptr %r24481)
+  %r24484 = fsub double %r24482, %r24483
+  %r24485 = call ptr @br_num(double %r24484)
+  %r24486 = call ptr @rt(i32 34, ptr %r24475, ptr %r24485, ptr null, ptr null, ptr null, ptr null)
+  %r24488 = load ptr, ptr @br_error
+  %r24489 = icmp ne ptr %r24488, null
+  br i1 %r24489, label %traceok24487, label %ok24487
+traceok24487:
+  call void @br_trace(ptr @s24455)
   br label %error
-ok24496:
-  %r24500 = call ptr @rt(i32 73, ptr @s24492, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24501 = call ptr @rt(i32 54, ptr %r24500, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done24487
-no24487:
-  br label %done24487
-done24487:
-  br label %done24406
-no24406:
-  br label %done24406
-done24406:
-  %r24503 = load ptr, ptr %b_action
-  %r24505 = call ptr @rt(i32 73, ptr @s24504, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24506 = call ptr @rt(i32 8, ptr %r24503, ptr %r24505, ptr null, ptr null, ptr null, ptr null)
-  %r24507 = call i1 @truth(ptr %r24506)
-  br i1 %r24507, label %yes24502, label %no24502
-yes24502:
-  %r24508 = load ptr, ptr %b_argv
-  %r24509 = call ptr @f_benchmark(ptr %r24508)
-  %r24511 = load ptr, ptr @br_error
-  %r24512 = icmp ne ptr %r24511, null
-  br i1 %r24512, label %traceok24510, label %ok24510
-traceok24510:
-  call void @br_trace(ptr @s24513)
+ok24487:
+  %r24490 = call ptr @rt(i32 73, ptr @s24470, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24491 = call ptr @rt(i32 8, ptr %r24486, ptr %r24490, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24491, ptr %b_short_24473
+  br label %end24473
+end24473:
+  %r24492 = load ptr, ptr %b_short_24473
+  store ptr %r24492, ptr %b_short_24462
+  br label %end24462
+end24462:
+  %r24493 = load ptr, ptr %b_short_24462
+  %r24494 = call i1 @truth(ptr %r24493)
+  store i1 %r24494, ptr %b_check_only
+  %r24495 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24495, ptr %b_input
+  %r24497 = load i1, ptr %b_check_only
+  br i1 %r24497, label %yes24496, label %no24496
+yes24496:
+  %r24498 = load ptr, ptr %b_argv
+  %r24499 = call ptr @rt(i32 44, ptr %r24498, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24501 = load ptr, ptr @br_error
+  %r24502 = icmp ne ptr %r24501, null
+  br i1 %r24502, label %traceok24500, label %ok24500
+traceok24500:
+  call void @br_trace(ptr @s24503)
   br label %error
-ok24510:
-  br label %done24502
-no24502:
-  br label %done24502
-done24502:
-  %r24515 = load ptr, ptr %b_action
-  %r24517 = call ptr @rt(i32 73, ptr @s24516, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24518 = call ptr @rt(i32 8, ptr %r24515, ptr %r24517, ptr null, ptr null, ptr null, ptr null)
-  %r24519 = call i1 @truth(ptr %r24518)
-  br i1 %r24519, label %yes24514, label %no24514
-yes24514:
-  %r24521 = call ptr @rt(i32 73, ptr @s24520, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24522 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24523 = call ptr @rt(i32 3, ptr %r24521, ptr %r24522, ptr null, ptr null, ptr null, ptr null)
-  %r24524 = call ptr @rt(i32 54, ptr %r24523, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24526 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24528 = call ptr @rt(i32 73, ptr @s24527, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24529 = call ptr @rt(i32 55, ptr %r24526, ptr %r24528, ptr %r24528, ptr null, ptr null, ptr null)
-  %r24531 = call ptr @rt(i32 73, ptr @s24530, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24532 = call ptr @rt(i32 55, ptr %r24526, ptr %r24531, ptr %r24531, ptr null, ptr null, ptr null)
-  %r24534 = call ptr @rt(i32 73, ptr @s24533, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24535 = call ptr @rt(i32 55, ptr %r24526, ptr %r24534, ptr %r24534, ptr null, ptr null, ptr null)
-  %r24537 = call ptr @rt(i32 73, ptr @s24536, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24538 = call ptr @rt(i32 55, ptr %r24526, ptr %r24537, ptr %r24537, ptr null, ptr null, ptr null)
-  %r24539 = call ptr @rt(i32 73, ptr @s20996, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24540 = call ptr @rt(i32 55, ptr %r24526, ptr %r24539, ptr %r24539, ptr null, ptr null, ptr null)
-  %r24542 = call ptr @rt(i32 73, ptr @s24541, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24543 = call ptr @rt(i32 55, ptr %r24526, ptr %r24542, ptr %r24542, ptr null, ptr null, ptr null)
-  %r24544 = call ptr @rt(i32 68, ptr %r24526, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24545 = call i64 @br_size(ptr %r24544)
-  %r24546 = call ptr @br_items(ptr %r24544)
-  store i64 0, ptr %index24525
-  br label %test24525
-test24525:
-  %r24547 = load i64, ptr %index24525
-  %r24548 = icmp ult i64 %r24547, %r24545
-  br i1 %r24548, label %loop24525, label %exit24525
-loop24525:
-  %r24549 = getelementptr inbounds ptr, ptr %r24546, i64 %r24547
-  %r24550 = load ptr, ptr %r24549
-  store ptr %r24550, ptr %b_tool
-  %r24552 = call ptr @rt(i32 73, ptr @s24551, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24553 = load ptr, ptr %b_tool
-  %r24554 = call ptr @rt(i32 3, ptr %r24552, ptr %r24553, ptr null, ptr null, ptr null, ptr null)
-  %r24556 = call ptr @rt(i32 73, ptr @s24555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24557 = call ptr @rt(i32 3, ptr %r24554, ptr %r24556, ptr null, ptr null, ptr null, ptr null)
-  %r24558 = call ptr @rt(i32 62, ptr %r24557, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24558, ptr %b_status
-  %r24559 = load ptr, ptr %b_tool
-  %r24560 = load ptr, ptr %b_status
-  %r24561 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24562 = call double @br_float(ptr %r24560)
-  %r24563 = call double @br_float(ptr %r24561)
-  %r24564 = fcmp oeq double %r24562, %r24563
-  %r24565 = call ptr @br_bool(i1 %r24564)
-  %r24567 = call ptr @rt(i32 73, ptr @s24566, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24569 = call ptr @rt(i32 73, ptr @s24568, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24570 = call i1 @truth(ptr %r24565)
-  %r24571 = call ptr @f_choose(i1 %r24570, ptr %r24567, ptr %r24569)
-  %r24573 = load ptr, ptr @br_error
-  %r24574 = icmp ne ptr %r24573, null
-  br i1 %r24574, label %traceok24572, label %ok24572
-traceok24572:
-  call void @br_trace(ptr @s24575)
+ok24500:
+  %r24504 = call ptr @rt(i32 51, ptr @s1888, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24505 = call double @br_float(ptr %r24499)
+  %r24506 = call double @br_float(ptr %r24504)
+  %r24507 = fcmp ole double %r24505, %r24506
+  %r24508 = call ptr @br_bool(i1 %r24507)
+  %r24510 = call ptr @rt(i32 73, ptr @s24509, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24511 = call i1 @truth(ptr %r24508)
+  %r24512 = call ptr @f_check(i1 %r24511, ptr %r24510)
+  %r24514 = load ptr, ptr @br_error
+  %r24515 = icmp ne ptr %r24514, null
+  br i1 %r24515, label %traceok24513, label %ok24513
+traceok24513:
+  call void @br_trace(ptr @s24503)
   br label %error
-ok24572:
-  %r24576 = call ptr @rt(i32 3, ptr %r24559, ptr %r24571, ptr null, ptr null, ptr null, ptr null)
-  %r24577 = call ptr @rt(i32 54, ptr %r24576, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24578 = load i64, ptr %index24525
-  %r24579 = add nuw i64 %r24578, 1
-  store i64 %r24579, ptr %index24525
-  br label %test24525
-exit24525:
-  %r24581 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24583 = call ptr @rt(i32 73, ptr @s24582, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24584 = call ptr @rt(i32 55, ptr %r24581, ptr %r24583, ptr %r24583, ptr null, ptr null, ptr null)
-  %r24586 = call ptr @rt(i32 73, ptr @s24585, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24587 = call ptr @rt(i32 55, ptr %r24581, ptr %r24586, ptr %r24586, ptr null, ptr null, ptr null)
-  %r24589 = call ptr @rt(i32 73, ptr @s24588, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24590 = call ptr @rt(i32 55, ptr %r24581, ptr %r24589, ptr %r24589, ptr null, ptr null, ptr null)
-  %r24592 = call ptr @rt(i32 73, ptr @s24591, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24593 = call ptr @rt(i32 55, ptr %r24581, ptr %r24592, ptr %r24592, ptr null, ptr null, ptr null)
-  %r24595 = call ptr @rt(i32 73, ptr @s24594, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24596 = call ptr @rt(i32 55, ptr %r24581, ptr %r24595, ptr %r24595, ptr null, ptr null, ptr null)
-  %r24597 = call ptr @rt(i32 68, ptr %r24581, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24598 = call i64 @br_size(ptr %r24597)
-  %r24599 = call ptr @br_items(ptr %r24597)
-  store i64 0, ptr %index24580
-  br label %test24580
-test24580:
-  %r24600 = load i64, ptr %index24580
-  %r24601 = icmp ult i64 %r24600, %r24598
-  br i1 %r24601, label %loop24580, label %exit24580
-loop24580:
-  %r24602 = getelementptr inbounds ptr, ptr %r24599, i64 %r24600
-  %r24603 = load ptr, ptr %r24602
-  store ptr %r24603, ptr %b_dep
-  %r24605 = call ptr @rt(i32 73, ptr @s24604, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24606 = load ptr, ptr %b_dep
-  %r24607 = call ptr @rt(i32 3, ptr %r24605, ptr %r24606, ptr null, ptr null, ptr null, ptr null)
-  %r24609 = call ptr @rt(i32 73, ptr @s24608, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24610 = call ptr @rt(i32 3, ptr %r24607, ptr %r24609, ptr null, ptr null, ptr null, ptr null)
-  %r24611 = call ptr @rt(i32 62, ptr %r24610, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24611, ptr %b_state
-  %r24612 = load ptr, ptr %b_dep
-  %r24613 = load ptr, ptr %b_state
-  %r24614 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24615 = call double @br_float(ptr %r24613)
-  %r24616 = call double @br_float(ptr %r24614)
-  %r24617 = fcmp oeq double %r24615, %r24616
-  %r24618 = call ptr @br_bool(i1 %r24617)
-  %r24619 = call ptr @rt(i32 73, ptr @s24566, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24621 = call ptr @rt(i32 73, ptr @s24620, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24622 = call i1 @truth(ptr %r24618)
-  %r24623 = call ptr @f_choose(i1 %r24622, ptr %r24619, ptr %r24621)
-  %r24625 = load ptr, ptr @br_error
-  %r24626 = icmp ne ptr %r24625, null
-  br i1 %r24626, label %traceok24624, label %ok24624
-traceok24624:
-  call void @br_trace(ptr @s24627)
+ok24513:
+  %r24517 = load ptr, ptr %b_argv
+  %r24518 = call ptr @rt(i32 44, ptr %r24517, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24520 = load ptr, ptr @br_error
+  %r24521 = icmp ne ptr %r24520, null
+  br i1 %r24521, label %traceok24519, label %ok24519
+traceok24519:
+  call void @br_trace(ptr @s24522)
   br label %error
-ok24624:
-  %r24628 = call ptr @rt(i32 3, ptr %r24612, ptr %r24623, ptr null, ptr null, ptr null, ptr null)
-  %r24629 = call ptr @rt(i32 54, ptr %r24628, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24630 = load i64, ptr %index24580
-  %r24631 = add nuw i64 %r24630, 1
-  store i64 %r24631, ptr %index24580
-  br label %test24580
-exit24580:
-  %r24633 = load ptr, ptr @b_targets
-  %r24634 = call ptr @rt(i32 42, ptr %r24633, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24635 = call ptr @rt(i32 68, ptr %r24634, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24636 = call i64 @br_size(ptr %r24635)
-  %r24637 = call ptr @br_items(ptr %r24635)
-  store i64 0, ptr %index24632
-  br label %test24632
-test24632:
-  %r24638 = load i64, ptr %index24632
-  %r24639 = icmp ult i64 %r24638, %r24636
-  br i1 %r24639, label %loop24632, label %exit24632
-loop24632:
-  %r24640 = getelementptr inbounds ptr, ptr %r24637, i64 %r24638
-  %r24641 = load ptr, ptr %r24640
-  store ptr %r24641, ptr %b_platform
-  %r24643 = call ptr @rt(i32 73, ptr @s24642, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24644 = load ptr, ptr @b_targets
-  %r24645 = load ptr, ptr %b_platform
-  %r24646 = call ptr @rt(i32 34, ptr %r24644, ptr %r24645, ptr null, ptr null, ptr null, ptr null)
-  %r24648 = load ptr, ptr @br_error
-  %r24649 = icmp ne ptr %r24648, null
-  br i1 %r24649, label %traceok24647, label %ok24647
-traceok24647:
-  call void @br_trace(ptr @s24650)
+ok24519:
+  %r24523 = call ptr @rt(i32 51, ptr @s1888, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24524 = call double @br_float(ptr %r24518)
+  %r24525 = call double @br_float(ptr %r24523)
+  %r24526 = fcmp oeq double %r24524, %r24525
+  %r24527 = call ptr @br_bool(i1 %r24526)
+  %r24528 = call i1 @truth(ptr %r24527)
+  br i1 %r24528, label %yes24516, label %no24516
+yes24516:
+  %r24529 = load ptr, ptr %b_input
+  %r24530 = load ptr, ptr %b_argv
+  %r24531 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24532 = call ptr @rt(i32 34, ptr %r24530, ptr %r24531, ptr null, ptr null, ptr null, ptr null)
+  %r24534 = load ptr, ptr @br_error
+  %r24535 = icmp ne ptr %r24534, null
+  br i1 %r24535, label %traceok24533, label %ok24533
+traceok24533:
+  call void @br_trace(ptr @s24536)
   br label %error
-ok24647:
-  %r24651 = call ptr @rt(i32 3, ptr %r24643, ptr %r24646, ptr null, ptr null, ptr null, ptr null)
-  %r24653 = call ptr @rt(i32 73, ptr @s24652, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24654 = call ptr @rt(i32 3, ptr %r24651, ptr %r24653, ptr null, ptr null, ptr null, ptr null)
-  %r24655 = call ptr @rt(i32 62, ptr %r24654, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24655, ptr %b_available
-  %r24656 = load ptr, ptr %b_platform
-  %r24657 = load ptr, ptr %b_available
-  %r24658 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24659 = call double @br_float(ptr %r24657)
-  %r24660 = call double @br_float(ptr %r24658)
-  %r24661 = fcmp oeq double %r24659, %r24660
-  %r24662 = call ptr @br_bool(i1 %r24661)
-  %r24664 = call ptr @rt(i32 73, ptr @s24663, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24666 = call ptr @rt(i32 73, ptr @s24665, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24667 = call i1 @truth(ptr %r24662)
-  %r24668 = call ptr @f_choose(i1 %r24667, ptr %r24664, ptr %r24666)
-  %r24670 = load ptr, ptr @br_error
-  %r24671 = icmp ne ptr %r24670, null
-  br i1 %r24671, label %traceok24669, label %ok24669
-traceok24669:
-  call void @br_trace(ptr @s24672)
+ok24533:
+  %r24537 = call ptr @rt(i32 73, ptr @s24470, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24538 = call ptr @rt(i32 8, ptr %r24532, ptr %r24537, ptr null, ptr null, ptr null, ptr null)
+  %r24539 = load ptr, ptr %b_argv
+  %r24540 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24541 = call ptr @rt(i32 34, ptr %r24539, ptr %r24540, ptr null, ptr null, ptr null, ptr null)
+  %r24543 = load ptr, ptr @br_error
+  %r24544 = icmp ne ptr %r24543, null
+  br i1 %r24544, label %traceok24542, label %ok24542
+traceok24542:
+  call void @br_trace(ptr @s24536)
   br label %error
-ok24669:
-  %r24673 = call ptr @rt(i32 3, ptr %r24656, ptr %r24668, ptr null, ptr null, ptr null, ptr null)
-  %r24674 = call ptr @rt(i32 54, ptr %r24673, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24675 = load i64, ptr %index24632
-  %r24676 = add nuw i64 %r24675, 1
-  store i64 %r24676, ptr %index24632
-  br label %test24632
-exit24632:
-  br label %done24514
-no24514:
-  br label %done24514
-done24514:
-  %r24677 = load i1, ptr %b_source_action
-  %r24679 = call ptr @br_bool(i1 %r24677)
-  store ptr %r24679, ptr %b_short_24678
-  br i1 %r24677, label %end24678, label %rhs24678
-rhs24678:
-  %r24680 = load ptr, ptr %b_action
-  %r24681 = call ptr @rt(i32 73, ptr @s24516, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24682 = call ptr @rt(i32 8, ptr %r24680, ptr %r24681, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24682, ptr %b_short_24678
-  br label %end24678
-end24678:
-  %r24683 = load ptr, ptr %b_short_24678
-  store ptr %r24683, ptr %b_short_24684
-  %r24685 = call i1 @truth(ptr %r24683)
-  br i1 %r24685, label %end24684, label %rhs24684
-rhs24684:
-  %r24686 = load ptr, ptr %b_action
-  %r24687 = call ptr @rt(i32 73, ptr @s24504, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24688 = call ptr @rt(i32 8, ptr %r24686, ptr %r24687, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24688, ptr %b_short_24684
-  br label %end24684
-end24684:
-  %r24689 = load ptr, ptr %b_short_24684
+ok24542:
+  %r24545 = load ptr, ptr %b_argv
+  %r24546 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24547 = call ptr @rt(i32 34, ptr %r24545, ptr %r24546, ptr null, ptr null, ptr null, ptr null)
+  %r24549 = load ptr, ptr @br_error
+  %r24550 = icmp ne ptr %r24549, null
+  br i1 %r24550, label %traceok24548, label %ok24548
+traceok24548:
+  call void @br_trace(ptr @s24536)
+  br label %error
+ok24548:
+  %r24551 = call i1 @truth(ptr %r24538)
+  %r24552 = call ptr @f_choose(i1 %r24551, ptr %r24541, ptr %r24547)
+  %r24554 = load ptr, ptr @br_error
+  %r24555 = icmp ne ptr %r24554, null
+  br i1 %r24555, label %traceok24553, label %ok24553
+traceok24553:
+  call void @br_trace(ptr @s24536)
+  br label %error
+ok24553:
+  store ptr %r24552, ptr %b_input
+  br label %done24516
+no24516:
+  br label %done24516
+done24516:
+  br label %done24496
+no24496:
+  %r24556 = load ptr, ptr %b_argv
+  %r24557 = call ptr @rt(i32 44, ptr %r24556, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24559 = load ptr, ptr @br_error
+  %r24560 = icmp ne ptr %r24559, null
+  br i1 %r24560, label %traceok24558, label %ok24558
+traceok24558:
+  call void @br_trace(ptr @s24561)
+  br label %error
+ok24558:
+  %r24562 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24563 = call double @br_float(ptr %r24557)
+  %r24564 = call double @br_float(ptr %r24562)
+  %r24565 = fcmp oeq double %r24563, %r24564
+  %r24566 = call ptr @br_bool(i1 %r24565)
+  %r24568 = call ptr @rt(i32 73, ptr @s24567, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24569 = call i1 @truth(ptr %r24566)
+  %r24570 = call ptr @f_check(i1 %r24569, ptr %r24568)
+  %r24572 = load ptr, ptr @br_error
+  %r24573 = icmp ne ptr %r24572, null
+  br i1 %r24573, label %traceok24571, label %ok24571
+traceok24571:
+  call void @br_trace(ptr @s24561)
+  br label %error
+ok24571:
+  %r24574 = load ptr, ptr %b_input
+  %r24575 = load ptr, ptr %b_argv
+  %r24576 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24577 = call ptr @rt(i32 34, ptr %r24575, ptr %r24576, ptr null, ptr null, ptr null, ptr null)
+  %r24579 = load ptr, ptr @br_error
+  %r24580 = icmp ne ptr %r24579, null
+  br i1 %r24580, label %traceok24578, label %ok24578
+traceok24578:
+  call void @br_trace(ptr @s24581)
+  br label %error
+ok24578:
+  store ptr %r24577, ptr %b_input
+  br label %done24496
+done24496:
+  %r24582 = load ptr, ptr %b_input
+  %r24583 = call ptr @f_source_files(ptr %r24582)
+  %r24585 = load ptr, ptr @br_error
+  %r24586 = icmp ne ptr %r24585, null
+  br i1 %r24586, label %traceok24584, label %ok24584
+traceok24584:
+  call void @br_trace(ptr @s24587)
+  br label %error
+ok24584:
+  store ptr %r24583, ptr %b_files
+  %r24588 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24588, ptr %b_project_counts
+  %r24590 = load ptr, ptr %b_action
+  %r24591 = call ptr @rt(i32 73, ptr @s23603, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24592 = call ptr @rt(i32 8, ptr %r24590, ptr %r24591, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24592, ptr %b_short_24593
+  %r24594 = call i1 @truth(ptr %r24592)
+  br i1 %r24594, label %rhs24593, label %end24593
+rhs24593:
+  %r24595 = load ptr, ptr %b_files
+  %r24596 = call ptr @rt(i32 44, ptr %r24595, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24598 = load ptr, ptr @br_error
+  %r24599 = icmp ne ptr %r24598, null
+  br i1 %r24599, label %traceok24597, label %ok24597
+traceok24597:
+  call void @br_trace(ptr @s24600)
+  br label %error
+ok24597:
+  %r24601 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24602 = call double @br_float(ptr %r24596)
+  %r24603 = call double @br_float(ptr %r24601)
+  %r24604 = fcmp ogt double %r24602, %r24603
+  %r24605 = call ptr @br_bool(i1 %r24604)
+  store ptr %r24605, ptr %b_short_24593
+  br label %end24593
+end24593:
+  %r24606 = load ptr, ptr %b_short_24593
+  %r24607 = call i1 @truth(ptr %r24606)
+  br i1 %r24607, label %yes24589, label %no24589
+yes24589:
+  %r24609 = load ptr, ptr %b_files
+  %r24610 = call ptr @rt(i32 68, ptr %r24609, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24611 = call i64 @br_size(ptr %r24610)
+  %r24612 = call ptr @br_items(ptr %r24610)
+  store i64 0, ptr %index24608
+  br label %test24608
+test24608:
+  %r24613 = load i64, ptr %index24608
+  %r24614 = icmp ult i64 %r24613, %r24611
+  br i1 %r24614, label %loop24608, label %exit24608
+loop24608:
+  %r24615 = getelementptr inbounds ptr, ptr %r24612, i64 %r24613
+  %r24616 = load ptr, ptr %r24615
+  store ptr %r24616, ptr %b_file
+  %r24617 = load ptr, ptr %b_file
+  %r24618 = load ptr, ptr %b_file
+  %r24619 = call ptr @rt(i32 58, ptr %r24618, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24621 = load ptr, ptr @br_error
+  %r24622 = icmp ne ptr %r24621, null
+  br i1 %r24622, label %traceok24620, label %ok24620
+traceok24620:
+  call void @br_trace(ptr @s24623)
+  br label %error
+ok24620:
+  %r24624 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24625 = call ptr @rt(i32 69, ptr %r24619, ptr %r24624, ptr null, ptr null, ptr null, ptr null)
+  %r24626 = load ptr, ptr %b_project_counts
+  %r24627 = call ptr @f_count_words(ptr %r24617, ptr %r24625, ptr %r24626)
+  %r24629 = load ptr, ptr @br_error
+  %r24630 = icmp ne ptr %r24629, null
+  br i1 %r24630, label %traceok24628, label %ok24628
+traceok24628:
+  call void @br_trace(ptr @s24623)
+  br label %error
+ok24628:
+  %r24631 = load i64, ptr %index24608
+  %r24632 = add nuw i64 %r24631, 1
+  store i64 %r24632, ptr %index24608
+  br label %test24608
+exit24608:
+  br label %done24589
+no24589:
+  br label %done24589
+done24589:
+  %r24634 = call ptr @rt(i32 73, ptr @s24633, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24634, ptr %b_doc
+  %r24636 = load ptr, ptr %b_files
+  %r24637 = call ptr @rt(i32 68, ptr %r24636, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24638 = call i64 @br_size(ptr %r24637)
+  %r24639 = call ptr @br_items(ptr %r24637)
+  store i64 0, ptr %index24635
+  br label %test24635
+test24635:
+  %r24640 = load i64, ptr %index24635
+  %r24641 = icmp ult i64 %r24640, %r24638
+  br i1 %r24641, label %loop24635, label %exit24635
+loop24635:
+  %r24642 = getelementptr inbounds ptr, ptr %r24639, i64 %r24640
+  %r24643 = load ptr, ptr %r24642
+  store ptr %r24643, ptr %b_path
+  %r24645 = load ptr, ptr %b_action
+  %r24646 = call ptr @rt(i32 73, ptr @s12854, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24647 = call ptr @rt(i32 8, ptr %r24645, ptr %r24646, ptr null, ptr null, ptr null, ptr null)
+  %r24648 = call i1 @truth(ptr %r24647)
+  br i1 %r24648, label %yes24644, label %no24644
+yes24644:
+  %r24649 = call ptr @f_reset_analysis()
+  %r24651 = load ptr, ptr @br_error
+  %r24652 = icmp ne ptr %r24651, null
+  br i1 %r24652, label %traceok24650, label %ok24650
+traceok24650:
+  call void @br_trace(ptr @s24653)
+  br label %error
+ok24650:
+  %r24654 = load ptr, ptr @b_mode
+  %r24655 = call ptr @rt(i32 73, ptr @s12854, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24655, ptr @b_mode
+  %r24656 = load ptr, ptr %b_path
+  %r24657 = call ptr @f_load_file(ptr %r24656)
+  %r24659 = load ptr, ptr @br_error
+  %r24660 = icmp ne ptr %r24659, null
+  br i1 %r24660, label %traceok24658, label %ok24658
+traceok24658:
+  call void @br_trace(ptr @s24661)
+  br label %error
+ok24658:
+  %r24662 = call ptr @f_generate()
+  %r24664 = load ptr, ptr @br_error
+  %r24665 = icmp ne ptr %r24664, null
+  br i1 %r24665, label %traceok24663, label %ok24663
+traceok24663:
+  call void @br_trace(ptr @s24666)
+  br label %error
+ok24663:
+  %r24668 = call ptr @rt(i32 73, ptr @s24667, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24669 = load ptr, ptr %b_path
+  %r24670 = call ptr @rt(i32 3, ptr %r24668, ptr %r24669, ptr null, ptr null, ptr null, ptr null)
+  %r24671 = call ptr @rt(i32 54, ptr %r24670, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done24644
+no24644:
+  %r24672 = load ptr, ptr %b_doc
+  %r24673 = load ptr, ptr %b_doc
+  %r24674 = load ptr, ptr %b_action
+  %r24675 = load ptr, ptr %b_path
+  %r24676 = load i1, ptr %b_check_only
+  %r24677 = load ptr, ptr %b_project_counts
+  %r24678 = call ptr @f_source_tool(ptr %r24674, ptr %r24675, i1 %r24676, ptr %r24677)
+  %r24680 = load ptr, ptr @br_error
+  %r24681 = icmp ne ptr %r24680, null
+  br i1 %r24681, label %traceok24679, label %ok24679
+traceok24679:
+  call void @br_trace(ptr @s24682)
+  br label %error
+ok24679:
+  %r24683 = call ptr @rt(i32 3, ptr %r24673, ptr %r24678, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24683, ptr %b_doc
+  br label %done24644
+done24644:
+  %r24684 = load i64, ptr %index24635
+  %r24685 = add nuw i64 %r24684, 1
+  store i64 %r24685, ptr %index24635
+  br label %test24635
+exit24635:
+  %r24687 = load ptr, ptr %b_action
+  %r24688 = call ptr @rt(i32 73, ptr @s23634, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24689 = call ptr @rt(i32 8, ptr %r24687, ptr %r24688, ptr null, ptr null, ptr null, ptr null)
   %r24690 = call i1 @truth(ptr %r24689)
-  ret i1 %r24690
-after24691:
+  br i1 %r24690, label %yes24686, label %no24686
+yes24686:
+  %r24692 = call ptr @rt(i32 73, ptr @s24691, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24693 = load ptr, ptr %b_doc
+  %r24694 = call ptr @rt(i32 79, ptr %r24692, ptr %r24693, ptr null, ptr null, ptr null, ptr null)
+  %r24696 = load ptr, ptr @br_error
+  %r24697 = icmp ne ptr %r24696, null
+  br i1 %r24697, label %traceok24695, label %ok24695
+traceok24695:
+  call void @br_trace(ptr @s24698)
+  br label %error
+ok24695:
+  %r24699 = call ptr @rt(i32 73, ptr @s24691, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24700 = call ptr @rt(i32 54, ptr %r24699, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done24686
+no24686:
+  br label %done24686
+done24686:
+  br label %done24443
+no24443:
+  br label %done24443
+done24443:
+  %r24702 = load ptr, ptr %b_action
+  %r24704 = call ptr @rt(i32 73, ptr @s24703, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24705 = call ptr @rt(i32 8, ptr %r24702, ptr %r24704, ptr null, ptr null, ptr null, ptr null)
+  %r24706 = call i1 @truth(ptr %r24705)
+  br i1 %r24706, label %yes24701, label %no24701
+yes24701:
+  %r24707 = load ptr, ptr %b_argv
+  %r24708 = call ptr @f_benchmark(ptr %r24707)
+  %r24710 = load ptr, ptr @br_error
+  %r24711 = icmp ne ptr %r24710, null
+  br i1 %r24711, label %traceok24709, label %ok24709
+traceok24709:
+  call void @br_trace(ptr @s24712)
+  br label %error
+ok24709:
+  br label %done24701
+no24701:
+  br label %done24701
+done24701:
+  %r24714 = load ptr, ptr %b_action
+  %r24716 = call ptr @rt(i32 73, ptr @s24715, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24717 = call ptr @rt(i32 8, ptr %r24714, ptr %r24716, ptr null, ptr null, ptr null, ptr null)
+  %r24718 = call i1 @truth(ptr %r24717)
+  br i1 %r24718, label %yes24713, label %no24713
+yes24713:
+  %r24720 = call ptr @rt(i32 73, ptr @s24719, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24721 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24722 = call ptr @rt(i32 3, ptr %r24720, ptr %r24721, ptr null, ptr null, ptr null, ptr null)
+  %r24723 = call ptr @rt(i32 54, ptr %r24722, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24725 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24727 = call ptr @rt(i32 73, ptr @s24726, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24728 = call ptr @rt(i32 55, ptr %r24725, ptr %r24727, ptr %r24727, ptr null, ptr null, ptr null)
+  %r24730 = call ptr @rt(i32 73, ptr @s24729, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24731 = call ptr @rt(i32 55, ptr %r24725, ptr %r24730, ptr %r24730, ptr null, ptr null, ptr null)
+  %r24733 = call ptr @rt(i32 73, ptr @s24732, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24734 = call ptr @rt(i32 55, ptr %r24725, ptr %r24733, ptr %r24733, ptr null, ptr null, ptr null)
+  %r24736 = call ptr @rt(i32 73, ptr @s24735, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24737 = call ptr @rt(i32 55, ptr %r24725, ptr %r24736, ptr %r24736, ptr null, ptr null, ptr null)
+  %r24738 = call ptr @rt(i32 73, ptr @s20996, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24739 = call ptr @rt(i32 55, ptr %r24725, ptr %r24738, ptr %r24738, ptr null, ptr null, ptr null)
+  %r24741 = call ptr @rt(i32 73, ptr @s24740, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24742 = call ptr @rt(i32 55, ptr %r24725, ptr %r24741, ptr %r24741, ptr null, ptr null, ptr null)
+  %r24743 = call ptr @rt(i32 68, ptr %r24725, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24744 = call i64 @br_size(ptr %r24743)
+  %r24745 = call ptr @br_items(ptr %r24743)
+  store i64 0, ptr %index24724
+  br label %test24724
+test24724:
+  %r24746 = load i64, ptr %index24724
+  %r24747 = icmp ult i64 %r24746, %r24744
+  br i1 %r24747, label %loop24724, label %exit24724
+loop24724:
+  %r24748 = getelementptr inbounds ptr, ptr %r24745, i64 %r24746
+  %r24749 = load ptr, ptr %r24748
+  store ptr %r24749, ptr %b_tool
+  %r24751 = call ptr @rt(i32 73, ptr @s24750, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24752 = load ptr, ptr %b_tool
+  %r24753 = call ptr @rt(i32 3, ptr %r24751, ptr %r24752, ptr null, ptr null, ptr null, ptr null)
+  %r24755 = call ptr @rt(i32 73, ptr @s24754, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24756 = call ptr @rt(i32 3, ptr %r24753, ptr %r24755, ptr null, ptr null, ptr null, ptr null)
+  %r24757 = call ptr @rt(i32 62, ptr %r24756, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24757, ptr %b_status
+  %r24758 = load ptr, ptr %b_tool
+  %r24759 = load ptr, ptr %b_status
+  %r24760 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24761 = call double @br_float(ptr %r24759)
+  %r24762 = call double @br_float(ptr %r24760)
+  %r24763 = fcmp oeq double %r24761, %r24762
+  %r24764 = call ptr @br_bool(i1 %r24763)
+  %r24766 = call ptr @rt(i32 73, ptr @s24765, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24768 = call ptr @rt(i32 73, ptr @s24767, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24769 = call i1 @truth(ptr %r24764)
+  %r24770 = call ptr @f_choose(i1 %r24769, ptr %r24766, ptr %r24768)
+  %r24772 = load ptr, ptr @br_error
+  %r24773 = icmp ne ptr %r24772, null
+  br i1 %r24773, label %traceok24771, label %ok24771
+traceok24771:
+  call void @br_trace(ptr @s24774)
+  br label %error
+ok24771:
+  %r24775 = call ptr @rt(i32 3, ptr %r24758, ptr %r24770, ptr null, ptr null, ptr null, ptr null)
+  %r24776 = call ptr @rt(i32 54, ptr %r24775, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24777 = load i64, ptr %index24724
+  %r24778 = add nuw i64 %r24777, 1
+  store i64 %r24778, ptr %index24724
+  br label %test24724
+exit24724:
+  %r24780 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24782 = call ptr @rt(i32 73, ptr @s24781, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24783 = call ptr @rt(i32 55, ptr %r24780, ptr %r24782, ptr %r24782, ptr null, ptr null, ptr null)
+  %r24785 = call ptr @rt(i32 73, ptr @s24784, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24786 = call ptr @rt(i32 55, ptr %r24780, ptr %r24785, ptr %r24785, ptr null, ptr null, ptr null)
+  %r24788 = call ptr @rt(i32 73, ptr @s24787, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24789 = call ptr @rt(i32 55, ptr %r24780, ptr %r24788, ptr %r24788, ptr null, ptr null, ptr null)
+  %r24791 = call ptr @rt(i32 73, ptr @s24790, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24792 = call ptr @rt(i32 55, ptr %r24780, ptr %r24791, ptr %r24791, ptr null, ptr null, ptr null)
+  %r24794 = call ptr @rt(i32 73, ptr @s24793, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24795 = call ptr @rt(i32 55, ptr %r24780, ptr %r24794, ptr %r24794, ptr null, ptr null, ptr null)
+  %r24796 = call ptr @rt(i32 68, ptr %r24780, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24797 = call i64 @br_size(ptr %r24796)
+  %r24798 = call ptr @br_items(ptr %r24796)
+  store i64 0, ptr %index24779
+  br label %test24779
+test24779:
+  %r24799 = load i64, ptr %index24779
+  %r24800 = icmp ult i64 %r24799, %r24797
+  br i1 %r24800, label %loop24779, label %exit24779
+loop24779:
+  %r24801 = getelementptr inbounds ptr, ptr %r24798, i64 %r24799
+  %r24802 = load ptr, ptr %r24801
+  store ptr %r24802, ptr %b_dep
+  %r24804 = call ptr @rt(i32 73, ptr @s24803, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24805 = load ptr, ptr %b_dep
+  %r24806 = call ptr @rt(i32 3, ptr %r24804, ptr %r24805, ptr null, ptr null, ptr null, ptr null)
+  %r24808 = call ptr @rt(i32 73, ptr @s24807, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24809 = call ptr @rt(i32 3, ptr %r24806, ptr %r24808, ptr null, ptr null, ptr null, ptr null)
+  %r24810 = call ptr @rt(i32 62, ptr %r24809, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24810, ptr %b_state
+  %r24811 = load ptr, ptr %b_dep
+  %r24812 = load ptr, ptr %b_state
+  %r24813 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24814 = call double @br_float(ptr %r24812)
+  %r24815 = call double @br_float(ptr %r24813)
+  %r24816 = fcmp oeq double %r24814, %r24815
+  %r24817 = call ptr @br_bool(i1 %r24816)
+  %r24818 = call ptr @rt(i32 73, ptr @s24765, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24820 = call ptr @rt(i32 73, ptr @s24819, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24821 = call i1 @truth(ptr %r24817)
+  %r24822 = call ptr @f_choose(i1 %r24821, ptr %r24818, ptr %r24820)
+  %r24824 = load ptr, ptr @br_error
+  %r24825 = icmp ne ptr %r24824, null
+  br i1 %r24825, label %traceok24823, label %ok24823
+traceok24823:
+  call void @br_trace(ptr @s24826)
+  br label %error
+ok24823:
+  %r24827 = call ptr @rt(i32 3, ptr %r24811, ptr %r24822, ptr null, ptr null, ptr null, ptr null)
+  %r24828 = call ptr @rt(i32 54, ptr %r24827, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24829 = load i64, ptr %index24779
+  %r24830 = add nuw i64 %r24829, 1
+  store i64 %r24830, ptr %index24779
+  br label %test24779
+exit24779:
+  %r24832 = load ptr, ptr @b_targets
+  %r24833 = call ptr @rt(i32 42, ptr %r24832, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24834 = call ptr @rt(i32 68, ptr %r24833, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24835 = call i64 @br_size(ptr %r24834)
+  %r24836 = call ptr @br_items(ptr %r24834)
+  store i64 0, ptr %index24831
+  br label %test24831
+test24831:
+  %r24837 = load i64, ptr %index24831
+  %r24838 = icmp ult i64 %r24837, %r24835
+  br i1 %r24838, label %loop24831, label %exit24831
+loop24831:
+  %r24839 = getelementptr inbounds ptr, ptr %r24836, i64 %r24837
+  %r24840 = load ptr, ptr %r24839
+  store ptr %r24840, ptr %b_platform
+  %r24842 = call ptr @rt(i32 73, ptr @s24841, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24843 = load ptr, ptr @b_targets
+  %r24844 = load ptr, ptr %b_platform
+  %r24845 = call ptr @rt(i32 34, ptr %r24843, ptr %r24844, ptr null, ptr null, ptr null, ptr null)
+  %r24847 = load ptr, ptr @br_error
+  %r24848 = icmp ne ptr %r24847, null
+  br i1 %r24848, label %traceok24846, label %ok24846
+traceok24846:
+  call void @br_trace(ptr @s24849)
+  br label %error
+ok24846:
+  %r24850 = call ptr @rt(i32 3, ptr %r24842, ptr %r24845, ptr null, ptr null, ptr null, ptr null)
+  %r24852 = call ptr @rt(i32 73, ptr @s24851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24853 = call ptr @rt(i32 3, ptr %r24850, ptr %r24852, ptr null, ptr null, ptr null, ptr null)
+  %r24854 = call ptr @rt(i32 62, ptr %r24853, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24854, ptr %b_available
+  %r24855 = load ptr, ptr %b_platform
+  %r24856 = load ptr, ptr %b_available
+  %r24857 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24858 = call double @br_float(ptr %r24856)
+  %r24859 = call double @br_float(ptr %r24857)
+  %r24860 = fcmp oeq double %r24858, %r24859
+  %r24861 = call ptr @br_bool(i1 %r24860)
+  %r24863 = call ptr @rt(i32 73, ptr @s24862, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24865 = call ptr @rt(i32 73, ptr @s24864, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24866 = call i1 @truth(ptr %r24861)
+  %r24867 = call ptr @f_choose(i1 %r24866, ptr %r24863, ptr %r24865)
+  %r24869 = load ptr, ptr @br_error
+  %r24870 = icmp ne ptr %r24869, null
+  br i1 %r24870, label %traceok24868, label %ok24868
+traceok24868:
+  call void @br_trace(ptr @s24871)
+  br label %error
+ok24868:
+  %r24872 = call ptr @rt(i32 3, ptr %r24855, ptr %r24867, ptr null, ptr null, ptr null, ptr null)
+  %r24873 = call ptr @rt(i32 54, ptr %r24872, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24874 = load i64, ptr %index24831
+  %r24875 = add nuw i64 %r24874, 1
+  store i64 %r24875, ptr %index24831
+  br label %test24831
+exit24831:
+  br label %done24713
+no24713:
+  br label %done24713
+done24713:
+  %r24876 = load i1, ptr %b_source_action
+  %r24878 = call ptr @br_bool(i1 %r24876)
+  store ptr %r24878, ptr %b_short_24877
+  br i1 %r24876, label %end24877, label %rhs24877
+rhs24877:
+  %r24879 = load ptr, ptr %b_action
+  %r24880 = call ptr @rt(i32 73, ptr @s24715, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24881 = call ptr @rt(i32 8, ptr %r24879, ptr %r24880, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24881, ptr %b_short_24877
+  br label %end24877
+end24877:
+  %r24882 = load ptr, ptr %b_short_24877
+  store ptr %r24882, ptr %b_short_24883
+  %r24884 = call i1 @truth(ptr %r24882)
+  br i1 %r24884, label %end24883, label %rhs24883
+rhs24883:
+  %r24885 = load ptr, ptr %b_action
+  %r24886 = call ptr @rt(i32 73, ptr @s24703, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24887 = call ptr @rt(i32 8, ptr %r24885, ptr %r24886, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24887, ptr %b_short_24883
+  br label %end24883
+end24883:
+  %r24888 = load ptr, ptr %b_short_24883
+  %r24889 = call i1 @truth(ptr %r24888)
+  ret i1 %r24889
+after24890:
   ret i1 zeroinitializer
 error:
   ret i1 zeroinitializer
 }
-@s24695 = private unnamed_addr constant [5 x i8] c"'\5C''\00"
+@s24894 = private unnamed_addr constant [5 x i8] c"'\5C''\00"
 define ptr @f_shell(ptr %p0) {
   %b_path = alloca ptr
   store ptr %p0, ptr %b_path
-  %r24692 = call ptr @rt(i32 73, ptr @s928, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24693 = load ptr, ptr %b_path
-  %r24694 = call ptr @rt(i32 73, ptr @s928, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24696 = call ptr @rt(i32 73, ptr @s24695, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24697 = call ptr @rt(i32 61, ptr %r24693, ptr %r24694, ptr %r24696, ptr null, ptr null, ptr null)
-  %r24698 = call ptr @rt(i32 3, ptr %r24692, ptr %r24697, ptr null, ptr null, ptr null, ptr null)
-  %r24699 = call ptr @rt(i32 73, ptr @s928, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24700 = call ptr @rt(i32 3, ptr %r24698, ptr %r24699, ptr null, ptr null, ptr null, ptr null)
-  ret ptr %r24700
-after24701:
+  %r24891 = call ptr @rt(i32 73, ptr @s928, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24892 = load ptr, ptr %b_path
+  %r24893 = call ptr @rt(i32 73, ptr @s928, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24895 = call ptr @rt(i32 73, ptr @s24894, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24896 = call ptr @rt(i32 61, ptr %r24892, ptr %r24893, ptr %r24895, ptr null, ptr null, ptr null)
+  %r24897 = call ptr @rt(i32 3, ptr %r24891, ptr %r24896, ptr null, ptr null, ptr null, ptr null)
+  %r24898 = call ptr @rt(i32 73, ptr @s928, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24899 = call ptr @rt(i32 3, ptr %r24897, ptr %r24898, ptr null, ptr null, ptr null, ptr null)
+  ret ptr %r24899
+after24900:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s24710 = private unnamed_addr constant [20 x i8] c"cli.brz:6 in f_stem\00"
-@s24719 = private unnamed_addr constant [20 x i8] c"cli.brz:7 in f_stem\00"
+@s24909 = private unnamed_addr constant [20 x i8] c"cli.brz:6 in f_stem\00"
+@s24918 = private unnamed_addr constant [20 x i8] c"cli.brz:7 in f_stem\00"
 define ptr @f_stem(ptr %p0) {
   %b_path = alloca ptr
   %b_pieces = alloca ptr
   %b_last = alloca ptr
   store ptr %p0, ptr %b_path
-  %r24702 = load ptr, ptr %b_path
-  %r24703 = call ptr @rt(i32 73, ptr @s145, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24704 = call ptr @rt(i32 69, ptr %r24702, ptr %r24703, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24704, ptr %b_pieces
-  %r24705 = load ptr, ptr %b_pieces
-  %r24706 = call ptr @rt(i32 53, ptr %r24705, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24708 = load ptr, ptr @br_error
-  %r24709 = icmp ne ptr %r24708, null
-  br i1 %r24709, label %traceok24707, label %ok24707
-traceok24707:
-  call void @br_trace(ptr @s24710)
+  %r24901 = load ptr, ptr %b_path
+  %r24902 = call ptr @rt(i32 73, ptr @s145, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24903 = call ptr @rt(i32 69, ptr %r24901, ptr %r24902, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24903, ptr %b_pieces
+  %r24904 = load ptr, ptr %b_pieces
+  %r24905 = call ptr @rt(i32 53, ptr %r24904, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24907 = load ptr, ptr @br_error
+  %r24908 = icmp ne ptr %r24907, null
+  br i1 %r24908, label %traceok24906, label %ok24906
+traceok24906:
+  call void @br_trace(ptr @s24909)
   br label %error
-ok24707:
-  store ptr %r24706, ptr %b_last
-  %r24711 = load ptr, ptr %b_last
-  %r24712 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24713 = call ptr @rt(i32 69, ptr %r24711, ptr %r24712, ptr null, ptr null, ptr null, ptr null)
-  %r24714 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24715 = call ptr @rt(i32 34, ptr %r24713, ptr %r24714, ptr null, ptr null, ptr null, ptr null)
-  %r24717 = load ptr, ptr @br_error
-  %r24718 = icmp ne ptr %r24717, null
-  br i1 %r24718, label %traceok24716, label %ok24716
-traceok24716:
-  call void @br_trace(ptr @s24719)
+ok24906:
+  store ptr %r24905, ptr %b_last
+  %r24910 = load ptr, ptr %b_last
+  %r24911 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24912 = call ptr @rt(i32 69, ptr %r24910, ptr %r24911, ptr null, ptr null, ptr null, ptr null)
+  %r24913 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24914 = call ptr @rt(i32 34, ptr %r24912, ptr %r24913, ptr null, ptr null, ptr null, ptr null)
+  %r24916 = load ptr, ptr @br_error
+  %r24917 = icmp ne ptr %r24916, null
+  br i1 %r24917, label %traceok24915, label %ok24915
+traceok24915:
+  call void @br_trace(ptr @s24918)
   br label %error
-ok24716:
-  ret ptr %r24715
-after24720:
+ok24915:
+  ret ptr %r24914
+after24919:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s24728 = private unnamed_addr constant [24 x i8] c"cli.brz:10 in f_command\00"
-@s24757 = private unnamed_addr constant [45 x i8] c"expected build, run, test, web, unity or lsp\00"
-@s24764 = private unnamed_addr constant [24 x i8] c"cli.brz:13 in f_command\00"
-@s24781 = private unnamed_addr constant [24 x i8] c"cli.brz:22 in f_command\00"
-@s24793 = private unnamed_addr constant [24 x i8] c"cli.brz:23 in f_command\00"
-@s24805 = private unnamed_addr constant [24 x i8] c"cli.brz:25 in f_command\00"
-@s24817 = private unnamed_addr constant [9 x i8] c"--target\00"
-@s24833 = private unnamed_addr constant [24 x i8] c"cli.brz:31 in f_command\00"
-@s24838 = private unnamed_addr constant [15 x i8] c"missing target\00"
-@s24852 = private unnamed_addr constant [24 x i8] c"cli.brz:32 in f_command\00"
-@s24858 = private unnamed_addr constant [4 x i8] c"-O0\00"
-@s24864 = private unnamed_addr constant [8 x i8] c"--debug\00"
-@s24870 = private unnamed_addr constant [7 x i8] c"-O0 -g\00"
-@s24881 = private unnamed_addr constant [12 x i8] c"--emit-llvm\00"
-@s24887 = private unnamed_addr constant [14 x i8] c"--emit-object\00"
-@s24903 = private unnamed_addr constant [24 x i8] c"cli.brz:39 in f_command\00"
-@s24909 = private unnamed_addr constant [12 x i8] c"--dev-build\00"
-@s24918 = private unnamed_addr constant [11 x i8] c"--portable\00"
-@s24930 = private unnamed_addr constant [9 x i8] c"--native\00"
-@s24944 = private unnamed_addr constant [9 x i8] c"--output\00"
-@s24961 = private unnamed_addr constant [24 x i8] c"cli.brz:50 in f_command\00"
-@s24966 = private unnamed_addr constant [15 x i8] c"missing output\00"
-@s24980 = private unnamed_addr constant [24 x i8] c"cli.brz:51 in f_command\00"
-@s25020 = private unnamed_addr constant [20 x i8] c"unsupported target \00"
-@s25029 = private unnamed_addr constant [24 x i8] c"cli.brz:60 in f_command\00"
-@s25045 = private unnamed_addr constant [27 x i8] c"run requires a host binary\00"
-@s25052 = private unnamed_addr constant [24 x i8] c"cli.brz:61 in f_command\00"
-@s25069 = private unnamed_addr constant [24 x i8] c"cli.brz:63 in f_command\00"
-@s25095 = private unnamed_addr constant [24 x i8] c"cli.brz:65 in f_command\00"
-@s25108 = private unnamed_addr constant [24 x i8] c"cli.brz:66 in f_command\00"
-@s25116 = private unnamed_addr constant [24 x i8] c"cli.brz:67 in f_command\00"
-@s25124 = private unnamed_addr constant [6 x i8] c"entry\00"
-@s25132 = private unnamed_addr constant [5 x i8] c"name\00"
-@s25140 = private unnamed_addr constant [7 x i8] c"target\00"
-@s25181 = private unnamed_addr constant [38 x i8] c"expected a .brz source or breeze.toml\00"
-@s25188 = private unnamed_addr constant [24 x i8] c"cli.brz:78 in f_command\00"
-@s25200 = private unnamed_addr constant [24 x i8] c"cli.brz:80 in f_command\00"
-@s25231 = private unnamed_addr constant [24 x i8] c"cli.brz:84 in f_command\00"
-@s25248 = private unnamed_addr constant [4 x i8] c".cs\00"
-@s25256 = private unnamed_addr constant [4 x i8] c".js\00"
-@s25273 = private unnamed_addr constant [24 x i8] c"cli.brz:89 in f_command\00"
-@s25274 = private unnamed_addr constant [7 x i8] c"build/\00"
-@s25295 = private unnamed_addr constant [19 x i8] c"unsafe output path\00"
-@s25302 = private unnamed_addr constant [24 x i8] c"cli.brz:90 in f_command\00"
-@s25309 = private unnamed_addr constant [24 x i8] c"cli.brz:91 in f_command\00"
-@s25325 = private unnamed_addr constant [33 x i8] c"expected a C# component filename\00"
-@s25332 = private unnamed_addr constant [24 x i8] c"cli.brz:93 in f_command\00"
-@s25349 = private unnamed_addr constant [24 x i8] c"cli.brz:95 in f_command\00"
-@s25350 = private unnamed_addr constant [23 x i8] c"invalid component name\00"
-@s25366 = private unnamed_addr constant [22 x i8] c"expected .html output\00"
-@s25373 = private unnamed_addr constant [24 x i8] c"cli.brz:97 in f_command\00"
-@s25385 = private unnamed_addr constant [28 x i8] c"command -v clang >/dev/null\00"
-@s25393 = private unnamed_addr constant [49 x i8] c"clang missing. Install Clang and the target SDK.\00"
-@s25400 = private unnamed_addr constant [24 x i8] c"cli.brz:99 in f_command\00"
-@s25406 = private unnamed_addr constant [25 x i8] c"cli.brz:100 in f_command\00"
-@s25411 = private unnamed_addr constant [25 x i8] c"cli.brz:101 in f_command\00"
-@s25422 = private unnamed_addr constant [25 x i8] c"cli.brz:103 in f_command\00"
-@s25428 = private unnamed_addr constant [10 x i8] c"mkdir -p \00"
-@s25435 = private unnamed_addr constant [25 x i8] c"cli.brz:105 in f_command\00"
-@s25443 = private unnamed_addr constant [31 x i8] c"cannot create output directory\00"
-@s25462 = private unnamed_addr constant [25 x i8] c"cli.brz:107 in f_command\00"
-@s25474 = private unnamed_addr constant [25 x i8] c"cli.brz:110 in f_command\00"
-@s25485 = private unnamed_addr constant [25 x i8] c"cli.brz:112 in f_command\00"
-@s25502 = private unnamed_addr constant [6 x i8] c"linux\00"
-@s25505 = private unnamed_addr constant [10 x i8] c"xdg-open \00"
-@s25510 = private unnamed_addr constant [7 x i8] c"start \00"
-@s25512 = private unnamed_addr constant [6 x i8] c"open \00"
-@s25519 = private unnamed_addr constant [25 x i8] c"cli.brz:114 in f_command\00"
-@s25538 = private unnamed_addr constant [23 x i8] c"could not open browser\00"
+@s24927 = private unnamed_addr constant [24 x i8] c"cli.brz:10 in f_command\00"
+@s24956 = private unnamed_addr constant [45 x i8] c"expected build, run, test, web, unity or lsp\00"
+@s24963 = private unnamed_addr constant [24 x i8] c"cli.brz:13 in f_command\00"
+@s24980 = private unnamed_addr constant [24 x i8] c"cli.brz:22 in f_command\00"
+@s24992 = private unnamed_addr constant [24 x i8] c"cli.brz:23 in f_command\00"
+@s25004 = private unnamed_addr constant [24 x i8] c"cli.brz:25 in f_command\00"
+@s25016 = private unnamed_addr constant [9 x i8] c"--target\00"
+@s25032 = private unnamed_addr constant [24 x i8] c"cli.brz:31 in f_command\00"
+@s25037 = private unnamed_addr constant [15 x i8] c"missing target\00"
+@s25051 = private unnamed_addr constant [24 x i8] c"cli.brz:32 in f_command\00"
+@s25057 = private unnamed_addr constant [4 x i8] c"-O0\00"
+@s25063 = private unnamed_addr constant [8 x i8] c"--debug\00"
+@s25069 = private unnamed_addr constant [7 x i8] c"-O0 -g\00"
+@s25080 = private unnamed_addr constant [12 x i8] c"--emit-llvm\00"
+@s25086 = private unnamed_addr constant [14 x i8] c"--emit-object\00"
+@s25102 = private unnamed_addr constant [24 x i8] c"cli.brz:39 in f_command\00"
+@s25108 = private unnamed_addr constant [12 x i8] c"--dev-build\00"
+@s25117 = private unnamed_addr constant [11 x i8] c"--portable\00"
+@s25129 = private unnamed_addr constant [9 x i8] c"--native\00"
+@s25143 = private unnamed_addr constant [9 x i8] c"--output\00"
+@s25160 = private unnamed_addr constant [24 x i8] c"cli.brz:50 in f_command\00"
+@s25165 = private unnamed_addr constant [15 x i8] c"missing output\00"
+@s25179 = private unnamed_addr constant [24 x i8] c"cli.brz:51 in f_command\00"
+@s25219 = private unnamed_addr constant [20 x i8] c"unsupported target \00"
+@s25228 = private unnamed_addr constant [24 x i8] c"cli.brz:60 in f_command\00"
+@s25244 = private unnamed_addr constant [27 x i8] c"run requires a host binary\00"
+@s25251 = private unnamed_addr constant [24 x i8] c"cli.brz:61 in f_command\00"
+@s25268 = private unnamed_addr constant [24 x i8] c"cli.brz:63 in f_command\00"
+@s25294 = private unnamed_addr constant [24 x i8] c"cli.brz:65 in f_command\00"
+@s25307 = private unnamed_addr constant [24 x i8] c"cli.brz:66 in f_command\00"
+@s25315 = private unnamed_addr constant [24 x i8] c"cli.brz:67 in f_command\00"
+@s25323 = private unnamed_addr constant [6 x i8] c"entry\00"
+@s25331 = private unnamed_addr constant [5 x i8] c"name\00"
+@s25339 = private unnamed_addr constant [7 x i8] c"target\00"
+@s25380 = private unnamed_addr constant [38 x i8] c"expected a .brz source or breeze.toml\00"
+@s25387 = private unnamed_addr constant [24 x i8] c"cli.brz:78 in f_command\00"
+@s25399 = private unnamed_addr constant [24 x i8] c"cli.brz:80 in f_command\00"
+@s25430 = private unnamed_addr constant [24 x i8] c"cli.brz:84 in f_command\00"
+@s25447 = private unnamed_addr constant [4 x i8] c".cs\00"
+@s25455 = private unnamed_addr constant [4 x i8] c".js\00"
+@s25472 = private unnamed_addr constant [24 x i8] c"cli.brz:89 in f_command\00"
+@s25473 = private unnamed_addr constant [7 x i8] c"build/\00"
+@s25494 = private unnamed_addr constant [19 x i8] c"unsafe output path\00"
+@s25501 = private unnamed_addr constant [24 x i8] c"cli.brz:90 in f_command\00"
+@s25508 = private unnamed_addr constant [24 x i8] c"cli.brz:91 in f_command\00"
+@s25524 = private unnamed_addr constant [33 x i8] c"expected a C# component filename\00"
+@s25531 = private unnamed_addr constant [24 x i8] c"cli.brz:93 in f_command\00"
+@s25548 = private unnamed_addr constant [24 x i8] c"cli.brz:95 in f_command\00"
+@s25549 = private unnamed_addr constant [23 x i8] c"invalid component name\00"
+@s25565 = private unnamed_addr constant [22 x i8] c"expected .html output\00"
+@s25572 = private unnamed_addr constant [24 x i8] c"cli.brz:97 in f_command\00"
+@s25584 = private unnamed_addr constant [28 x i8] c"command -v clang >/dev/null\00"
+@s25592 = private unnamed_addr constant [49 x i8] c"clang missing. Install Clang and the target SDK.\00"
+@s25599 = private unnamed_addr constant [24 x i8] c"cli.brz:99 in f_command\00"
+@s25605 = private unnamed_addr constant [25 x i8] c"cli.brz:100 in f_command\00"
+@s25610 = private unnamed_addr constant [25 x i8] c"cli.brz:101 in f_command\00"
+@s25621 = private unnamed_addr constant [25 x i8] c"cli.brz:103 in f_command\00"
+@s25627 = private unnamed_addr constant [10 x i8] c"mkdir -p \00"
+@s25634 = private unnamed_addr constant [25 x i8] c"cli.brz:105 in f_command\00"
+@s25642 = private unnamed_addr constant [31 x i8] c"cannot create output directory\00"
+@s25661 = private unnamed_addr constant [25 x i8] c"cli.brz:107 in f_command\00"
+@s25673 = private unnamed_addr constant [25 x i8] c"cli.brz:110 in f_command\00"
+@s25684 = private unnamed_addr constant [25 x i8] c"cli.brz:112 in f_command\00"
+@s25701 = private unnamed_addr constant [6 x i8] c"linux\00"
+@s25704 = private unnamed_addr constant [10 x i8] c"xdg-open \00"
+@s25709 = private unnamed_addr constant [7 x i8] c"start \00"
+@s25711 = private unnamed_addr constant [6 x i8] c"open \00"
+@s25718 = private unnamed_addr constant [25 x i8] c"cli.brz:114 in f_command\00"
+@s25737 = private unnamed_addr constant [23 x i8] c"could not open browser\00"
 define ptr @f_command(ptr %p0) {
   %b_argv = alloca ptr
-  %b_short_24739 = alloca ptr
-  %b_short_24745 = alloca ptr
-  %b_short_24751 = alloca ptr
+  %b_short_24938 = alloca ptr
+  %b_short_24944 = alloca ptr
+  %b_short_24950 = alloca ptr
   %b_src = alloca ptr
   %b_dest = alloca ptr
   %b_params = alloca ptr
@@ -41683,415 +42037,123 @@ define ptr @f_command(ptr %p0) {
   %b_index = alloca ptr
   %b_title = alloca ptr
   %b_arg = alloca ptr
-  %b_short_24861 = alloca ptr
-  %b_short_24884 = alloca ptr
-  %b_short_24941 = alloca ptr
-  %b_short_25033 = alloca ptr
-  %b_short_25038 = alloca ptr
-  %b_short_25057 = alloca ptr
-  %index25063 = alloca i64
+  %b_short_25060 = alloca ptr
+  %b_short_25083 = alloca ptr
+  %b_short_25140 = alloca ptr
+  %b_short_25232 = alloca ptr
+  %b_short_25237 = alloca ptr
+  %b_short_25256 = alloca ptr
+  %index25262 = alloca i64
   %b_raw = alloca ptr
   %b_pair = alloca ptr
   %b_key = alloca ptr
   %b_value = alloca ptr
-  %b_short_25152 = alloca ptr
-  %b_short_25163 = alloca ptr
-  %b_short_25168 = alloca ptr
+  %b_short_25351 = alloca ptr
+  %b_short_25362 = alloca ptr
+  %b_short_25367 = alloca ptr
   %b_suffix = alloca ptr
-  %b_short_25262 = alloca ptr
-  %b_short_25289 = alloca ptr
-  %b_short_25318 = alloca ptr
-  %index25333 = alloca i64
+  %b_short_25461 = alloca ptr
+  %b_short_25488 = alloca ptr
+  %b_short_25517 = alloca ptr
+  %index25532 = alloca i64
   %b_ch = alloca ptr
-  %b_short_25378 = alloca ptr
+  %b_short_25577 = alloca ptr
   %b_body_text = alloca ptr
   %b_folder = alloca ptr
-  %b_short_25494 = alloca ptr
+  %b_short_25693 = alloca ptr
   store ptr %p0, ptr %b_argv
-  %r24721 = load ptr, ptr @b_mode
-  %r24722 = load ptr, ptr %b_argv
-  %r24723 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24724 = call ptr @rt(i32 34, ptr %r24722, ptr %r24723, ptr null, ptr null, ptr null, ptr null)
-  %r24726 = load ptr, ptr @br_error
-  %r24727 = icmp ne ptr %r24726, null
-  br i1 %r24727, label %traceok24725, label %ok24725
-traceok24725:
-  call void @br_trace(ptr @s24728)
+  %r24920 = load ptr, ptr @b_mode
+  %r24921 = load ptr, ptr %b_argv
+  %r24922 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24923 = call ptr @rt(i32 34, ptr %r24921, ptr %r24922, ptr null, ptr null, ptr null, ptr null)
+  %r24925 = load ptr, ptr @br_error
+  %r24926 = icmp ne ptr %r24925, null
+  br i1 %r24926, label %traceok24924, label %ok24924
+traceok24924:
+  call void @br_trace(ptr @s24927)
   br label %error
-ok24725:
-  store ptr %r24724, ptr @b_mode
-  %r24730 = load ptr, ptr @b_mode
-  %r24731 = call ptr @rt(i32 73, ptr @s17325, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24732 = call ptr @rt(i32 8, ptr %r24730, ptr %r24731, ptr null, ptr null, ptr null, ptr null)
-  %r24733 = call i1 @truth(ptr %r24732)
-  br i1 %r24733, label %yes24729, label %no24729
-yes24729:
-  %r24734 = load ptr, ptr @b_mode
-  %r24735 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24735, ptr @b_mode
-  br label %done24729
-no24729:
-  br label %done24729
-done24729:
-  %r24736 = load ptr, ptr @b_mode
-  %r24737 = call ptr @rt(i32 73, ptr @s23939, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24738 = call ptr @rt(i32 8, ptr %r24736, ptr %r24737, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24738, ptr %b_short_24739
-  %r24740 = call i1 @truth(ptr %r24738)
-  br i1 %r24740, label %end24739, label %rhs24739
-rhs24739:
-  %r24741 = load ptr, ptr @b_mode
-  %r24742 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24743 = call ptr @rt(i32 8, ptr %r24741, ptr %r24742, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24743, ptr %b_short_24739
-  br label %end24739
-end24739:
-  %r24744 = load ptr, ptr %b_short_24739
-  store ptr %r24744, ptr %b_short_24745
-  %r24746 = call i1 @truth(ptr %r24744)
-  br i1 %r24746, label %end24745, label %rhs24745
-rhs24745:
-  %r24747 = load ptr, ptr @b_mode
-  %r24748 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24749 = call ptr @rt(i32 8, ptr %r24747, ptr %r24748, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24749, ptr %b_short_24745
-  br label %end24745
-end24745:
-  %r24750 = load ptr, ptr %b_short_24745
-  store ptr %r24750, ptr %b_short_24751
-  %r24752 = call i1 @truth(ptr %r24750)
-  br i1 %r24752, label %end24751, label %rhs24751
-rhs24751:
-  %r24753 = load ptr, ptr @b_mode
-  %r24754 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24755 = call ptr @rt(i32 8, ptr %r24753, ptr %r24754, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24755, ptr %b_short_24751
-  br label %end24751
-end24751:
-  %r24756 = load ptr, ptr %b_short_24751
-  %r24758 = call ptr @rt(i32 73, ptr @s24757, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24759 = call i1 @truth(ptr %r24756)
-  %r24760 = call ptr @f_check(i1 %r24759, ptr %r24758)
-  %r24762 = load ptr, ptr @br_error
-  %r24763 = icmp ne ptr %r24762, null
-  br i1 %r24763, label %traceok24761, label %ok24761
-traceok24761:
-  call void @br_trace(ptr @s24764)
-  br label %error
-ok24761:
-  %r24765 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24765, ptr %b_src
-  %r24766 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24766, ptr %b_dest
-  %r24767 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24767, ptr %b_params
-  %r24768 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24769 = call i1 @truth(ptr %r24768)
-  store i1 %r24769, ptr %b_rest
-  %r24770 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24771 = call i1 @truth(ptr %r24770)
-  store i1 %r24771, ptr %b_force
-  %r24772 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24772, ptr %b_index
-  %r24773 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24773, ptr %b_title
-  br label %test24774
-test24774:
-  %r24775 = load ptr, ptr %b_index
-  %r24776 = load ptr, ptr %b_argv
-  %r24777 = call ptr @rt(i32 44, ptr %r24776, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24779 = load ptr, ptr @br_error
-  %r24780 = icmp ne ptr %r24779, null
-  br i1 %r24780, label %traceok24778, label %ok24778
-traceok24778:
-  call void @br_trace(ptr @s24781)
-  br label %error
-ok24778:
-  %r24782 = call double @br_float(ptr %r24775)
-  %r24783 = call double @br_float(ptr %r24777)
-  %r24784 = fcmp olt double %r24782, %r24783
-  %r24785 = call ptr @br_bool(i1 %r24784)
-  %r24786 = call i1 @truth(ptr %r24785)
-  br i1 %r24786, label %loop24774, label %exit24774
-loop24774:
-  %r24787 = load ptr, ptr %b_argv
-  %r24788 = load ptr, ptr %b_index
-  %r24789 = call ptr @rt(i32 34, ptr %r24787, ptr %r24788, ptr null, ptr null, ptr null, ptr null)
-  %r24791 = load ptr, ptr @br_error
-  %r24792 = icmp ne ptr %r24791, null
-  br i1 %r24792, label %traceok24790, label %ok24790
-traceok24790:
-  call void @br_trace(ptr @s24793)
-  br label %error
-ok24790:
-  store ptr %r24789, ptr %b_arg
-  %r24795 = load i1, ptr %b_rest
-  br i1 %r24795, label %yes24794, label %no24794
-yes24794:
-  %r24796 = load ptr, ptr %b_params
-  %r24797 = load ptr, ptr %b_params
-  %r24798 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24799 = call ptr @rt(i32 3, ptr %r24797, ptr %r24798, ptr null, ptr null, ptr null, ptr null)
-  %r24800 = load ptr, ptr %b_arg
-  %r24801 = call ptr @f_shell(ptr %r24800)
-  %r24803 = load ptr, ptr @br_error
-  %r24804 = icmp ne ptr %r24803, null
-  br i1 %r24804, label %traceok24802, label %ok24802
-traceok24802:
-  call void @br_trace(ptr @s24805)
-  br label %error
-ok24802:
-  %r24806 = call ptr @rt(i32 3, ptr %r24799, ptr %r24801, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24806, ptr %b_params
-  br label %done24794
-no24794:
-  %r24808 = load ptr, ptr %b_arg
-  %r24809 = call ptr @rt(i32 73, ptr @s24095, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24810 = call ptr @rt(i32 8, ptr %r24808, ptr %r24809, ptr null, ptr null, ptr null, ptr null)
-  %r24811 = call i1 @truth(ptr %r24810)
-  br i1 %r24811, label %yes24807, label %no24807
-yes24807:
-  %r24812 = load i1, ptr %b_rest
-  %r24813 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24814 = call i1 @truth(ptr %r24813)
-  store i1 %r24814, ptr %b_rest
-  br label %done24807
-no24807:
-  br label %done24807
-done24807:
-  %r24816 = load ptr, ptr %b_arg
-  %r24818 = call ptr @rt(i32 73, ptr @s24817, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24819 = call ptr @rt(i32 8, ptr %r24816, ptr %r24818, ptr null, ptr null, ptr null, ptr null)
-  %r24820 = call i1 @truth(ptr %r24819)
-  br i1 %r24820, label %yes24815, label %no24815
-yes24815:
-  %r24821 = load ptr, ptr %b_index
-  %r24822 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24823 = call double @br_float(ptr %r24821)
-  %r24824 = call double @br_float(ptr %r24822)
-  %r24825 = fadd double %r24823, %r24824
-  %r24826 = call ptr @br_num(double %r24825)
-  store ptr %r24826, ptr %b_index
-  %r24827 = load ptr, ptr %b_index
-  %r24828 = load ptr, ptr %b_argv
-  %r24829 = call ptr @rt(i32 44, ptr %r24828, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24831 = load ptr, ptr @br_error
-  %r24832 = icmp ne ptr %r24831, null
-  br i1 %r24832, label %traceok24830, label %ok24830
-traceok24830:
-  call void @br_trace(ptr @s24833)
-  br label %error
-ok24830:
-  %r24834 = call double @br_float(ptr %r24827)
-  %r24835 = call double @br_float(ptr %r24829)
-  %r24836 = fcmp olt double %r24834, %r24835
-  %r24837 = call ptr @br_bool(i1 %r24836)
-  %r24839 = call ptr @rt(i32 73, ptr @s24838, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24840 = call i1 @truth(ptr %r24837)
-  %r24841 = call ptr @f_check(i1 %r24840, ptr %r24839)
-  %r24843 = load ptr, ptr @br_error
-  %r24844 = icmp ne ptr %r24843, null
-  br i1 %r24844, label %traceok24842, label %ok24842
-traceok24842:
-  call void @br_trace(ptr @s24833)
-  br label %error
-ok24842:
-  %r24845 = load ptr, ptr @b_machine
-  %r24846 = load ptr, ptr %b_argv
-  %r24847 = load ptr, ptr %b_index
-  %r24848 = call ptr @rt(i32 34, ptr %r24846, ptr %r24847, ptr null, ptr null, ptr null, ptr null)
-  %r24850 = load ptr, ptr @br_error
-  %r24851 = icmp ne ptr %r24850, null
-  br i1 %r24851, label %traceok24849, label %ok24849
-traceok24849:
-  call void @br_trace(ptr @s24852)
-  br label %error
-ok24849:
-  store ptr %r24848, ptr @b_machine
-  %r24853 = load i1, ptr %b_force
-  %r24854 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24855 = call i1 @truth(ptr %r24854)
-  store i1 %r24855, ptr %b_force
-  br label %done24815
-no24815:
-  br label %done24815
-done24815:
-  %r24857 = load ptr, ptr %b_arg
-  %r24859 = call ptr @rt(i32 73, ptr @s24858, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24860 = call ptr @rt(i32 8, ptr %r24857, ptr %r24859, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24860, ptr %b_short_24861
-  %r24862 = call i1 @truth(ptr %r24860)
-  br i1 %r24862, label %end24861, label %rhs24861
-rhs24861:
-  %r24863 = load ptr, ptr %b_arg
-  %r24865 = call ptr @rt(i32 73, ptr @s24864, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24866 = call ptr @rt(i32 8, ptr %r24863, ptr %r24865, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24866, ptr %b_short_24861
-  br label %end24861
-end24861:
-  %r24867 = load ptr, ptr %b_short_24861
-  %r24868 = call i1 @truth(ptr %r24867)
-  br i1 %r24868, label %yes24856, label %no24856
-yes24856:
-  %r24869 = load ptr, ptr @b_optimize
-  %r24871 = call ptr @rt(i32 73, ptr @s24870, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24871, ptr @b_optimize
-  br label %done24856
-no24856:
-  br label %done24856
-done24856:
-  %r24873 = load ptr, ptr %b_arg
-  %r24874 = call ptr @rt(i32 73, ptr @s254, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24875 = call ptr @rt(i32 8, ptr %r24873, ptr %r24874, ptr null, ptr null, ptr null, ptr null)
-  %r24876 = call i1 @truth(ptr %r24875)
-  br i1 %r24876, label %yes24872, label %no24872
-yes24872:
-  %r24877 = load ptr, ptr @b_optimize
-  %r24878 = call ptr @rt(i32 73, ptr @s254, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24878, ptr @b_optimize
-  br label %done24872
-no24872:
-  br label %done24872
-done24872:
-  %r24880 = load ptr, ptr %b_arg
-  %r24882 = call ptr @rt(i32 73, ptr @s24881, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24883 = call ptr @rt(i32 8, ptr %r24880, ptr %r24882, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24883, ptr %b_short_24884
-  %r24885 = call i1 @truth(ptr %r24883)
-  br i1 %r24885, label %end24884, label %rhs24884
-rhs24884:
-  %r24886 = load ptr, ptr %b_arg
-  %r24888 = call ptr @rt(i32 73, ptr @s24887, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24889 = call ptr @rt(i32 8, ptr %r24886, ptr %r24888, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24889, ptr %b_short_24884
-  br label %end24884
-end24884:
-  %r24890 = load ptr, ptr %b_short_24884
-  %r24891 = call i1 @truth(ptr %r24890)
-  br i1 %r24891, label %yes24879, label %no24879
-yes24879:
-  %r24892 = load ptr, ptr @b_emit_kind
-  %r24893 = load ptr, ptr %b_arg
-  %r24894 = call ptr @rt(i32 73, ptr @s24881, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24895 = call ptr @rt(i32 8, ptr %r24893, ptr %r24894, ptr null, ptr null, ptr null, ptr null)
-  %r24896 = call ptr @rt(i32 73, ptr @s20646, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24897 = call ptr @rt(i32 73, ptr @s20707, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24898 = call i1 @truth(ptr %r24895)
-  %r24899 = call ptr @f_choose(i1 %r24898, ptr %r24896, ptr %r24897)
-  %r24901 = load ptr, ptr @br_error
-  %r24902 = icmp ne ptr %r24901, null
-  br i1 %r24902, label %traceok24900, label %ok24900
-traceok24900:
-  call void @br_trace(ptr @s24903)
-  br label %error
-ok24900:
-  store ptr %r24899, ptr @b_emit_kind
-  %r24904 = load i1, ptr %b_force
-  %r24905 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24906 = call i1 @truth(ptr %r24905)
-  store i1 %r24906, ptr %b_force
-  br label %done24879
-no24879:
-  br label %done24879
-done24879:
-  %r24908 = load ptr, ptr %b_arg
-  %r24910 = call ptr @rt(i32 73, ptr @s24909, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24911 = call ptr @rt(i32 8, ptr %r24908, ptr %r24910, ptr null, ptr null, ptr null, ptr null)
-  %r24912 = call i1 @truth(ptr %r24911)
-  br i1 %r24912, label %yes24907, label %no24907
-yes24907:
-  %r24913 = load i1, ptr @b_developing
-  %r24914 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24915 = call i1 @truth(ptr %r24914)
-  store i1 %r24915, ptr @b_developing
-  br label %done24907
-no24907:
-  br label %done24907
-done24907:
-  %r24917 = load ptr, ptr %b_arg
-  %r24919 = call ptr @rt(i32 73, ptr @s24918, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24920 = call ptr @rt(i32 8, ptr %r24917, ptr %r24919, ptr null, ptr null, ptr null, ptr null)
-  %r24921 = call i1 @truth(ptr %r24920)
-  br i1 %r24921, label %yes24916, label %no24916
-yes24916:
-  %r24922 = load i1, ptr @b_portable
-  %r24923 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24924 = call i1 @truth(ptr %r24923)
-  store i1 %r24924, ptr @b_portable
-  %r24925 = load i1, ptr %b_force
-  %r24926 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24927 = call i1 @truth(ptr %r24926)
-  store i1 %r24927, ptr %b_force
-  br label %done24916
-no24916:
-  br label %done24916
-done24916:
-  %r24929 = load ptr, ptr %b_arg
-  %r24931 = call ptr @rt(i32 73, ptr @s24930, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24932 = call ptr @rt(i32 8, ptr %r24929, ptr %r24931, ptr null, ptr null, ptr null, ptr null)
-  %r24933 = call i1 @truth(ptr %r24932)
-  br i1 %r24933, label %yes24928, label %no24928
+ok24924:
+  store ptr %r24923, ptr @b_mode
+  %r24929 = load ptr, ptr @b_mode
+  %r24930 = call ptr @rt(i32 73, ptr @s17325, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24931 = call ptr @rt(i32 8, ptr %r24929, ptr %r24930, ptr null, ptr null, ptr null, ptr null)
+  %r24932 = call i1 @truth(ptr %r24931)
+  br i1 %r24932, label %yes24928, label %no24928
 yes24928:
-  %r24934 = load i1, ptr %b_force
-  %r24935 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24936 = call i1 @truth(ptr %r24935)
-  store i1 %r24936, ptr %b_force
+  %r24933 = load ptr, ptr @b_mode
+  %r24934 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24934, ptr @b_mode
   br label %done24928
 no24928:
   br label %done24928
 done24928:
-  %r24938 = load ptr, ptr %b_arg
-  %r24939 = call ptr @rt(i32 73, ptr @s23950, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24940 = call ptr @rt(i32 8, ptr %r24938, ptr %r24939, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24940, ptr %b_short_24941
-  %r24942 = call i1 @truth(ptr %r24940)
-  br i1 %r24942, label %end24941, label %rhs24941
-rhs24941:
-  %r24943 = load ptr, ptr %b_arg
-  %r24945 = call ptr @rt(i32 73, ptr @s24944, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24946 = call ptr @rt(i32 8, ptr %r24943, ptr %r24945, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r24946, ptr %b_short_24941
-  br label %end24941
-end24941:
-  %r24947 = load ptr, ptr %b_short_24941
-  %r24948 = call i1 @truth(ptr %r24947)
-  br i1 %r24948, label %yes24937, label %no24937
-yes24937:
-  %r24949 = load ptr, ptr %b_index
-  %r24950 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24951 = call double @br_float(ptr %r24949)
-  %r24952 = call double @br_float(ptr %r24950)
-  %r24953 = fadd double %r24951, %r24952
-  %r24954 = call ptr @br_num(double %r24953)
-  store ptr %r24954, ptr %b_index
-  %r24955 = load ptr, ptr %b_index
-  %r24956 = load ptr, ptr %b_argv
-  %r24957 = call ptr @rt(i32 44, ptr %r24956, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24959 = load ptr, ptr @br_error
-  %r24960 = icmp ne ptr %r24959, null
-  br i1 %r24960, label %traceok24958, label %ok24958
-traceok24958:
-  call void @br_trace(ptr @s24961)
+  %r24935 = load ptr, ptr @b_mode
+  %r24936 = call ptr @rt(i32 73, ptr @s23976, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24937 = call ptr @rt(i32 8, ptr %r24935, ptr %r24936, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24937, ptr %b_short_24938
+  %r24939 = call i1 @truth(ptr %r24937)
+  br i1 %r24939, label %end24938, label %rhs24938
+rhs24938:
+  %r24940 = load ptr, ptr @b_mode
+  %r24941 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24942 = call ptr @rt(i32 8, ptr %r24940, ptr %r24941, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24942, ptr %b_short_24938
+  br label %end24938
+end24938:
+  %r24943 = load ptr, ptr %b_short_24938
+  store ptr %r24943, ptr %b_short_24944
+  %r24945 = call i1 @truth(ptr %r24943)
+  br i1 %r24945, label %end24944, label %rhs24944
+rhs24944:
+  %r24946 = load ptr, ptr @b_mode
+  %r24947 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24948 = call ptr @rt(i32 8, ptr %r24946, ptr %r24947, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24948, ptr %b_short_24944
+  br label %end24944
+end24944:
+  %r24949 = load ptr, ptr %b_short_24944
+  store ptr %r24949, ptr %b_short_24950
+  %r24951 = call i1 @truth(ptr %r24949)
+  br i1 %r24951, label %end24950, label %rhs24950
+rhs24950:
+  %r24952 = load ptr, ptr @b_mode
+  %r24953 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24954 = call ptr @rt(i32 8, ptr %r24952, ptr %r24953, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24954, ptr %b_short_24950
+  br label %end24950
+end24950:
+  %r24955 = load ptr, ptr %b_short_24950
+  %r24957 = call ptr @rt(i32 73, ptr @s24956, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24958 = call i1 @truth(ptr %r24955)
+  %r24959 = call ptr @f_check(i1 %r24958, ptr %r24957)
+  %r24961 = load ptr, ptr @br_error
+  %r24962 = icmp ne ptr %r24961, null
+  br i1 %r24962, label %traceok24960, label %ok24960
+traceok24960:
+  call void @br_trace(ptr @s24963)
   br label %error
-ok24958:
-  %r24962 = call double @br_float(ptr %r24955)
-  %r24963 = call double @br_float(ptr %r24957)
-  %r24964 = fcmp olt double %r24962, %r24963
-  %r24965 = call ptr @br_bool(i1 %r24964)
-  %r24967 = call ptr @rt(i32 73, ptr @s24966, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24968 = call i1 @truth(ptr %r24965)
-  %r24969 = call ptr @f_check(i1 %r24968, ptr %r24967)
-  %r24971 = load ptr, ptr @br_error
-  %r24972 = icmp ne ptr %r24971, null
-  br i1 %r24972, label %traceok24970, label %ok24970
-traceok24970:
-  call void @br_trace(ptr @s24961)
-  br label %error
-ok24970:
-  %r24973 = load ptr, ptr %b_dest
-  %r24974 = load ptr, ptr %b_argv
-  %r24975 = load ptr, ptr %b_index
-  %r24976 = call ptr @rt(i32 34, ptr %r24974, ptr %r24975, ptr null, ptr null, ptr null, ptr null)
+ok24960:
+  %r24964 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24964, ptr %b_src
+  %r24965 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24965, ptr %b_dest
+  %r24966 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24966, ptr %b_params
+  %r24967 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24968 = call i1 @truth(ptr %r24967)
+  store i1 %r24968, ptr %b_rest
+  %r24969 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24970 = call i1 @truth(ptr %r24969)
+  store i1 %r24970, ptr %b_force
+  %r24971 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24971, ptr %b_index
+  %r24972 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r24972, ptr %b_title
+  br label %test24973
+test24973:
+  %r24974 = load ptr, ptr %b_index
+  %r24975 = load ptr, ptr %b_argv
+  %r24976 = call ptr @rt(i32 44, ptr %r24975, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r24978 = load ptr, ptr @br_error
   %r24979 = icmp ne ptr %r24978, null
   br i1 %r24979, label %traceok24977, label %ok24977
@@ -42099,2372 +42161,2664 @@ traceok24977:
   call void @br_trace(ptr @s24980)
   br label %error
 ok24977:
-  store ptr %r24976, ptr %b_dest
-  br label %done24937
-no24937:
-  br label %done24937
-done24937:
-  %r24982 = load ptr, ptr %b_arg
-  %r24983 = call ptr @rt(i32 73, ptr @s135, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24984 = call ptr @rt(i32 70, ptr %r24982, ptr %r24983, ptr null, ptr null, ptr null, ptr null)
-  %r24985 = call ptr @rt(i32 50, ptr %r24984, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24986 = call i1 @truth(ptr %r24985)
-  br i1 %r24986, label %yes24981, label %no24981
-yes24981:
-  %r24987 = load ptr, ptr %b_src
-  %r24988 = load ptr, ptr %b_arg
-  store ptr %r24988, ptr %b_src
-  br label %done24981
-no24981:
-  br label %done24981
-done24981:
-  br label %done24794
-done24794:
-  %r24989 = load ptr, ptr %b_index
-  %r24990 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24991 = call double @br_float(ptr %r24989)
-  %r24992 = call double @br_float(ptr %r24990)
-  %r24993 = fadd double %r24991, %r24992
-  %r24994 = call ptr @br_num(double %r24993)
-  store ptr %r24994, ptr %b_index
-  br label %test24774
-exit24774:
-  %r24996 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24997 = call ptr @rt(i32 73, ptr @s284, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r24998 = call ptr @rt(i32 8, ptr %r24996, ptr %r24997, ptr null, ptr null, ptr null, ptr null)
-  %r24999 = call i1 @truth(ptr %r24998)
-  br i1 %r24999, label %yes24995, label %no24995
-yes24995:
-  %r25000 = load ptr, ptr %b_src
-  %r25001 = load ptr, ptr %b_src
-  %r25002 = call ptr @rt(i32 73, ptr @s21, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25003 = call ptr @rt(i32 73, ptr @s145, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25004 = call ptr @rt(i32 61, ptr %r25001, ptr %r25002, ptr %r25003, ptr null, ptr null, ptr null)
-  store ptr %r25004, ptr %b_src
-  %r25005 = load ptr, ptr %b_dest
-  %r25006 = load ptr, ptr %b_dest
-  %r25007 = call ptr @rt(i32 73, ptr @s21, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25008 = call ptr @rt(i32 73, ptr @s145, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25009 = call ptr @rt(i32 61, ptr %r25006, ptr %r25007, ptr %r25008, ptr null, ptr null, ptr null)
-  store ptr %r25009, ptr %b_dest
-  br label %done24995
-no24995:
-  br label %done24995
-done24995:
-  %r25011 = load ptr, ptr @b_machine
-  %r25012 = call ptr @rt(i32 73, ptr @s251, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25013 = call ptr @rt(i32 8, ptr %r25011, ptr %r25012, ptr null, ptr null, ptr null, ptr null)
-  %r25014 = call i1 @truth(ptr %r25013)
-  br i1 %r25014, label %yes25010, label %no25010
-yes25010:
-  %r25015 = load ptr, ptr @b_machine
-  %r25016 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25016, ptr @b_machine
-  br label %done25010
-no25010:
-  br label %done25010
-done25010:
-  %r25017 = load ptr, ptr @b_targets
-  %r25018 = load ptr, ptr @b_machine
-  %r25019 = call ptr @rt(i32 35, ptr %r25017, ptr %r25018, ptr null, ptr null, ptr null, ptr null)
-  %r25021 = call ptr @rt(i32 73, ptr @s25020, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25022 = load ptr, ptr @b_machine
-  %r25023 = call ptr @rt(i32 3, ptr %r25021, ptr %r25022, ptr null, ptr null, ptr null, ptr null)
-  %r25024 = call i1 @truth(ptr %r25019)
-  %r25025 = call ptr @f_check(i1 %r25024, ptr %r25023)
-  %r25027 = load ptr, ptr @br_error
-  %r25028 = icmp ne ptr %r25027, null
-  br i1 %r25028, label %traceok25026, label %ok25026
-traceok25026:
-  call void @br_trace(ptr @s25029)
+  %r24981 = call double @br_float(ptr %r24974)
+  %r24982 = call double @br_float(ptr %r24976)
+  %r24983 = fcmp olt double %r24981, %r24982
+  %r24984 = call ptr @br_bool(i1 %r24983)
+  %r24985 = call i1 @truth(ptr %r24984)
+  br i1 %r24985, label %loop24973, label %exit24973
+loop24973:
+  %r24986 = load ptr, ptr %b_argv
+  %r24987 = load ptr, ptr %b_index
+  %r24988 = call ptr @rt(i32 34, ptr %r24986, ptr %r24987, ptr null, ptr null, ptr null, ptr null)
+  %r24990 = load ptr, ptr @br_error
+  %r24991 = icmp ne ptr %r24990, null
+  br i1 %r24991, label %traceok24989, label %ok24989
+traceok24989:
+  call void @br_trace(ptr @s24992)
   br label %error
-ok25026:
-  %r25030 = load ptr, ptr @b_mode
-  %r25031 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25032 = call ptr @rt(i32 0, ptr %r25030, ptr %r25031, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25032, ptr %b_short_25033
-  %r25034 = call i1 @truth(ptr %r25032)
-  br i1 %r25034, label %end25033, label %rhs25033
-rhs25033:
-  %r25035 = load ptr, ptr @b_machine
-  %r25036 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25037 = call ptr @rt(i32 8, ptr %r25035, ptr %r25036, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25037, ptr %b_short_25038
-  %r25039 = call i1 @truth(ptr %r25037)
-  br i1 %r25039, label %rhs25038, label %end25038
-rhs25038:
-  %r25040 = load ptr, ptr @b_emit_kind
-  %r25041 = call ptr @rt(i32 73, ptr @s257, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25042 = call ptr @rt(i32 8, ptr %r25040, ptr %r25041, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25042, ptr %b_short_25038
-  br label %end25038
-end25038:
-  %r25043 = load ptr, ptr %b_short_25038
-  store ptr %r25043, ptr %b_short_25033
-  br label %end25033
-end25033:
-  %r25044 = load ptr, ptr %b_short_25033
-  %r25046 = call ptr @rt(i32 73, ptr @s25045, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25047 = call i1 @truth(ptr %r25044)
-  %r25048 = call ptr @f_check(i1 %r25047, ptr %r25046)
-  %r25050 = load ptr, ptr @br_error
-  %r25051 = icmp ne ptr %r25050, null
-  br i1 %r25051, label %traceok25049, label %ok25049
-traceok25049:
-  call void @br_trace(ptr @s25052)
+ok24989:
+  store ptr %r24988, ptr %b_arg
+  %r24994 = load i1, ptr %b_rest
+  br i1 %r24994, label %yes24993, label %no24993
+yes24993:
+  %r24995 = load ptr, ptr %b_params
+  %r24996 = load ptr, ptr %b_params
+  %r24997 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r24998 = call ptr @rt(i32 3, ptr %r24996, ptr %r24997, ptr null, ptr null, ptr null, ptr null)
+  %r24999 = load ptr, ptr %b_arg
+  %r25000 = call ptr @f_shell(ptr %r24999)
+  %r25002 = load ptr, ptr @br_error
+  %r25003 = icmp ne ptr %r25002, null
+  br i1 %r25003, label %traceok25001, label %ok25001
+traceok25001:
+  call void @br_trace(ptr @s25004)
   br label %error
-ok25049:
-  %r25054 = load ptr, ptr %b_src
-  %r25055 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25056 = call ptr @rt(i32 8, ptr %r25054, ptr %r25055, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25056, ptr %b_short_25057
-  %r25058 = call i1 @truth(ptr %r25056)
-  br i1 %r25058, label %rhs25057, label %end25057
-rhs25057:
-  %r25059 = call ptr @rt(i32 73, ptr @s21769, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25060 = call ptr @rt(i32 32, ptr %r25059, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25060, ptr %b_short_25057
-  br label %end25057
-end25057:
-  %r25061 = load ptr, ptr %b_short_25057
-  %r25062 = call i1 @truth(ptr %r25061)
-  br i1 %r25062, label %yes25053, label %no25053
-yes25053:
-  %r25064 = call ptr @rt(i32 73, ptr @s21769, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25065 = call ptr @rt(i32 58, ptr %r25064, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25067 = load ptr, ptr @br_error
-  %r25068 = icmp ne ptr %r25067, null
-  br i1 %r25068, label %traceok25066, label %ok25066
-traceok25066:
-  call void @br_trace(ptr @s25069)
+ok25001:
+  %r25005 = call ptr @rt(i32 3, ptr %r24998, ptr %r25000, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25005, ptr %b_params
+  br label %done24993
+no24993:
+  %r25007 = load ptr, ptr %b_arg
+  %r25008 = call ptr @rt(i32 73, ptr @s24132, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25009 = call ptr @rt(i32 8, ptr %r25007, ptr %r25008, ptr null, ptr null, ptr null, ptr null)
+  %r25010 = call i1 @truth(ptr %r25009)
+  br i1 %r25010, label %yes25006, label %no25006
+yes25006:
+  %r25011 = load i1, ptr %b_rest
+  %r25012 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25013 = call i1 @truth(ptr %r25012)
+  store i1 %r25013, ptr %b_rest
+  br label %done25006
+no25006:
+  br label %done25006
+done25006:
+  %r25015 = load ptr, ptr %b_arg
+  %r25017 = call ptr @rt(i32 73, ptr @s25016, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25018 = call ptr @rt(i32 8, ptr %r25015, ptr %r25017, ptr null, ptr null, ptr null, ptr null)
+  %r25019 = call i1 @truth(ptr %r25018)
+  br i1 %r25019, label %yes25014, label %no25014
+yes25014:
+  %r25020 = load ptr, ptr %b_index
+  %r25021 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25022 = call double @br_float(ptr %r25020)
+  %r25023 = call double @br_float(ptr %r25021)
+  %r25024 = fadd double %r25022, %r25023
+  %r25025 = call ptr @br_num(double %r25024)
+  store ptr %r25025, ptr %b_index
+  %r25026 = load ptr, ptr %b_index
+  %r25027 = load ptr, ptr %b_argv
+  %r25028 = call ptr @rt(i32 44, ptr %r25027, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25030 = load ptr, ptr @br_error
+  %r25031 = icmp ne ptr %r25030, null
+  br i1 %r25031, label %traceok25029, label %ok25029
+traceok25029:
+  call void @br_trace(ptr @s25032)
   br label %error
-ok25066:
-  %r25070 = call ptr @rt(i32 73, ptr @s22202, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25071 = call ptr @rt(i32 69, ptr %r25065, ptr %r25070, ptr null, ptr null, ptr null, ptr null)
-  %r25072 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25073 = call ptr @rt(i32 34, ptr %r25071, ptr %r25072, ptr null, ptr null, ptr null, ptr null)
-  %r25075 = load ptr, ptr @br_error
-  %r25076 = icmp ne ptr %r25075, null
-  br i1 %r25076, label %traceok25074, label %ok25074
-traceok25074:
-  call void @br_trace(ptr @s25069)
+ok25029:
+  %r25033 = call double @br_float(ptr %r25026)
+  %r25034 = call double @br_float(ptr %r25028)
+  %r25035 = fcmp olt double %r25033, %r25034
+  %r25036 = call ptr @br_bool(i1 %r25035)
+  %r25038 = call ptr @rt(i32 73, ptr @s25037, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25039 = call i1 @truth(ptr %r25036)
+  %r25040 = call ptr @f_check(i1 %r25039, ptr %r25038)
+  %r25042 = load ptr, ptr @br_error
+  %r25043 = icmp ne ptr %r25042, null
+  br i1 %r25043, label %traceok25041, label %ok25041
+traceok25041:
+  call void @br_trace(ptr @s25032)
   br label %error
-ok25074:
-  %r25077 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25078 = call ptr @rt(i32 69, ptr %r25073, ptr %r25077, ptr null, ptr null, ptr null, ptr null)
-  %r25079 = call ptr @rt(i32 68, ptr %r25078, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25080 = call i64 @br_size(ptr %r25079)
-  %r25081 = call ptr @br_items(ptr %r25079)
-  store i64 0, ptr %index25063
-  br label %test25063
-test25063:
-  %r25082 = load i64, ptr %index25063
-  %r25083 = icmp ult i64 %r25082, %r25080
-  br i1 %r25083, label %loop25063, label %exit25063
-loop25063:
-  %r25084 = getelementptr inbounds ptr, ptr %r25081, i64 %r25082
-  %r25085 = load ptr, ptr %r25084
-  store ptr %r25085, ptr %b_raw
-  %r25086 = load ptr, ptr %b_raw
-  %r25087 = call ptr @rt(i32 73, ptr @s1085, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25088 = call ptr @rt(i32 69, ptr %r25086, ptr %r25087, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25088, ptr %b_pair
-  %r25090 = load ptr, ptr %b_pair
-  %r25091 = call ptr @rt(i32 44, ptr %r25090, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25093 = load ptr, ptr @br_error
-  %r25094 = icmp ne ptr %r25093, null
-  br i1 %r25094, label %traceok25092, label %ok25092
-traceok25092:
-  call void @br_trace(ptr @s25095)
+ok25041:
+  %r25044 = load ptr, ptr @b_machine
+  %r25045 = load ptr, ptr %b_argv
+  %r25046 = load ptr, ptr %b_index
+  %r25047 = call ptr @rt(i32 34, ptr %r25045, ptr %r25046, ptr null, ptr null, ptr null, ptr null)
+  %r25049 = load ptr, ptr @br_error
+  %r25050 = icmp ne ptr %r25049, null
+  br i1 %r25050, label %traceok25048, label %ok25048
+traceok25048:
+  call void @br_trace(ptr @s25051)
   br label %error
-ok25092:
-  %r25096 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25097 = call double @br_float(ptr %r25091)
-  %r25098 = call double @br_float(ptr %r25096)
-  %r25099 = fcmp oeq double %r25097, %r25098
-  %r25100 = call ptr @br_bool(i1 %r25099)
-  %r25101 = call i1 @truth(ptr %r25100)
-  br i1 %r25101, label %yes25089, label %no25089
-yes25089:
-  %r25102 = load ptr, ptr %b_pair
-  %r25103 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25104 = call ptr @rt(i32 34, ptr %r25102, ptr %r25103, ptr null, ptr null, ptr null, ptr null)
-  %r25106 = load ptr, ptr @br_error
-  %r25107 = icmp ne ptr %r25106, null
-  br i1 %r25107, label %traceok25105, label %ok25105
-traceok25105:
-  call void @br_trace(ptr @s25108)
+ok25048:
+  store ptr %r25047, ptr @b_machine
+  %r25052 = load i1, ptr %b_force
+  %r25053 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25054 = call i1 @truth(ptr %r25053)
+  store i1 %r25054, ptr %b_force
+  br label %done25014
+no25014:
+  br label %done25014
+done25014:
+  %r25056 = load ptr, ptr %b_arg
+  %r25058 = call ptr @rt(i32 73, ptr @s25057, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25059 = call ptr @rt(i32 8, ptr %r25056, ptr %r25058, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25059, ptr %b_short_25060
+  %r25061 = call i1 @truth(ptr %r25059)
+  br i1 %r25061, label %end25060, label %rhs25060
+rhs25060:
+  %r25062 = load ptr, ptr %b_arg
+  %r25064 = call ptr @rt(i32 73, ptr @s25063, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25065 = call ptr @rt(i32 8, ptr %r25062, ptr %r25064, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25065, ptr %b_short_25060
+  br label %end25060
+end25060:
+  %r25066 = load ptr, ptr %b_short_25060
+  %r25067 = call i1 @truth(ptr %r25066)
+  br i1 %r25067, label %yes25055, label %no25055
+yes25055:
+  %r25068 = load ptr, ptr @b_optimize
+  %r25070 = call ptr @rt(i32 73, ptr @s25069, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25070, ptr @b_optimize
+  br label %done25055
+no25055:
+  br label %done25055
+done25055:
+  %r25072 = load ptr, ptr %b_arg
+  %r25073 = call ptr @rt(i32 73, ptr @s254, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25074 = call ptr @rt(i32 8, ptr %r25072, ptr %r25073, ptr null, ptr null, ptr null, ptr null)
+  %r25075 = call i1 @truth(ptr %r25074)
+  br i1 %r25075, label %yes25071, label %no25071
+yes25071:
+  %r25076 = load ptr, ptr @b_optimize
+  %r25077 = call ptr @rt(i32 73, ptr @s254, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25077, ptr @b_optimize
+  br label %done25071
+no25071:
+  br label %done25071
+done25071:
+  %r25079 = load ptr, ptr %b_arg
+  %r25081 = call ptr @rt(i32 73, ptr @s25080, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25082 = call ptr @rt(i32 8, ptr %r25079, ptr %r25081, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25082, ptr %b_short_25083
+  %r25084 = call i1 @truth(ptr %r25082)
+  br i1 %r25084, label %end25083, label %rhs25083
+rhs25083:
+  %r25085 = load ptr, ptr %b_arg
+  %r25087 = call ptr @rt(i32 73, ptr @s25086, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25088 = call ptr @rt(i32 8, ptr %r25085, ptr %r25087, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25088, ptr %b_short_25083
+  br label %end25083
+end25083:
+  %r25089 = load ptr, ptr %b_short_25083
+  %r25090 = call i1 @truth(ptr %r25089)
+  br i1 %r25090, label %yes25078, label %no25078
+yes25078:
+  %r25091 = load ptr, ptr @b_emit_kind
+  %r25092 = load ptr, ptr %b_arg
+  %r25093 = call ptr @rt(i32 73, ptr @s25080, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25094 = call ptr @rt(i32 8, ptr %r25092, ptr %r25093, ptr null, ptr null, ptr null, ptr null)
+  %r25095 = call ptr @rt(i32 73, ptr @s20646, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25096 = call ptr @rt(i32 73, ptr @s20707, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25097 = call i1 @truth(ptr %r25094)
+  %r25098 = call ptr @f_choose(i1 %r25097, ptr %r25095, ptr %r25096)
+  %r25100 = load ptr, ptr @br_error
+  %r25101 = icmp ne ptr %r25100, null
+  br i1 %r25101, label %traceok25099, label %ok25099
+traceok25099:
+  call void @br_trace(ptr @s25102)
   br label %error
-ok25105:
-  %r25109 = call ptr @rt(i32 74, ptr %r25104, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25109, ptr %b_key
-  %r25110 = load ptr, ptr %b_pair
-  %r25111 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25112 = call ptr @rt(i32 34, ptr %r25110, ptr %r25111, ptr null, ptr null, ptr null, ptr null)
-  %r25114 = load ptr, ptr @br_error
-  %r25115 = icmp ne ptr %r25114, null
-  br i1 %r25115, label %traceok25113, label %ok25113
-traceok25113:
-  call void @br_trace(ptr @s25116)
-  br label %error
-ok25113:
-  %r25117 = call ptr @rt(i32 74, ptr %r25112, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25118 = call ptr @f_decode(ptr %r25117)
-  %r25120 = load ptr, ptr @br_error
-  %r25121 = icmp ne ptr %r25120, null
-  br i1 %r25121, label %traceok25119, label %ok25119
-traceok25119:
-  call void @br_trace(ptr @s25116)
-  br label %error
-ok25119:
-  store ptr %r25118, ptr %b_value
-  %r25123 = load ptr, ptr %b_key
-  %r25125 = call ptr @rt(i32 73, ptr @s25124, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25126 = call ptr @rt(i32 8, ptr %r25123, ptr %r25125, ptr null, ptr null, ptr null, ptr null)
-  %r25127 = call i1 @truth(ptr %r25126)
-  br i1 %r25127, label %yes25122, label %no25122
-yes25122:
-  %r25128 = load ptr, ptr %b_src
-  %r25129 = load ptr, ptr %b_value
-  store ptr %r25129, ptr %b_src
-  br label %done25122
-no25122:
-  br label %done25122
-done25122:
-  %r25131 = load ptr, ptr %b_key
-  %r25133 = call ptr @rt(i32 73, ptr @s25132, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25134 = call ptr @rt(i32 8, ptr %r25131, ptr %r25133, ptr null, ptr null, ptr null, ptr null)
+ok25099:
+  store ptr %r25098, ptr @b_emit_kind
+  %r25103 = load i1, ptr %b_force
+  %r25104 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25105 = call i1 @truth(ptr %r25104)
+  store i1 %r25105, ptr %b_force
+  br label %done25078
+no25078:
+  br label %done25078
+done25078:
+  %r25107 = load ptr, ptr %b_arg
+  %r25109 = call ptr @rt(i32 73, ptr @s25108, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25110 = call ptr @rt(i32 8, ptr %r25107, ptr %r25109, ptr null, ptr null, ptr null, ptr null)
+  %r25111 = call i1 @truth(ptr %r25110)
+  br i1 %r25111, label %yes25106, label %no25106
+yes25106:
+  %r25112 = load i1, ptr @b_developing
+  %r25113 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25114 = call i1 @truth(ptr %r25113)
+  store i1 %r25114, ptr @b_developing
+  br label %done25106
+no25106:
+  br label %done25106
+done25106:
+  %r25116 = load ptr, ptr %b_arg
+  %r25118 = call ptr @rt(i32 73, ptr @s25117, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25119 = call ptr @rt(i32 8, ptr %r25116, ptr %r25118, ptr null, ptr null, ptr null, ptr null)
+  %r25120 = call i1 @truth(ptr %r25119)
+  br i1 %r25120, label %yes25115, label %no25115
+yes25115:
+  %r25121 = load i1, ptr @b_portable
+  %r25122 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25123 = call i1 @truth(ptr %r25122)
+  store i1 %r25123, ptr @b_portable
+  %r25124 = load i1, ptr %b_force
+  %r25125 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25126 = call i1 @truth(ptr %r25125)
+  store i1 %r25126, ptr %b_force
+  br label %done25115
+no25115:
+  br label %done25115
+done25115:
+  %r25128 = load ptr, ptr %b_arg
+  %r25130 = call ptr @rt(i32 73, ptr @s25129, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25131 = call ptr @rt(i32 8, ptr %r25128, ptr %r25130, ptr null, ptr null, ptr null, ptr null)
+  %r25132 = call i1 @truth(ptr %r25131)
+  br i1 %r25132, label %yes25127, label %no25127
+yes25127:
+  %r25133 = load i1, ptr %b_force
+  %r25134 = call ptr @rt(i32 18, ptr @s806, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r25135 = call i1 @truth(ptr %r25134)
-  br i1 %r25135, label %yes25130, label %no25130
-yes25130:
-  %r25136 = load ptr, ptr %b_title
-  %r25137 = load ptr, ptr %b_value
-  store ptr %r25137, ptr %b_title
-  br label %done25130
-no25130:
-  br label %done25130
-done25130:
-  %r25139 = load ptr, ptr %b_key
-  %r25141 = call ptr @rt(i32 73, ptr @s25140, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25142 = call ptr @rt(i32 8, ptr %r25139, ptr %r25141, ptr null, ptr null, ptr null, ptr null)
-  %r25143 = call i1 @truth(ptr %r25142)
-  br i1 %r25143, label %yes25138, label %no25138
-yes25138:
-  %r25144 = load ptr, ptr @b_target
-  %r25145 = load ptr, ptr %b_value
-  store ptr %r25145, ptr @b_target
-  br label %done25138
-no25138:
-  br label %done25138
-done25138:
-  br label %done25089
-no25089:
-  br label %done25089
-done25089:
-  %r25146 = load i64, ptr %index25063
-  %r25147 = add nuw i64 %r25146, 1
-  store i64 %r25147, ptr %index25063
-  br label %test25063
-exit25063:
-  br label %done25053
-no25053:
-  br label %done25053
-done25053:
-  %r25149 = load ptr, ptr @b_mode
-  %r25150 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25151 = call ptr @rt(i32 8, ptr %r25149, ptr %r25150, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25151, ptr %b_short_25152
-  %r25153 = call i1 @truth(ptr %r25151)
-  br i1 %r25153, label %end25152, label %rhs25152
-rhs25152:
-  %r25154 = load ptr, ptr @b_mode
-  %r25155 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25156 = call ptr @rt(i32 8, ptr %r25154, ptr %r25155, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25156, ptr %b_short_25152
-  br label %end25152
-end25152:
-  %r25157 = load ptr, ptr %b_short_25152
-  %r25158 = call i1 @truth(ptr %r25157)
-  br i1 %r25158, label %yes25148, label %no25148
-yes25148:
-  %r25159 = load ptr, ptr @b_target
-  %r25160 = load ptr, ptr @b_mode
-  store ptr %r25160, ptr @b_target
-  br label %done25148
-no25148:
-  br label %done25148
-done25148:
-  %r25162 = load i1, ptr %b_force
-  %r25164 = call ptr @br_bool(i1 %r25162)
-  store ptr %r25164, ptr %b_short_25163
-  br i1 %r25162, label %end25163, label %rhs25163
-rhs25163:
-  %r25165 = load ptr, ptr @b_target
-  %r25166 = call ptr @rt(i32 73, ptr @s6031, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25167 = call ptr @rt(i32 8, ptr %r25165, ptr %r25166, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25167, ptr %b_short_25168
-  %r25169 = call i1 @truth(ptr %r25167)
-  br i1 %r25169, label %rhs25168, label %end25168
-rhs25168:
-  %r25170 = load ptr, ptr @b_mode
-  %r25171 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25172 = call ptr @rt(i32 8, ptr %r25170, ptr %r25171, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25172, ptr %b_short_25168
-  br label %end25168
-end25168:
-  %r25173 = load ptr, ptr %b_short_25168
-  store ptr %r25173, ptr %b_short_25163
-  br label %end25163
-end25163:
-  %r25174 = load ptr, ptr %b_short_25163
-  %r25175 = call i1 @truth(ptr %r25174)
-  br i1 %r25175, label %yes25161, label %no25161
-yes25161:
-  %r25176 = load ptr, ptr @b_target
-  %r25177 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25177, ptr @b_target
-  br label %done25161
-no25161:
-  br label %done25161
-done25161:
-  %r25178 = load ptr, ptr %b_src
-  %r25179 = call ptr @rt(i32 73, ptr @s22520, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25180 = call ptr @rt(i32 26, ptr %r25178, ptr %r25179, ptr null, ptr null, ptr null, ptr null)
-  %r25182 = call ptr @rt(i32 73, ptr @s25181, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25183 = call i1 @truth(ptr %r25180)
-  %r25184 = call ptr @f_check(i1 %r25183, ptr %r25182)
-  %r25186 = load ptr, ptr @br_error
-  %r25187 = icmp ne ptr %r25186, null
-  br i1 %r25187, label %traceok25185, label %ok25185
-traceok25185:
-  call void @br_trace(ptr @s25188)
+  store i1 %r25135, ptr %b_force
+  br label %done25127
+no25127:
+  br label %done25127
+done25127:
+  %r25137 = load ptr, ptr %b_arg
+  %r25138 = call ptr @rt(i32 73, ptr @s23987, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25139 = call ptr @rt(i32 8, ptr %r25137, ptr %r25138, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25139, ptr %b_short_25140
+  %r25141 = call i1 @truth(ptr %r25139)
+  br i1 %r25141, label %end25140, label %rhs25140
+rhs25140:
+  %r25142 = load ptr, ptr %b_arg
+  %r25144 = call ptr @rt(i32 73, ptr @s25143, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25145 = call ptr @rt(i32 8, ptr %r25142, ptr %r25144, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25145, ptr %b_short_25140
+  br label %end25140
+end25140:
+  %r25146 = load ptr, ptr %b_short_25140
+  %r25147 = call i1 @truth(ptr %r25146)
+  br i1 %r25147, label %yes25136, label %no25136
+yes25136:
+  %r25148 = load ptr, ptr %b_index
+  %r25149 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25150 = call double @br_float(ptr %r25148)
+  %r25151 = call double @br_float(ptr %r25149)
+  %r25152 = fadd double %r25150, %r25151
+  %r25153 = call ptr @br_num(double %r25152)
+  store ptr %r25153, ptr %b_index
+  %r25154 = load ptr, ptr %b_index
+  %r25155 = load ptr, ptr %b_argv
+  %r25156 = call ptr @rt(i32 44, ptr %r25155, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25158 = load ptr, ptr @br_error
+  %r25159 = icmp ne ptr %r25158, null
+  br i1 %r25159, label %traceok25157, label %ok25157
+traceok25157:
+  call void @br_trace(ptr @s25160)
   br label %error
-ok25185:
-  %r25190 = load ptr, ptr %b_title
-  %r25191 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25192 = call ptr @rt(i32 8, ptr %r25190, ptr %r25191, ptr null, ptr null, ptr null, ptr null)
-  %r25193 = call i1 @truth(ptr %r25192)
-  br i1 %r25193, label %yes25189, label %no25189
-yes25189:
-  %r25194 = load ptr, ptr %b_title
-  %r25195 = load ptr, ptr %b_src
-  %r25196 = call ptr @f_stem(ptr %r25195)
-  %r25198 = load ptr, ptr @br_error
-  %r25199 = icmp ne ptr %r25198, null
-  br i1 %r25199, label %traceok25197, label %ok25197
-traceok25197:
-  call void @br_trace(ptr @s25200)
+ok25157:
+  %r25161 = call double @br_float(ptr %r25154)
+  %r25162 = call double @br_float(ptr %r25156)
+  %r25163 = fcmp olt double %r25161, %r25162
+  %r25164 = call ptr @br_bool(i1 %r25163)
+  %r25166 = call ptr @rt(i32 73, ptr @s25165, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25167 = call i1 @truth(ptr %r25164)
+  %r25168 = call ptr @f_check(i1 %r25167, ptr %r25166)
+  %r25170 = load ptr, ptr @br_error
+  %r25171 = icmp ne ptr %r25170, null
+  br i1 %r25171, label %traceok25169, label %ok25169
+traceok25169:
+  call void @br_trace(ptr @s25160)
   br label %error
-ok25197:
-  store ptr %r25196, ptr %b_title
-  br label %done25189
-no25189:
-  br label %done25189
-done25189:
-  %r25202 = load ptr, ptr %b_dest
-  %r25203 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25204 = call ptr @rt(i32 8, ptr %r25202, ptr %r25203, ptr null, ptr null, ptr null, ptr null)
-  %r25205 = call i1 @truth(ptr %r25204)
-  br i1 %r25205, label %yes25201, label %no25201
-yes25201:
-  %r25206 = call ptr @rt(i32 73, ptr @s6655, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25206, ptr %b_suffix
-  %r25208 = load ptr, ptr @b_target
-  %r25209 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25210 = call ptr @rt(i32 8, ptr %r25208, ptr %r25209, ptr null, ptr null, ptr null, ptr null)
-  %r25211 = call i1 @truth(ptr %r25210)
-  br i1 %r25211, label %yes25207, label %no25207
-yes25207:
-  %r25212 = load ptr, ptr %b_suffix
-  %r25213 = load ptr, ptr @b_emit_kind
-  %r25214 = call ptr @rt(i32 73, ptr @s20646, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25215 = call ptr @rt(i32 8, ptr %r25213, ptr %r25214, ptr null, ptr null, ptr null, ptr null)
-  %r25216 = call ptr @rt(i32 73, ptr @s20641, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25217 = load ptr, ptr @b_emit_kind
-  %r25218 = call ptr @rt(i32 73, ptr @s20707, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25219 = call ptr @rt(i32 8, ptr %r25217, ptr %r25218, ptr null, ptr null, ptr null, ptr null)
-  %r25220 = call ptr @rt(i32 73, ptr @s6509, ptr null, ptr null, ptr null, ptr null, ptr null)
+ok25169:
+  %r25172 = load ptr, ptr %b_dest
+  %r25173 = load ptr, ptr %b_argv
+  %r25174 = load ptr, ptr %b_index
+  %r25175 = call ptr @rt(i32 34, ptr %r25173, ptr %r25174, ptr null, ptr null, ptr null, ptr null)
+  %r25177 = load ptr, ptr @br_error
+  %r25178 = icmp ne ptr %r25177, null
+  br i1 %r25178, label %traceok25176, label %ok25176
+traceok25176:
+  call void @br_trace(ptr @s25179)
+  br label %error
+ok25176:
+  store ptr %r25175, ptr %b_dest
+  br label %done25136
+no25136:
+  br label %done25136
+done25136:
+  %r25181 = load ptr, ptr %b_arg
+  %r25182 = call ptr @rt(i32 73, ptr @s135, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25183 = call ptr @rt(i32 70, ptr %r25181, ptr %r25182, ptr null, ptr null, ptr null, ptr null)
+  %r25184 = call ptr @rt(i32 50, ptr %r25183, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25185 = call i1 @truth(ptr %r25184)
+  br i1 %r25185, label %yes25180, label %no25180
+yes25180:
+  %r25186 = load ptr, ptr %b_src
+  %r25187 = load ptr, ptr %b_arg
+  store ptr %r25187, ptr %b_src
+  br label %done25180
+no25180:
+  br label %done25180
+done25180:
+  br label %done24993
+done24993:
+  %r25188 = load ptr, ptr %b_index
+  %r25189 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25190 = call double @br_float(ptr %r25188)
+  %r25191 = call double @br_float(ptr %r25189)
+  %r25192 = fadd double %r25190, %r25191
+  %r25193 = call ptr @br_num(double %r25192)
+  store ptr %r25193, ptr %b_index
+  br label %test24973
+exit24973:
+  %r25195 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25196 = call ptr @rt(i32 73, ptr @s284, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25197 = call ptr @rt(i32 8, ptr %r25195, ptr %r25196, ptr null, ptr null, ptr null, ptr null)
+  %r25198 = call i1 @truth(ptr %r25197)
+  br i1 %r25198, label %yes25194, label %no25194
+yes25194:
+  %r25199 = load ptr, ptr %b_src
+  %r25200 = load ptr, ptr %b_src
+  %r25201 = call ptr @rt(i32 73, ptr @s21, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25202 = call ptr @rt(i32 73, ptr @s145, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25203 = call ptr @rt(i32 61, ptr %r25200, ptr %r25201, ptr %r25202, ptr null, ptr null, ptr null)
+  store ptr %r25203, ptr %b_src
+  %r25204 = load ptr, ptr %b_dest
+  %r25205 = load ptr, ptr %b_dest
+  %r25206 = call ptr @rt(i32 73, ptr @s21, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25207 = call ptr @rt(i32 73, ptr @s145, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25208 = call ptr @rt(i32 61, ptr %r25205, ptr %r25206, ptr %r25207, ptr null, ptr null, ptr null)
+  store ptr %r25208, ptr %b_dest
+  br label %done25194
+no25194:
+  br label %done25194
+done25194:
+  %r25210 = load ptr, ptr @b_machine
+  %r25211 = call ptr @rt(i32 73, ptr @s251, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25212 = call ptr @rt(i32 8, ptr %r25210, ptr %r25211, ptr null, ptr null, ptr null, ptr null)
+  %r25213 = call i1 @truth(ptr %r25212)
+  br i1 %r25213, label %yes25209, label %no25209
+yes25209:
+  %r25214 = load ptr, ptr @b_machine
+  %r25215 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25215, ptr @b_machine
+  br label %done25209
+no25209:
+  br label %done25209
+done25209:
+  %r25216 = load ptr, ptr @b_targets
+  %r25217 = load ptr, ptr @b_machine
+  %r25218 = call ptr @rt(i32 35, ptr %r25216, ptr %r25217, ptr null, ptr null, ptr null, ptr null)
+  %r25220 = call ptr @rt(i32 73, ptr @s25219, ptr null, ptr null, ptr null, ptr null, ptr null)
   %r25221 = load ptr, ptr @b_machine
-  %r25222 = call ptr @rt(i32 73, ptr @s269, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25223 = call ptr @rt(i32 8, ptr %r25221, ptr %r25222, ptr null, ptr null, ptr null, ptr null)
-  %r25224 = call ptr @rt(i32 73, ptr @s6660, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25225 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25226 = call i1 @truth(ptr %r25223)
-  %r25227 = call ptr @f_choose(i1 %r25226, ptr %r25224, ptr %r25225)
-  %r25229 = load ptr, ptr @br_error
-  %r25230 = icmp ne ptr %r25229, null
-  br i1 %r25230, label %traceok25228, label %ok25228
-traceok25228:
-  call void @br_trace(ptr @s25231)
+  %r25222 = call ptr @rt(i32 3, ptr %r25220, ptr %r25221, ptr null, ptr null, ptr null, ptr null)
+  %r25223 = call i1 @truth(ptr %r25218)
+  %r25224 = call ptr @f_check(i1 %r25223, ptr %r25222)
+  %r25226 = load ptr, ptr @br_error
+  %r25227 = icmp ne ptr %r25226, null
+  br i1 %r25227, label %traceok25225, label %ok25225
+traceok25225:
+  call void @br_trace(ptr @s25228)
   br label %error
-ok25228:
-  %r25232 = call i1 @truth(ptr %r25219)
-  %r25233 = call ptr @f_choose(i1 %r25232, ptr %r25220, ptr %r25227)
-  %r25235 = load ptr, ptr @br_error
-  %r25236 = icmp ne ptr %r25235, null
-  br i1 %r25236, label %traceok25234, label %ok25234
-traceok25234:
-  call void @br_trace(ptr @s25231)
+ok25225:
+  %r25229 = load ptr, ptr @b_mode
+  %r25230 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25231 = call ptr @rt(i32 0, ptr %r25229, ptr %r25230, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25231, ptr %b_short_25232
+  %r25233 = call i1 @truth(ptr %r25231)
+  br i1 %r25233, label %end25232, label %rhs25232
+rhs25232:
+  %r25234 = load ptr, ptr @b_machine
+  %r25235 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25236 = call ptr @rt(i32 8, ptr %r25234, ptr %r25235, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25236, ptr %b_short_25237
+  %r25238 = call i1 @truth(ptr %r25236)
+  br i1 %r25238, label %rhs25237, label %end25237
+rhs25237:
+  %r25239 = load ptr, ptr @b_emit_kind
+  %r25240 = call ptr @rt(i32 73, ptr @s257, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25241 = call ptr @rt(i32 8, ptr %r25239, ptr %r25240, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25241, ptr %b_short_25237
+  br label %end25237
+end25237:
+  %r25242 = load ptr, ptr %b_short_25237
+  store ptr %r25242, ptr %b_short_25232
+  br label %end25232
+end25232:
+  %r25243 = load ptr, ptr %b_short_25232
+  %r25245 = call ptr @rt(i32 73, ptr @s25244, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25246 = call i1 @truth(ptr %r25243)
+  %r25247 = call ptr @f_check(i1 %r25246, ptr %r25245)
+  %r25249 = load ptr, ptr @br_error
+  %r25250 = icmp ne ptr %r25249, null
+  br i1 %r25250, label %traceok25248, label %ok25248
+traceok25248:
+  call void @br_trace(ptr @s25251)
   br label %error
-ok25234:
-  %r25237 = call i1 @truth(ptr %r25215)
-  %r25238 = call ptr @f_choose(i1 %r25237, ptr %r25216, ptr %r25233)
-  %r25240 = load ptr, ptr @br_error
-  %r25241 = icmp ne ptr %r25240, null
-  br i1 %r25241, label %traceok25239, label %ok25239
-traceok25239:
-  call void @br_trace(ptr @s25231)
+ok25248:
+  %r25253 = load ptr, ptr %b_src
+  %r25254 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25255 = call ptr @rt(i32 8, ptr %r25253, ptr %r25254, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25255, ptr %b_short_25256
+  %r25257 = call i1 @truth(ptr %r25255)
+  br i1 %r25257, label %rhs25256, label %end25256
+rhs25256:
+  %r25258 = call ptr @rt(i32 73, ptr @s21769, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25259 = call ptr @rt(i32 32, ptr %r25258, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25259, ptr %b_short_25256
+  br label %end25256
+end25256:
+  %r25260 = load ptr, ptr %b_short_25256
+  %r25261 = call i1 @truth(ptr %r25260)
+  br i1 %r25261, label %yes25252, label %no25252
+yes25252:
+  %r25263 = call ptr @rt(i32 73, ptr @s21769, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25264 = call ptr @rt(i32 58, ptr %r25263, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25266 = load ptr, ptr @br_error
+  %r25267 = icmp ne ptr %r25266, null
+  br i1 %r25267, label %traceok25265, label %ok25265
+traceok25265:
+  call void @br_trace(ptr @s25268)
   br label %error
-ok25239:
-  store ptr %r25238, ptr %b_suffix
-  br label %done25207
-no25207:
-  br label %done25207
-done25207:
-  %r25243 = load ptr, ptr @b_target
-  %r25244 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25245 = call ptr @rt(i32 8, ptr %r25243, ptr %r25244, ptr null, ptr null, ptr null, ptr null)
-  %r25246 = call i1 @truth(ptr %r25245)
-  br i1 %r25246, label %yes25242, label %no25242
-yes25242:
-  %r25247 = load ptr, ptr %b_suffix
-  %r25249 = call ptr @rt(i32 73, ptr @s25248, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25249, ptr %b_suffix
-  br label %done25242
-no25242:
-  br label %done25242
-done25242:
-  %r25251 = load ptr, ptr @b_target
-  %r25252 = call ptr @rt(i32 73, ptr @s6031, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25253 = call ptr @rt(i32 8, ptr %r25251, ptr %r25252, ptr null, ptr null, ptr null, ptr null)
-  %r25254 = call i1 @truth(ptr %r25253)
-  br i1 %r25254, label %yes25250, label %no25250
-yes25250:
-  %r25255 = load ptr, ptr %b_suffix
-  %r25257 = call ptr @rt(i32 73, ptr @s25256, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25257, ptr %b_suffix
-  br label %done25250
-no25250:
-  br label %done25250
-done25250:
-  %r25258 = load ptr, ptr %b_dest
-  %r25259 = load ptr, ptr @b_mode
-  %r25260 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25261 = call ptr @rt(i32 8, ptr %r25259, ptr %r25260, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25261, ptr %b_short_25262
-  %r25263 = call i1 @truth(ptr %r25261)
-  br i1 %r25263, label %end25262, label %rhs25262
-rhs25262:
-  %r25264 = load ptr, ptr @b_mode
-  %r25265 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25266 = call ptr @rt(i32 8, ptr %r25264, ptr %r25265, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25266, ptr %b_short_25262
-  br label %end25262
-end25262:
-  %r25267 = load ptr, ptr %b_short_25262
-  %r25268 = load ptr, ptr %b_src
-  %r25269 = call ptr @f_directory(ptr %r25268)
-  %r25271 = load ptr, ptr @br_error
-  %r25272 = icmp ne ptr %r25271, null
-  br i1 %r25272, label %traceok25270, label %ok25270
-traceok25270:
-  call void @br_trace(ptr @s25273)
+ok25265:
+  %r25269 = call ptr @rt(i32 73, ptr @s22202, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25270 = call ptr @rt(i32 69, ptr %r25264, ptr %r25269, ptr null, ptr null, ptr null, ptr null)
+  %r25271 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25272 = call ptr @rt(i32 34, ptr %r25270, ptr %r25271, ptr null, ptr null, ptr null, ptr null)
+  %r25274 = load ptr, ptr @br_error
+  %r25275 = icmp ne ptr %r25274, null
+  br i1 %r25275, label %traceok25273, label %ok25273
+traceok25273:
+  call void @br_trace(ptr @s25268)
   br label %error
-ok25270:
-  %r25275 = call ptr @rt(i32 73, ptr @s25274, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25276 = call i1 @truth(ptr %r25267)
-  %r25277 = call ptr @f_choose(i1 %r25276, ptr %r25269, ptr %r25275)
-  %r25279 = load ptr, ptr @br_error
-  %r25280 = icmp ne ptr %r25279, null
-  br i1 %r25280, label %traceok25278, label %ok25278
-traceok25278:
-  call void @br_trace(ptr @s25273)
+ok25273:
+  %r25276 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25277 = call ptr @rt(i32 69, ptr %r25272, ptr %r25276, ptr null, ptr null, ptr null, ptr null)
+  %r25278 = call ptr @rt(i32 68, ptr %r25277, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25279 = call i64 @br_size(ptr %r25278)
+  %r25280 = call ptr @br_items(ptr %r25278)
+  store i64 0, ptr %index25262
+  br label %test25262
+test25262:
+  %r25281 = load i64, ptr %index25262
+  %r25282 = icmp ult i64 %r25281, %r25279
+  br i1 %r25282, label %loop25262, label %exit25262
+loop25262:
+  %r25283 = getelementptr inbounds ptr, ptr %r25280, i64 %r25281
+  %r25284 = load ptr, ptr %r25283
+  store ptr %r25284, ptr %b_raw
+  %r25285 = load ptr, ptr %b_raw
+  %r25286 = call ptr @rt(i32 73, ptr @s1085, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25287 = call ptr @rt(i32 69, ptr %r25285, ptr %r25286, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25287, ptr %b_pair
+  %r25289 = load ptr, ptr %b_pair
+  %r25290 = call ptr @rt(i32 44, ptr %r25289, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25292 = load ptr, ptr @br_error
+  %r25293 = icmp ne ptr %r25292, null
+  br i1 %r25293, label %traceok25291, label %ok25291
+traceok25291:
+  call void @br_trace(ptr @s25294)
   br label %error
-ok25278:
-  %r25281 = load ptr, ptr %b_title
-  %r25282 = call ptr @rt(i32 3, ptr %r25277, ptr %r25281, ptr null, ptr null, ptr null, ptr null)
-  %r25283 = load ptr, ptr %b_suffix
-  %r25284 = call ptr @rt(i32 3, ptr %r25282, ptr %r25283, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25284, ptr %b_dest
-  br label %done25201
-no25201:
-  br label %done25201
-done25201:
-  %r25285 = load ptr, ptr %b_dest
-  %r25286 = call ptr @rt(i32 73, ptr @s22520, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25287 = call ptr @rt(i32 26, ptr %r25285, ptr %r25286, ptr null, ptr null, ptr null, ptr null)
-  %r25288 = call ptr @rt(i32 50, ptr %r25287, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25288, ptr %b_short_25289
-  %r25290 = call i1 @truth(ptr %r25288)
-  br i1 %r25290, label %rhs25289, label %end25289
-rhs25289:
-  %r25291 = load ptr, ptr %b_dest
-  %r25292 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25293 = call ptr @rt(i32 0, ptr %r25291, ptr %r25292, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25293, ptr %b_short_25289
-  br label %end25289
-end25289:
-  %r25294 = load ptr, ptr %b_short_25289
-  %r25296 = call ptr @rt(i32 73, ptr @s25295, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25297 = call i1 @truth(ptr %r25294)
-  %r25298 = call ptr @f_check(i1 %r25297, ptr %r25296)
-  %r25300 = load ptr, ptr @br_error
-  %r25301 = icmp ne ptr %r25300, null
-  br i1 %r25301, label %traceok25299, label %ok25299
-traceok25299:
-  call void @br_trace(ptr @s25302)
+ok25291:
+  %r25295 = call ptr @rt(i32 51, ptr @s1333, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25296 = call double @br_float(ptr %r25290)
+  %r25297 = call double @br_float(ptr %r25295)
+  %r25298 = fcmp oeq double %r25296, %r25297
+  %r25299 = call ptr @br_bool(i1 %r25298)
+  %r25300 = call i1 @truth(ptr %r25299)
+  br i1 %r25300, label %yes25288, label %no25288
+yes25288:
+  %r25301 = load ptr, ptr %b_pair
+  %r25302 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25303 = call ptr @rt(i32 34, ptr %r25301, ptr %r25302, ptr null, ptr null, ptr null, ptr null)
+  %r25305 = load ptr, ptr @br_error
+  %r25306 = icmp ne ptr %r25305, null
+  br i1 %r25306, label %traceok25304, label %ok25304
+traceok25304:
+  call void @br_trace(ptr @s25307)
   br label %error
-ok25299:
-  %r25303 = load ptr, ptr @b_component
-  %r25304 = load ptr, ptr %b_dest
-  %r25305 = call ptr @f_stem(ptr %r25304)
-  %r25307 = load ptr, ptr @br_error
-  %r25308 = icmp ne ptr %r25307, null
-  br i1 %r25308, label %traceok25306, label %ok25306
-traceok25306:
-  call void @br_trace(ptr @s25309)
+ok25304:
+  %r25308 = call ptr @rt(i32 74, ptr %r25303, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25308, ptr %b_key
+  %r25309 = load ptr, ptr %b_pair
+  %r25310 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25311 = call ptr @rt(i32 34, ptr %r25309, ptr %r25310, ptr null, ptr null, ptr null, ptr null)
+  %r25313 = load ptr, ptr @br_error
+  %r25314 = icmp ne ptr %r25313, null
+  br i1 %r25314, label %traceok25312, label %ok25312
+traceok25312:
+  call void @br_trace(ptr @s25315)
   br label %error
-ok25306:
-  store ptr %r25305, ptr @b_component
-  %r25311 = load ptr, ptr @b_target
-  %r25312 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25313 = call ptr @rt(i32 8, ptr %r25311, ptr %r25312, ptr null, ptr null, ptr null, ptr null)
-  %r25314 = call i1 @truth(ptr %r25313)
-  br i1 %r25314, label %yes25310, label %no25310
-yes25310:
-  %r25315 = load ptr, ptr %b_dest
-  %r25316 = call ptr @rt(i32 73, ptr @s25248, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25317 = call ptr @rt(i32 26, ptr %r25315, ptr %r25316, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25317, ptr %b_short_25318
-  %r25319 = call i1 @truth(ptr %r25317)
-  br i1 %r25319, label %rhs25318, label %end25318
-rhs25318:
-  %r25320 = load ptr, ptr @b_component
-  %r25321 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25322 = call ptr @rt(i32 21, ptr %r25320, ptr %r25321, ptr null, ptr null, ptr null, ptr null)
-  %r25323 = call ptr @rt(i32 37, ptr %r25322, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25323, ptr %b_short_25318
-  br label %end25318
-end25318:
-  %r25324 = load ptr, ptr %b_short_25318
-  %r25326 = call ptr @rt(i32 73, ptr @s25325, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25327 = call i1 @truth(ptr %r25324)
-  %r25328 = call ptr @f_check(i1 %r25327, ptr %r25326)
-  %r25330 = load ptr, ptr @br_error
-  %r25331 = icmp ne ptr %r25330, null
-  br i1 %r25331, label %traceok25329, label %ok25329
-traceok25329:
-  call void @br_trace(ptr @s25332)
+ok25312:
+  %r25316 = call ptr @rt(i32 74, ptr %r25311, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25317 = call ptr @f_decode(ptr %r25316)
+  %r25319 = load ptr, ptr @br_error
+  %r25320 = icmp ne ptr %r25319, null
+  br i1 %r25320, label %traceok25318, label %ok25318
+traceok25318:
+  call void @br_trace(ptr @s25315)
   br label %error
-ok25329:
-  %r25334 = load ptr, ptr @b_component
-  %r25335 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25336 = call ptr @rt(i32 69, ptr %r25334, ptr %r25335, ptr null, ptr null, ptr null, ptr null)
-  %r25337 = call ptr @rt(i32 68, ptr %r25336, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25338 = call i64 @br_size(ptr %r25337)
-  %r25339 = call ptr @br_items(ptr %r25337)
-  store i64 0, ptr %index25333
-  br label %test25333
-test25333:
-  %r25340 = load i64, ptr %index25333
-  %r25341 = icmp ult i64 %r25340, %r25338
-  br i1 %r25341, label %loop25333, label %exit25333
-loop25333:
-  %r25342 = getelementptr inbounds ptr, ptr %r25339, i64 %r25340
-  %r25343 = load ptr, ptr %r25342
-  store ptr %r25343, ptr %b_ch
-  %r25344 = load ptr, ptr %b_ch
-  %r25345 = call i1 @f_word_char(ptr %r25344)
-  %r25347 = load ptr, ptr @br_error
-  %r25348 = icmp ne ptr %r25347, null
-  br i1 %r25348, label %traceok25346, label %ok25346
-traceok25346:
-  call void @br_trace(ptr @s25349)
-  br label %error
-ok25346:
-  %r25351 = call ptr @rt(i32 73, ptr @s25350, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25352 = call ptr @f_check(i1 %r25345, ptr %r25351)
-  %r25354 = load ptr, ptr @br_error
-  %r25355 = icmp ne ptr %r25354, null
-  br i1 %r25355, label %traceok25353, label %ok25353
-traceok25353:
-  call void @br_trace(ptr @s25349)
-  br label %error
-ok25353:
-  %r25356 = load i64, ptr %index25333
-  %r25357 = add nuw i64 %r25356, 1
-  store i64 %r25357, ptr %index25333
-  br label %test25333
-exit25333:
-  br label %done25310
-no25310:
-  br label %done25310
-done25310:
-  %r25359 = load ptr, ptr @b_target
-  %r25360 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25361 = call ptr @rt(i32 8, ptr %r25359, ptr %r25360, ptr null, ptr null, ptr null, ptr null)
-  %r25362 = call i1 @truth(ptr %r25361)
-  br i1 %r25362, label %yes25358, label %no25358
-yes25358:
-  %r25363 = load ptr, ptr %b_dest
-  %r25364 = call ptr @rt(i32 73, ptr @s6655, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25365 = call ptr @rt(i32 26, ptr %r25363, ptr %r25364, ptr null, ptr null, ptr null, ptr null)
-  %r25367 = call ptr @rt(i32 73, ptr @s25366, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25368 = call i1 @truth(ptr %r25365)
-  %r25369 = call ptr @f_check(i1 %r25368, ptr %r25367)
-  %r25371 = load ptr, ptr @br_error
-  %r25372 = icmp ne ptr %r25371, null
-  br i1 %r25372, label %traceok25370, label %ok25370
-traceok25370:
-  call void @br_trace(ptr @s25373)
-  br label %error
-ok25370:
-  br label %done25358
-no25358:
-  br label %done25358
-done25358:
+ok25318:
+  store ptr %r25317, ptr %b_value
+  %r25322 = load ptr, ptr %b_key
+  %r25324 = call ptr @rt(i32 73, ptr @s25323, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25325 = call ptr @rt(i32 8, ptr %r25322, ptr %r25324, ptr null, ptr null, ptr null, ptr null)
+  %r25326 = call i1 @truth(ptr %r25325)
+  br i1 %r25326, label %yes25321, label %no25321
+yes25321:
+  %r25327 = load ptr, ptr %b_src
+  %r25328 = load ptr, ptr %b_value
+  store ptr %r25328, ptr %b_src
+  br label %done25321
+no25321:
+  br label %done25321
+done25321:
+  %r25330 = load ptr, ptr %b_key
+  %r25332 = call ptr @rt(i32 73, ptr @s25331, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25333 = call ptr @rt(i32 8, ptr %r25330, ptr %r25332, ptr null, ptr null, ptr null, ptr null)
+  %r25334 = call i1 @truth(ptr %r25333)
+  br i1 %r25334, label %yes25329, label %no25329
+yes25329:
+  %r25335 = load ptr, ptr %b_title
+  %r25336 = load ptr, ptr %b_value
+  store ptr %r25336, ptr %b_title
+  br label %done25329
+no25329:
+  br label %done25329
+done25329:
+  %r25338 = load ptr, ptr %b_key
+  %r25340 = call ptr @rt(i32 73, ptr @s25339, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25341 = call ptr @rt(i32 8, ptr %r25338, ptr %r25340, ptr null, ptr null, ptr null, ptr null)
+  %r25342 = call i1 @truth(ptr %r25341)
+  br i1 %r25342, label %yes25337, label %no25337
+yes25337:
+  %r25343 = load ptr, ptr @b_target
+  %r25344 = load ptr, ptr %b_value
+  store ptr %r25344, ptr @b_target
+  br label %done25337
+no25337:
+  br label %done25337
+done25337:
+  br label %done25288
+no25288:
+  br label %done25288
+done25288:
+  %r25345 = load i64, ptr %index25262
+  %r25346 = add nuw i64 %r25345, 1
+  store i64 %r25346, ptr %index25262
+  br label %test25262
+exit25262:
+  br label %done25252
+no25252:
+  br label %done25252
+done25252:
+  %r25348 = load ptr, ptr @b_mode
+  %r25349 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25350 = call ptr @rt(i32 8, ptr %r25348, ptr %r25349, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25350, ptr %b_short_25351
+  %r25352 = call i1 @truth(ptr %r25350)
+  br i1 %r25352, label %end25351, label %rhs25351
+rhs25351:
+  %r25353 = load ptr, ptr @b_mode
+  %r25354 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25355 = call ptr @rt(i32 8, ptr %r25353, ptr %r25354, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25355, ptr %b_short_25351
+  br label %end25351
+end25351:
+  %r25356 = load ptr, ptr %b_short_25351
+  %r25357 = call i1 @truth(ptr %r25356)
+  br i1 %r25357, label %yes25347, label %no25347
+yes25347:
+  %r25358 = load ptr, ptr @b_target
+  %r25359 = load ptr, ptr @b_mode
+  store ptr %r25359, ptr @b_target
+  br label %done25347
+no25347:
+  br label %done25347
+done25347:
+  %r25361 = load i1, ptr %b_force
+  %r25363 = call ptr @br_bool(i1 %r25361)
+  store ptr %r25363, ptr %b_short_25362
+  br i1 %r25361, label %end25362, label %rhs25362
+rhs25362:
+  %r25364 = load ptr, ptr @b_target
+  %r25365 = call ptr @rt(i32 73, ptr @s6031, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25366 = call ptr @rt(i32 8, ptr %r25364, ptr %r25365, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25366, ptr %b_short_25367
+  %r25368 = call i1 @truth(ptr %r25366)
+  br i1 %r25368, label %rhs25367, label %end25367
+rhs25367:
+  %r25369 = load ptr, ptr @b_mode
+  %r25370 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25371 = call ptr @rt(i32 8, ptr %r25369, ptr %r25370, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25371, ptr %b_short_25367
+  br label %end25367
+end25367:
+  %r25372 = load ptr, ptr %b_short_25367
+  store ptr %r25372, ptr %b_short_25362
+  br label %end25362
+end25362:
+  %r25373 = load ptr, ptr %b_short_25362
+  %r25374 = call i1 @truth(ptr %r25373)
+  br i1 %r25374, label %yes25360, label %no25360
+yes25360:
   %r25375 = load ptr, ptr @b_target
   %r25376 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25377 = call ptr @rt(i32 8, ptr %r25375, ptr %r25376, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25377, ptr %b_short_25378
-  %r25379 = call i1 @truth(ptr %r25377)
-  br i1 %r25379, label %rhs25378, label %end25378
-rhs25378:
-  %r25380 = load ptr, ptr @b_emit_kind
-  %r25381 = call ptr @rt(i32 73, ptr @s20646, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25382 = call ptr @rt(i32 0, ptr %r25380, ptr %r25381, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25382, ptr %b_short_25378
-  br label %end25378
-end25378:
-  %r25383 = load ptr, ptr %b_short_25378
-  %r25384 = call i1 @truth(ptr %r25383)
-  br i1 %r25384, label %yes25374, label %no25374
-yes25374:
-  %r25386 = call ptr @rt(i32 73, ptr @s25385, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25387 = call ptr @rt(i32 62, ptr %r25386, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25388 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25389 = call double @br_float(ptr %r25387)
-  %r25390 = call double @br_float(ptr %r25388)
-  %r25391 = fcmp oeq double %r25389, %r25390
-  %r25392 = call ptr @br_bool(i1 %r25391)
-  %r25394 = call ptr @rt(i32 73, ptr @s25393, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25395 = call i1 @truth(ptr %r25392)
-  %r25396 = call ptr @f_check(i1 %r25395, ptr %r25394)
-  %r25398 = load ptr, ptr @br_error
-  %r25399 = icmp ne ptr %r25398, null
-  br i1 %r25399, label %traceok25397, label %ok25397
-traceok25397:
-  call void @br_trace(ptr @s25400)
+  store ptr %r25376, ptr @b_target
+  br label %done25360
+no25360:
+  br label %done25360
+done25360:
+  %r25377 = load ptr, ptr %b_src
+  %r25378 = call ptr @rt(i32 73, ptr @s22520, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25379 = call ptr @rt(i32 26, ptr %r25377, ptr %r25378, ptr null, ptr null, ptr null, ptr null)
+  %r25381 = call ptr @rt(i32 73, ptr @s25380, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25382 = call i1 @truth(ptr %r25379)
+  %r25383 = call ptr @f_check(i1 %r25382, ptr %r25381)
+  %r25385 = load ptr, ptr @br_error
+  %r25386 = icmp ne ptr %r25385, null
+  br i1 %r25386, label %traceok25384, label %ok25384
+traceok25384:
+  call void @br_trace(ptr @s25387)
   br label %error
-ok25397:
-  br label %done25374
-no25374:
-  br label %done25374
-done25374:
-  %r25401 = load ptr, ptr %b_src
-  %r25402 = call ptr @f_load_file(ptr %r25401)
-  %r25404 = load ptr, ptr @br_error
-  %r25405 = icmp ne ptr %r25404, null
-  br i1 %r25405, label %traceok25403, label %ok25403
-traceok25403:
-  call void @br_trace(ptr @s25406)
+ok25384:
+  %r25389 = load ptr, ptr %b_title
+  %r25390 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25391 = call ptr @rt(i32 8, ptr %r25389, ptr %r25390, ptr null, ptr null, ptr null, ptr null)
+  %r25392 = call i1 @truth(ptr %r25391)
+  br i1 %r25392, label %yes25388, label %no25388
+yes25388:
+  %r25393 = load ptr, ptr %b_title
+  %r25394 = load ptr, ptr %b_src
+  %r25395 = call ptr @f_stem(ptr %r25394)
+  %r25397 = load ptr, ptr @br_error
+  %r25398 = icmp ne ptr %r25397, null
+  br i1 %r25398, label %traceok25396, label %ok25396
+traceok25396:
+  call void @br_trace(ptr @s25399)
   br label %error
-ok25403:
-  %r25407 = call ptr @f_generate()
-  %r25409 = load ptr, ptr @br_error
-  %r25410 = icmp ne ptr %r25409, null
-  br i1 %r25410, label %traceok25408, label %ok25408
-traceok25408:
-  call void @br_trace(ptr @s25411)
+ok25396:
+  store ptr %r25395, ptr %b_title
+  br label %done25388
+no25388:
+  br label %done25388
+done25388:
+  %r25401 = load ptr, ptr %b_dest
+  %r25402 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25403 = call ptr @rt(i32 8, ptr %r25401, ptr %r25402, ptr null, ptr null, ptr null, ptr null)
+  %r25404 = call i1 @truth(ptr %r25403)
+  br i1 %r25404, label %yes25400, label %no25400
+yes25400:
+  %r25405 = call ptr @rt(i32 73, ptr @s6655, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25405, ptr %b_suffix
+  %r25407 = load ptr, ptr @b_target
+  %r25408 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25409 = call ptr @rt(i32 8, ptr %r25407, ptr %r25408, ptr null, ptr null, ptr null, ptr null)
+  %r25410 = call i1 @truth(ptr %r25409)
+  br i1 %r25410, label %yes25406, label %no25406
+yes25406:
+  %r25411 = load ptr, ptr %b_suffix
+  %r25412 = load ptr, ptr @b_emit_kind
+  %r25413 = call ptr @rt(i32 73, ptr @s20646, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25414 = call ptr @rt(i32 8, ptr %r25412, ptr %r25413, ptr null, ptr null, ptr null, ptr null)
+  %r25415 = call ptr @rt(i32 73, ptr @s20641, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25416 = load ptr, ptr @b_emit_kind
+  %r25417 = call ptr @rt(i32 73, ptr @s20707, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25418 = call ptr @rt(i32 8, ptr %r25416, ptr %r25417, ptr null, ptr null, ptr null, ptr null)
+  %r25419 = call ptr @rt(i32 73, ptr @s6509, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25420 = load ptr, ptr @b_machine
+  %r25421 = call ptr @rt(i32 73, ptr @s269, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25422 = call ptr @rt(i32 8, ptr %r25420, ptr %r25421, ptr null, ptr null, ptr null, ptr null)
+  %r25423 = call ptr @rt(i32 73, ptr @s6660, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25424 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25425 = call i1 @truth(ptr %r25422)
+  %r25426 = call ptr @f_choose(i1 %r25425, ptr %r25423, ptr %r25424)
+  %r25428 = load ptr, ptr @br_error
+  %r25429 = icmp ne ptr %r25428, null
+  br i1 %r25429, label %traceok25427, label %ok25427
+traceok25427:
+  call void @br_trace(ptr @s25430)
   br label %error
-ok25408:
-  %r25412 = load ptr, ptr @b_header
-  %r25413 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25414 = call ptr @rt(i32 40, ptr %r25412, ptr %r25413, ptr null, ptr null, ptr null, ptr null)
-  %r25415 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25416 = call ptr @rt(i32 3, ptr %r25414, ptr %r25415, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25416, ptr %b_body_text
-  %r25417 = load ptr, ptr %b_dest
-  %r25418 = call ptr @f_directory(ptr %r25417)
-  %r25420 = load ptr, ptr @br_error
-  %r25421 = icmp ne ptr %r25420, null
-  br i1 %r25421, label %traceok25419, label %ok25419
-traceok25419:
-  call void @br_trace(ptr @s25422)
+ok25427:
+  %r25431 = call i1 @truth(ptr %r25418)
+  %r25432 = call ptr @f_choose(i1 %r25431, ptr %r25419, ptr %r25426)
+  %r25434 = load ptr, ptr @br_error
+  %r25435 = icmp ne ptr %r25434, null
+  br i1 %r25435, label %traceok25433, label %ok25433
+traceok25433:
+  call void @br_trace(ptr @s25430)
   br label %error
-ok25419:
-  store ptr %r25418, ptr %b_folder
-  %r25424 = load ptr, ptr %b_folder
-  %r25425 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25426 = call ptr @rt(i32 0, ptr %r25424, ptr %r25425, ptr null, ptr null, ptr null, ptr null)
-  %r25427 = call i1 @truth(ptr %r25426)
-  br i1 %r25427, label %yes25423, label %no25423
-yes25423:
-  %r25429 = call ptr @rt(i32 73, ptr @s25428, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25430 = load ptr, ptr %b_folder
-  %r25431 = call ptr @f_shell(ptr %r25430)
-  %r25433 = load ptr, ptr @br_error
-  %r25434 = icmp ne ptr %r25433, null
-  br i1 %r25434, label %traceok25432, label %ok25432
-traceok25432:
-  call void @br_trace(ptr @s25435)
+ok25433:
+  %r25436 = call i1 @truth(ptr %r25414)
+  %r25437 = call ptr @f_choose(i1 %r25436, ptr %r25415, ptr %r25432)
+  %r25439 = load ptr, ptr @br_error
+  %r25440 = icmp ne ptr %r25439, null
+  br i1 %r25440, label %traceok25438, label %ok25438
+traceok25438:
+  call void @br_trace(ptr @s25430)
   br label %error
-ok25432:
-  %r25436 = call ptr @rt(i32 3, ptr %r25429, ptr %r25431, ptr null, ptr null, ptr null, ptr null)
-  %r25437 = call ptr @rt(i32 62, ptr %r25436, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25438 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25439 = call double @br_float(ptr %r25437)
-  %r25440 = call double @br_float(ptr %r25438)
-  %r25441 = fcmp oeq double %r25439, %r25440
-  %r25442 = call ptr @br_bool(i1 %r25441)
-  %r25444 = call ptr @rt(i32 73, ptr @s25443, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25445 = call i1 @truth(ptr %r25442)
-  %r25446 = call ptr @f_check(i1 %r25445, ptr %r25444)
-  %r25448 = load ptr, ptr @br_error
-  %r25449 = icmp ne ptr %r25448, null
-  br i1 %r25449, label %traceok25447, label %ok25447
-traceok25447:
-  call void @br_trace(ptr @s25435)
+ok25438:
+  store ptr %r25437, ptr %b_suffix
+  br label %done25406
+no25406:
+  br label %done25406
+done25406:
+  %r25442 = load ptr, ptr @b_target
+  %r25443 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25444 = call ptr @rt(i32 8, ptr %r25442, ptr %r25443, ptr null, ptr null, ptr null, ptr null)
+  %r25445 = call i1 @truth(ptr %r25444)
+  br i1 %r25445, label %yes25441, label %no25441
+yes25441:
+  %r25446 = load ptr, ptr %b_suffix
+  %r25448 = call ptr @rt(i32 73, ptr @s25447, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25448, ptr %b_suffix
+  br label %done25441
+no25441:
+  br label %done25441
+done25441:
+  %r25450 = load ptr, ptr @b_target
+  %r25451 = call ptr @rt(i32 73, ptr @s6031, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25452 = call ptr @rt(i32 8, ptr %r25450, ptr %r25451, ptr null, ptr null, ptr null, ptr null)
+  %r25453 = call i1 @truth(ptr %r25452)
+  br i1 %r25453, label %yes25449, label %no25449
+yes25449:
+  %r25454 = load ptr, ptr %b_suffix
+  %r25456 = call ptr @rt(i32 73, ptr @s25455, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25456, ptr %b_suffix
+  br label %done25449
+no25449:
+  br label %done25449
+done25449:
+  %r25457 = load ptr, ptr %b_dest
+  %r25458 = load ptr, ptr @b_mode
+  %r25459 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25460 = call ptr @rt(i32 8, ptr %r25458, ptr %r25459, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25460, ptr %b_short_25461
+  %r25462 = call i1 @truth(ptr %r25460)
+  br i1 %r25462, label %end25461, label %rhs25461
+rhs25461:
+  %r25463 = load ptr, ptr @b_mode
+  %r25464 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25465 = call ptr @rt(i32 8, ptr %r25463, ptr %r25464, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25465, ptr %b_short_25461
+  br label %end25461
+end25461:
+  %r25466 = load ptr, ptr %b_short_25461
+  %r25467 = load ptr, ptr %b_src
+  %r25468 = call ptr @f_directory(ptr %r25467)
+  %r25470 = load ptr, ptr @br_error
+  %r25471 = icmp ne ptr %r25470, null
+  br i1 %r25471, label %traceok25469, label %ok25469
+traceok25469:
+  call void @br_trace(ptr @s25472)
   br label %error
-ok25447:
-  br label %done25423
-no25423:
-  br label %done25423
-done25423:
-  %r25451 = load ptr, ptr @b_target
-  %r25452 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25453 = call ptr @rt(i32 8, ptr %r25451, ptr %r25452, ptr null, ptr null, ptr null, ptr null)
-  %r25454 = call i1 @truth(ptr %r25453)
-  br i1 %r25454, label %yes25450, label %no25450
-yes25450:
-  %r25455 = load ptr, ptr %b_body_text
-  %r25456 = load ptr, ptr %b_dest
-  %r25457 = load ptr, ptr %b_params
-  %r25458 = call ptr @f_link_native(ptr %r25455, ptr %r25456, ptr %r25457)
-  %r25460 = load ptr, ptr @br_error
-  %r25461 = icmp ne ptr %r25460, null
-  br i1 %r25461, label %traceok25459, label %ok25459
-traceok25459:
-  call void @br_trace(ptr @s25462)
+ok25469:
+  %r25474 = call ptr @rt(i32 73, ptr @s25473, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25475 = call i1 @truth(ptr %r25466)
+  %r25476 = call ptr @f_choose(i1 %r25475, ptr %r25468, ptr %r25474)
+  %r25478 = load ptr, ptr @br_error
+  %r25479 = icmp ne ptr %r25478, null
+  br i1 %r25479, label %traceok25477, label %ok25477
+traceok25477:
+  call void @br_trace(ptr @s25472)
   br label %error
-ok25459:
-  br label %done25450
-no25450:
-  %r25464 = load ptr, ptr @b_target
-  %r25465 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25466 = call ptr @rt(i32 8, ptr %r25464, ptr %r25465, ptr null, ptr null, ptr null, ptr null)
-  %r25467 = call i1 @truth(ptr %r25466)
-  br i1 %r25467, label %yes25463, label %no25463
-yes25463:
-  %r25468 = load ptr, ptr %b_dest
-  %r25469 = load ptr, ptr %b_body_text
-  %r25470 = call ptr @f_unity_export(ptr %r25469)
-  %r25472 = load ptr, ptr @br_error
-  %r25473 = icmp ne ptr %r25472, null
-  br i1 %r25473, label %traceok25471, label %ok25471
-traceok25471:
-  call void @br_trace(ptr @s25474)
+ok25477:
+  %r25480 = load ptr, ptr %b_title
+  %r25481 = call ptr @rt(i32 3, ptr %r25476, ptr %r25480, ptr null, ptr null, ptr null, ptr null)
+  %r25482 = load ptr, ptr %b_suffix
+  %r25483 = call ptr @rt(i32 3, ptr %r25481, ptr %r25482, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25483, ptr %b_dest
+  br label %done25400
+no25400:
+  br label %done25400
+done25400:
+  %r25484 = load ptr, ptr %b_dest
+  %r25485 = call ptr @rt(i32 73, ptr @s22520, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25486 = call ptr @rt(i32 26, ptr %r25484, ptr %r25485, ptr null, ptr null, ptr null, ptr null)
+  %r25487 = call ptr @rt(i32 50, ptr %r25486, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25487, ptr %b_short_25488
+  %r25489 = call i1 @truth(ptr %r25487)
+  br i1 %r25489, label %rhs25488, label %end25488
+rhs25488:
+  %r25490 = load ptr, ptr %b_dest
+  %r25491 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25492 = call ptr @rt(i32 0, ptr %r25490, ptr %r25491, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25492, ptr %b_short_25488
+  br label %end25488
+end25488:
+  %r25493 = load ptr, ptr %b_short_25488
+  %r25495 = call ptr @rt(i32 73, ptr @s25494, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25496 = call i1 @truth(ptr %r25493)
+  %r25497 = call ptr @f_check(i1 %r25496, ptr %r25495)
+  %r25499 = load ptr, ptr @br_error
+  %r25500 = icmp ne ptr %r25499, null
+  br i1 %r25500, label %traceok25498, label %ok25498
+traceok25498:
+  call void @br_trace(ptr @s25501)
   br label %error
-ok25471:
-  %r25475 = call ptr @rt(i32 79, ptr %r25468, ptr %r25470, ptr null, ptr null, ptr null, ptr null)
-  %r25477 = load ptr, ptr @br_error
-  %r25478 = icmp ne ptr %r25477, null
-  br i1 %r25478, label %traceok25476, label %ok25476
-traceok25476:
-  call void @br_trace(ptr @s25474)
+ok25498:
+  %r25502 = load ptr, ptr @b_component
+  %r25503 = load ptr, ptr %b_dest
+  %r25504 = call ptr @f_stem(ptr %r25503)
+  %r25506 = load ptr, ptr @br_error
+  %r25507 = icmp ne ptr %r25506, null
+  br i1 %r25507, label %traceok25505, label %ok25505
+traceok25505:
+  call void @br_trace(ptr @s25508)
   br label %error
-ok25476:
-  br label %done25463
-no25463:
-  %r25479 = load ptr, ptr %b_dest
-  %r25480 = load ptr, ptr %b_body_text
-  %r25481 = call ptr @f_web_export(ptr %r25480)
-  %r25483 = load ptr, ptr @br_error
-  %r25484 = icmp ne ptr %r25483, null
-  br i1 %r25484, label %traceok25482, label %ok25482
-traceok25482:
-  call void @br_trace(ptr @s25485)
-  br label %error
-ok25482:
-  %r25486 = call ptr @rt(i32 79, ptr %r25479, ptr %r25481, ptr null, ptr null, ptr null, ptr null)
-  %r25488 = load ptr, ptr @br_error
-  %r25489 = icmp ne ptr %r25488, null
-  br i1 %r25489, label %traceok25487, label %ok25487
-traceok25487:
-  call void @br_trace(ptr @s25485)
-  br label %error
-ok25487:
-  %r25491 = load ptr, ptr @b_mode
-  %r25492 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25493 = call ptr @rt(i32 8, ptr %r25491, ptr %r25492, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25493, ptr %b_short_25494
-  %r25495 = call i1 @truth(ptr %r25493)
-  br i1 %r25495, label %rhs25494, label %end25494
-rhs25494:
-  %r25496 = load ptr, ptr @b_target
-  %r25497 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25498 = call ptr @rt(i32 8, ptr %r25496, ptr %r25497, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25498, ptr %b_short_25494
-  br label %end25494
-end25494:
-  %r25499 = load ptr, ptr %b_short_25494
-  %r25500 = call i1 @truth(ptr %r25499)
-  br i1 %r25500, label %yes25490, label %no25490
-yes25490:
-  %r25501 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25503 = call ptr @rt(i32 73, ptr @s25502, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25504 = call ptr @rt(i32 70, ptr %r25501, ptr %r25503, ptr null, ptr null, ptr null, ptr null)
-  %r25506 = call ptr @rt(i32 73, ptr @s25505, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25507 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25508 = call ptr @rt(i32 73, ptr @s20521, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25509 = call ptr @rt(i32 70, ptr %r25507, ptr %r25508, ptr null, ptr null, ptr null, ptr null)
-  %r25511 = call ptr @rt(i32 73, ptr @s25510, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25513 = call ptr @rt(i32 73, ptr @s25512, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25514 = call i1 @truth(ptr %r25509)
-  %r25515 = call ptr @f_choose(i1 %r25514, ptr %r25511, ptr %r25513)
-  %r25517 = load ptr, ptr @br_error
-  %r25518 = icmp ne ptr %r25517, null
-  br i1 %r25518, label %traceok25516, label %ok25516
-traceok25516:
-  call void @br_trace(ptr @s25519)
-  br label %error
-ok25516:
-  %r25520 = call i1 @truth(ptr %r25504)
-  %r25521 = call ptr @f_choose(i1 %r25520, ptr %r25506, ptr %r25515)
-  %r25523 = load ptr, ptr @br_error
-  %r25524 = icmp ne ptr %r25523, null
-  br i1 %r25524, label %traceok25522, label %ok25522
-traceok25522:
-  call void @br_trace(ptr @s25519)
-  br label %error
-ok25522:
-  %r25525 = load ptr, ptr %b_dest
-  %r25526 = call ptr @rt(i32 12, ptr %r25525, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25527 = call ptr @f_shell(ptr %r25526)
+ok25505:
+  store ptr %r25504, ptr @b_component
+  %r25510 = load ptr, ptr @b_target
+  %r25511 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25512 = call ptr @rt(i32 8, ptr %r25510, ptr %r25511, ptr null, ptr null, ptr null, ptr null)
+  %r25513 = call i1 @truth(ptr %r25512)
+  br i1 %r25513, label %yes25509, label %no25509
+yes25509:
+  %r25514 = load ptr, ptr %b_dest
+  %r25515 = call ptr @rt(i32 73, ptr @s25447, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25516 = call ptr @rt(i32 26, ptr %r25514, ptr %r25515, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25516, ptr %b_short_25517
+  %r25518 = call i1 @truth(ptr %r25516)
+  br i1 %r25518, label %rhs25517, label %end25517
+rhs25517:
+  %r25519 = load ptr, ptr @b_component
+  %r25520 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25521 = call ptr @rt(i32 21, ptr %r25519, ptr %r25520, ptr null, ptr null, ptr null, ptr null)
+  %r25522 = call ptr @rt(i32 37, ptr %r25521, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25522, ptr %b_short_25517
+  br label %end25517
+end25517:
+  %r25523 = load ptr, ptr %b_short_25517
+  %r25525 = call ptr @rt(i32 73, ptr @s25524, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25526 = call i1 @truth(ptr %r25523)
+  %r25527 = call ptr @f_check(i1 %r25526, ptr %r25525)
   %r25529 = load ptr, ptr @br_error
   %r25530 = icmp ne ptr %r25529, null
   br i1 %r25530, label %traceok25528, label %ok25528
 traceok25528:
-  call void @br_trace(ptr @s25519)
+  call void @br_trace(ptr @s25531)
   br label %error
 ok25528:
-  %r25531 = call ptr @rt(i32 3, ptr %r25521, ptr %r25527, ptr null, ptr null, ptr null, ptr null)
-  %r25532 = call ptr @rt(i32 62, ptr %r25531, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25533 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25534 = call double @br_float(ptr %r25532)
-  %r25535 = call double @br_float(ptr %r25533)
-  %r25536 = fcmp oeq double %r25534, %r25535
-  %r25537 = call ptr @br_bool(i1 %r25536)
-  %r25539 = call ptr @rt(i32 73, ptr @s25538, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25540 = call i1 @truth(ptr %r25537)
-  %r25541 = call ptr @f_check(i1 %r25540, ptr %r25539)
-  %r25543 = load ptr, ptr @br_error
-  %r25544 = icmp ne ptr %r25543, null
-  br i1 %r25544, label %traceok25542, label %ok25542
-traceok25542:
-  call void @br_trace(ptr @s25519)
+  %r25533 = load ptr, ptr @b_component
+  %r25534 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25535 = call ptr @rt(i32 69, ptr %r25533, ptr %r25534, ptr null, ptr null, ptr null, ptr null)
+  %r25536 = call ptr @rt(i32 68, ptr %r25535, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25537 = call i64 @br_size(ptr %r25536)
+  %r25538 = call ptr @br_items(ptr %r25536)
+  store i64 0, ptr %index25532
+  br label %test25532
+test25532:
+  %r25539 = load i64, ptr %index25532
+  %r25540 = icmp ult i64 %r25539, %r25537
+  br i1 %r25540, label %loop25532, label %exit25532
+loop25532:
+  %r25541 = getelementptr inbounds ptr, ptr %r25538, i64 %r25539
+  %r25542 = load ptr, ptr %r25541
+  store ptr %r25542, ptr %b_ch
+  %r25543 = load ptr, ptr %b_ch
+  %r25544 = call i1 @f_word_char(ptr %r25543)
+  %r25546 = load ptr, ptr @br_error
+  %r25547 = icmp ne ptr %r25546, null
+  br i1 %r25547, label %traceok25545, label %ok25545
+traceok25545:
+  call void @br_trace(ptr @s25548)
   br label %error
-ok25542:
-  br label %done25490
-no25490:
-  br label %done25490
-done25490:
-  br label %done25463
-done25463:
-  %r25545 = load ptr, ptr %b_dest
-  %r25546 = call ptr @rt(i32 54, ptr %r25545, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done25450
-done25450:
+ok25545:
+  %r25550 = call ptr @rt(i32 73, ptr @s25549, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25551 = call ptr @f_check(i1 %r25544, ptr %r25550)
+  %r25553 = load ptr, ptr @br_error
+  %r25554 = icmp ne ptr %r25553, null
+  br i1 %r25554, label %traceok25552, label %ok25552
+traceok25552:
+  call void @br_trace(ptr @s25548)
+  br label %error
+ok25552:
+  %r25555 = load i64, ptr %index25532
+  %r25556 = add nuw i64 %r25555, 1
+  store i64 %r25556, ptr %index25532
+  br label %test25532
+exit25532:
+  br label %done25509
+no25509:
+  br label %done25509
+done25509:
+  %r25558 = load ptr, ptr @b_target
+  %r25559 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25560 = call ptr @rt(i32 8, ptr %r25558, ptr %r25559, ptr null, ptr null, ptr null, ptr null)
+  %r25561 = call i1 @truth(ptr %r25560)
+  br i1 %r25561, label %yes25557, label %no25557
+yes25557:
+  %r25562 = load ptr, ptr %b_dest
+  %r25563 = call ptr @rt(i32 73, ptr @s6655, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25564 = call ptr @rt(i32 26, ptr %r25562, ptr %r25563, ptr null, ptr null, ptr null, ptr null)
+  %r25566 = call ptr @rt(i32 73, ptr @s25565, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25567 = call i1 @truth(ptr %r25564)
+  %r25568 = call ptr @f_check(i1 %r25567, ptr %r25566)
+  %r25570 = load ptr, ptr @br_error
+  %r25571 = icmp ne ptr %r25570, null
+  br i1 %r25571, label %traceok25569, label %ok25569
+traceok25569:
+  call void @br_trace(ptr @s25572)
+  br label %error
+ok25569:
+  br label %done25557
+no25557:
+  br label %done25557
+done25557:
+  %r25574 = load ptr, ptr @b_target
+  %r25575 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25576 = call ptr @rt(i32 8, ptr %r25574, ptr %r25575, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25576, ptr %b_short_25577
+  %r25578 = call i1 @truth(ptr %r25576)
+  br i1 %r25578, label %rhs25577, label %end25577
+rhs25577:
+  %r25579 = load ptr, ptr @b_emit_kind
+  %r25580 = call ptr @rt(i32 73, ptr @s20646, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25581 = call ptr @rt(i32 0, ptr %r25579, ptr %r25580, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25581, ptr %b_short_25577
+  br label %end25577
+end25577:
+  %r25582 = load ptr, ptr %b_short_25577
+  %r25583 = call i1 @truth(ptr %r25582)
+  br i1 %r25583, label %yes25573, label %no25573
+yes25573:
+  %r25585 = call ptr @rt(i32 73, ptr @s25584, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25586 = call ptr @rt(i32 62, ptr %r25585, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25587 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25588 = call double @br_float(ptr %r25586)
+  %r25589 = call double @br_float(ptr %r25587)
+  %r25590 = fcmp oeq double %r25588, %r25589
+  %r25591 = call ptr @br_bool(i1 %r25590)
+  %r25593 = call ptr @rt(i32 73, ptr @s25592, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25594 = call i1 @truth(ptr %r25591)
+  %r25595 = call ptr @f_check(i1 %r25594, ptr %r25593)
+  %r25597 = load ptr, ptr @br_error
+  %r25598 = icmp ne ptr %r25597, null
+  br i1 %r25598, label %traceok25596, label %ok25596
+traceok25596:
+  call void @br_trace(ptr @s25599)
+  br label %error
+ok25596:
+  br label %done25573
+no25573:
+  br label %done25573
+done25573:
+  %r25600 = load ptr, ptr %b_src
+  %r25601 = call ptr @f_load_file(ptr %r25600)
+  %r25603 = load ptr, ptr @br_error
+  %r25604 = icmp ne ptr %r25603, null
+  br i1 %r25604, label %traceok25602, label %ok25602
+traceok25602:
+  call void @br_trace(ptr @s25605)
+  br label %error
+ok25602:
+  %r25606 = call ptr @f_generate()
+  %r25608 = load ptr, ptr @br_error
+  %r25609 = icmp ne ptr %r25608, null
+  br i1 %r25609, label %traceok25607, label %ok25607
+traceok25607:
+  call void @br_trace(ptr @s25610)
+  br label %error
+ok25607:
+  %r25611 = load ptr, ptr @b_header
+  %r25612 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25613 = call ptr @rt(i32 40, ptr %r25611, ptr %r25612, ptr null, ptr null, ptr null, ptr null)
+  %r25614 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25615 = call ptr @rt(i32 3, ptr %r25613, ptr %r25614, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25615, ptr %b_body_text
+  %r25616 = load ptr, ptr %b_dest
+  %r25617 = call ptr @f_directory(ptr %r25616)
+  %r25619 = load ptr, ptr @br_error
+  %r25620 = icmp ne ptr %r25619, null
+  br i1 %r25620, label %traceok25618, label %ok25618
+traceok25618:
+  call void @br_trace(ptr @s25621)
+  br label %error
+ok25618:
+  store ptr %r25617, ptr %b_folder
+  %r25623 = load ptr, ptr %b_folder
+  %r25624 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25625 = call ptr @rt(i32 0, ptr %r25623, ptr %r25624, ptr null, ptr null, ptr null, ptr null)
+  %r25626 = call i1 @truth(ptr %r25625)
+  br i1 %r25626, label %yes25622, label %no25622
+yes25622:
+  %r25628 = call ptr @rt(i32 73, ptr @s25627, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25629 = load ptr, ptr %b_folder
+  %r25630 = call ptr @f_shell(ptr %r25629)
+  %r25632 = load ptr, ptr @br_error
+  %r25633 = icmp ne ptr %r25632, null
+  br i1 %r25633, label %traceok25631, label %ok25631
+traceok25631:
+  call void @br_trace(ptr @s25634)
+  br label %error
+ok25631:
+  %r25635 = call ptr @rt(i32 3, ptr %r25628, ptr %r25630, ptr null, ptr null, ptr null, ptr null)
+  %r25636 = call ptr @rt(i32 62, ptr %r25635, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25637 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25638 = call double @br_float(ptr %r25636)
+  %r25639 = call double @br_float(ptr %r25637)
+  %r25640 = fcmp oeq double %r25638, %r25639
+  %r25641 = call ptr @br_bool(i1 %r25640)
+  %r25643 = call ptr @rt(i32 73, ptr @s25642, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25644 = call i1 @truth(ptr %r25641)
+  %r25645 = call ptr @f_check(i1 %r25644, ptr %r25643)
+  %r25647 = load ptr, ptr @br_error
+  %r25648 = icmp ne ptr %r25647, null
+  br i1 %r25648, label %traceok25646, label %ok25646
+traceok25646:
+  call void @br_trace(ptr @s25634)
+  br label %error
+ok25646:
+  br label %done25622
+no25622:
+  br label %done25622
+done25622:
+  %r25650 = load ptr, ptr @b_target
+  %r25651 = call ptr @rt(i32 73, ptr @s10, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25652 = call ptr @rt(i32 8, ptr %r25650, ptr %r25651, ptr null, ptr null, ptr null, ptr null)
+  %r25653 = call i1 @truth(ptr %r25652)
+  br i1 %r25653, label %yes25649, label %no25649
+yes25649:
+  %r25654 = load ptr, ptr %b_body_text
+  %r25655 = load ptr, ptr %b_dest
+  %r25656 = load ptr, ptr %b_params
+  %r25657 = call ptr @f_link_native(ptr %r25654, ptr %r25655, ptr %r25656)
+  %r25659 = load ptr, ptr @br_error
+  %r25660 = icmp ne ptr %r25659, null
+  br i1 %r25660, label %traceok25658, label %ok25658
+traceok25658:
+  call void @br_trace(ptr @s25661)
+  br label %error
+ok25658:
+  br label %done25649
+no25649:
+  %r25663 = load ptr, ptr @b_target
+  %r25664 = call ptr @rt(i32 73, ptr @s2529, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25665 = call ptr @rt(i32 8, ptr %r25663, ptr %r25664, ptr null, ptr null, ptr null, ptr null)
+  %r25666 = call i1 @truth(ptr %r25665)
+  br i1 %r25666, label %yes25662, label %no25662
+yes25662:
+  %r25667 = load ptr, ptr %b_dest
+  %r25668 = load ptr, ptr %b_body_text
+  %r25669 = call ptr @f_unity_export(ptr %r25668)
+  %r25671 = load ptr, ptr @br_error
+  %r25672 = icmp ne ptr %r25671, null
+  br i1 %r25672, label %traceok25670, label %ok25670
+traceok25670:
+  call void @br_trace(ptr @s25673)
+  br label %error
+ok25670:
+  %r25674 = call ptr @rt(i32 79, ptr %r25667, ptr %r25669, ptr null, ptr null, ptr null, ptr null)
+  %r25676 = load ptr, ptr @br_error
+  %r25677 = icmp ne ptr %r25676, null
+  br i1 %r25677, label %traceok25675, label %ok25675
+traceok25675:
+  call void @br_trace(ptr @s25673)
+  br label %error
+ok25675:
+  br label %done25662
+no25662:
+  %r25678 = load ptr, ptr %b_dest
+  %r25679 = load ptr, ptr %b_body_text
+  %r25680 = call ptr @f_web_export(ptr %r25679)
+  %r25682 = load ptr, ptr @br_error
+  %r25683 = icmp ne ptr %r25682, null
+  br i1 %r25683, label %traceok25681, label %ok25681
+traceok25681:
+  call void @br_trace(ptr @s25684)
+  br label %error
+ok25681:
+  %r25685 = call ptr @rt(i32 79, ptr %r25678, ptr %r25680, ptr null, ptr null, ptr null, ptr null)
+  %r25687 = load ptr, ptr @br_error
+  %r25688 = icmp ne ptr %r25687, null
+  br i1 %r25688, label %traceok25686, label %ok25686
+traceok25686:
+  call void @br_trace(ptr @s25684)
+  br label %error
+ok25686:
+  %r25690 = load ptr, ptr @b_mode
+  %r25691 = call ptr @rt(i32 73, ptr @s21359, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25692 = call ptr @rt(i32 8, ptr %r25690, ptr %r25691, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25692, ptr %b_short_25693
+  %r25694 = call i1 @truth(ptr %r25692)
+  br i1 %r25694, label %rhs25693, label %end25693
+rhs25693:
+  %r25695 = load ptr, ptr @b_target
+  %r25696 = call ptr @rt(i32 73, ptr @s6025, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25697 = call ptr @rt(i32 8, ptr %r25695, ptr %r25696, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25697, ptr %b_short_25693
+  br label %end25693
+end25693:
+  %r25698 = load ptr, ptr %b_short_25693
+  %r25699 = call i1 @truth(ptr %r25698)
+  br i1 %r25699, label %yes25689, label %no25689
+yes25689:
+  %r25700 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25702 = call ptr @rt(i32 73, ptr @s25701, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25703 = call ptr @rt(i32 70, ptr %r25700, ptr %r25702, ptr null, ptr null, ptr null, ptr null)
+  %r25705 = call ptr @rt(i32 73, ptr @s25704, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25706 = call ptr @rt(i32 84, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25707 = call ptr @rt(i32 73, ptr @s20521, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25708 = call ptr @rt(i32 70, ptr %r25706, ptr %r25707, ptr null, ptr null, ptr null, ptr null)
+  %r25710 = call ptr @rt(i32 73, ptr @s25709, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25712 = call ptr @rt(i32 73, ptr @s25711, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25713 = call i1 @truth(ptr %r25708)
+  %r25714 = call ptr @f_choose(i1 %r25713, ptr %r25710, ptr %r25712)
+  %r25716 = load ptr, ptr @br_error
+  %r25717 = icmp ne ptr %r25716, null
+  br i1 %r25717, label %traceok25715, label %ok25715
+traceok25715:
+  call void @br_trace(ptr @s25718)
+  br label %error
+ok25715:
+  %r25719 = call i1 @truth(ptr %r25703)
+  %r25720 = call ptr @f_choose(i1 %r25719, ptr %r25705, ptr %r25714)
+  %r25722 = load ptr, ptr @br_error
+  %r25723 = icmp ne ptr %r25722, null
+  br i1 %r25723, label %traceok25721, label %ok25721
+traceok25721:
+  call void @br_trace(ptr @s25718)
+  br label %error
+ok25721:
+  %r25724 = load ptr, ptr %b_dest
+  %r25725 = call ptr @rt(i32 12, ptr %r25724, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25726 = call ptr @f_shell(ptr %r25725)
+  %r25728 = load ptr, ptr @br_error
+  %r25729 = icmp ne ptr %r25728, null
+  br i1 %r25729, label %traceok25727, label %ok25727
+traceok25727:
+  call void @br_trace(ptr @s25718)
+  br label %error
+ok25727:
+  %r25730 = call ptr @rt(i32 3, ptr %r25720, ptr %r25726, ptr null, ptr null, ptr null, ptr null)
+  %r25731 = call ptr @rt(i32 62, ptr %r25730, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25732 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25733 = call double @br_float(ptr %r25731)
+  %r25734 = call double @br_float(ptr %r25732)
+  %r25735 = fcmp oeq double %r25733, %r25734
+  %r25736 = call ptr @br_bool(i1 %r25735)
+  %r25738 = call ptr @rt(i32 73, ptr @s25737, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25739 = call i1 @truth(ptr %r25736)
+  %r25740 = call ptr @f_check(i1 %r25739, ptr %r25738)
+  %r25742 = load ptr, ptr @br_error
+  %r25743 = icmp ne ptr %r25742, null
+  br i1 %r25743, label %traceok25741, label %ok25741
+traceok25741:
+  call void @br_trace(ptr @s25718)
+  br label %error
+ok25741:
+  br label %done25689
+no25689:
+  br label %done25689
+done25689:
+  br label %done25662
+done25662:
+  %r25744 = load ptr, ptr %b_dest
+  %r25745 = call ptr @rt(i32 54, ptr %r25744, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done25649
+done25649:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s25635 = private unnamed_addr constant [31 x i8] c"lsp.brz:41 in f_reset_analysis\00"
+@s25834 = private unnamed_addr constant [31 x i8] c"lsp.brz:41 in f_reset_analysis\00"
 define ptr @f_reset_analysis() {
 
-  %r25547 = load ptr, ptr @b_lines
-  %r25548 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25548, ptr @b_lines
-  %r25549 = load ptr, ptr @b_loaded
-  %r25550 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25550, ptr @b_loaded
-  %r25551 = load ptr, ptr @b_functions
-  %r25552 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25552, ptr @b_functions
-  %r25553 = load ptr, ptr @b_fields
-  %r25554 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25554, ptr @b_fields
-  %r25555 = load ptr, ptr @b_classes
-  %r25556 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25556, ptr @b_classes
-  %r25557 = load ptr, ptr @b_enums
-  %r25558 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25558, ptr @b_enums
-  %r25559 = load ptr, ptr @b_events
-  %r25560 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25560, ptr @b_events
-  %r25561 = load ptr, ptr @b_globals
-  %r25562 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25562, ptr @b_globals
-  %r25563 = load ptr, ptr @b_locals
-  %r25564 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25564, ptr @b_locals
-  %r25565 = load ptr, ptr @b_definitions
-  %r25566 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25566, ptr @b_definitions
-  %r25567 = load ptr, ptr @b_symbols
-  %r25568 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25568, ptr @b_symbols
-  %r25569 = load ptr, ptr @b_output
-  %r25570 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25570, ptr @b_output
-  %r25571 = load ptr, ptr @b_header
-  %r25572 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25572, ptr @b_header
-  %r25573 = load ptr, ptr @b_prologue
-  %r25574 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25574, ptr @b_prologue
-  %r25575 = load ptr, ptr @b_constants
-  %r25576 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25576, ptr @b_constants
-  %r25577 = load ptr, ptr @b_slots
-  %r25578 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25578, ptr @b_slots
-  %r25579 = load i1, ptr @b_tasks
-  %r25580 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25581 = call i1 @truth(ptr %r25580)
-  store i1 %r25581, ptr @b_tasks
-  %r25582 = load ptr, ptr @b_task_names
-  %r25583 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25583, ptr @b_task_names
-  %r25584 = load ptr, ptr @b_event_tasks
-  %r25585 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25585, ptr @b_event_tasks
-  %r25586 = load ptr, ptr @b_timer_rates
-  %r25587 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25587, ptr @b_timer_rates
-  %r25588 = load i1, ptr @b_spawning
-  %r25589 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25590 = call i1 @truth(ptr %r25589)
-  store i1 %r25590, ptr @b_spawning
-  %r25591 = load i1, ptr @b_asynchronous
-  %r25592 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25593 = call i1 @truth(ptr %r25592)
-  store i1 %r25593, ptr @b_asynchronous
-  %r25594 = load ptr, ptr @b_structs
-  %r25595 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25595, ptr @b_structs
-  %r25596 = load ptr, ptr @b_bases
-  %r25597 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25597, ptr @b_bases
-  %r25598 = load ptr, ptr @b_contracts
-  %r25599 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25599, ptr @b_contracts
-  %r25600 = load ptr, ptr @b_interfaces
-  %r25601 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25601, ptr @b_interfaces
-  %r25602 = load ptr, ptr @b_visibility
-  %r25603 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25603, ptr @b_visibility
-  %r25604 = load ptr, ptr @b_origins
-  %r25605 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25605, ptr @b_origins
-  %r25606 = load ptr, ptr @b_overrides
-  %r25607 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25607, ptr @b_overrides
-  %r25608 = load ptr, ptr @b_statics
-  %r25609 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25609, ptr @b_statics
-  %r25610 = load ptr, ptr @b_foreign
-  %r25611 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25611, ptr @b_foreign
-  %r25612 = load ptr, ptr @b_link_flags
-  %r25613 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25613, ptr @b_link_flags
-  %r25614 = load ptr, ptr @b_immutable
-  %r25615 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25615, ptr @b_immutable
-  %r25616 = load ptr, ptr @b_serial
-  %r25617 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25617, ptr @b_serial
-  %r25618 = load i1, ptr @b_physics
-  %r25619 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25620 = call i1 @truth(ptr %r25619)
-  store i1 %r25620, ptr @b_physics
-  %r25621 = load i1, ptr @b_graphics
-  %r25622 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25623 = call i1 @truth(ptr %r25622)
-  store i1 %r25623, ptr @b_graphics
-  %r25624 = load i1, ptr @b_audio_api
-  %r25625 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25626 = call i1 @truth(ptr %r25625)
-  store i1 %r25626, ptr @b_audio_api
-  %r25627 = load i1, ptr @b_net_api
-  %r25628 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25629 = call i1 @truth(ptr %r25628)
-  store i1 %r25629, ptr @b_net_api
-  %r25630 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25631 = call ptr @f_go(ptr %r25630)
-  %r25633 = load ptr, ptr @br_error
-  %r25634 = icmp ne ptr %r25633, null
-  br i1 %r25634, label %traceok25632, label %ok25632
-traceok25632:
-  call void @br_trace(ptr @s25635)
+  %r25746 = load ptr, ptr @b_lines
+  %r25747 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25747, ptr @b_lines
+  %r25748 = load ptr, ptr @b_loaded
+  %r25749 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25749, ptr @b_loaded
+  %r25750 = load ptr, ptr @b_functions
+  %r25751 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25751, ptr @b_functions
+  %r25752 = load ptr, ptr @b_fields
+  %r25753 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25753, ptr @b_fields
+  %r25754 = load ptr, ptr @b_classes
+  %r25755 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25755, ptr @b_classes
+  %r25756 = load ptr, ptr @b_enums
+  %r25757 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25757, ptr @b_enums
+  %r25758 = load ptr, ptr @b_events
+  %r25759 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25759, ptr @b_events
+  %r25760 = load ptr, ptr @b_globals
+  %r25761 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25761, ptr @b_globals
+  %r25762 = load ptr, ptr @b_locals
+  %r25763 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25763, ptr @b_locals
+  %r25764 = load ptr, ptr @b_definitions
+  %r25765 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25765, ptr @b_definitions
+  %r25766 = load ptr, ptr @b_symbols
+  %r25767 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25767, ptr @b_symbols
+  %r25768 = load ptr, ptr @b_output
+  %r25769 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25769, ptr @b_output
+  %r25770 = load ptr, ptr @b_header
+  %r25771 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25771, ptr @b_header
+  %r25772 = load ptr, ptr @b_prologue
+  %r25773 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25773, ptr @b_prologue
+  %r25774 = load ptr, ptr @b_constants
+  %r25775 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25775, ptr @b_constants
+  %r25776 = load ptr, ptr @b_slots
+  %r25777 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25777, ptr @b_slots
+  %r25778 = load i1, ptr @b_tasks
+  %r25779 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25780 = call i1 @truth(ptr %r25779)
+  store i1 %r25780, ptr @b_tasks
+  %r25781 = load ptr, ptr @b_task_names
+  %r25782 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25782, ptr @b_task_names
+  %r25783 = load ptr, ptr @b_event_tasks
+  %r25784 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25784, ptr @b_event_tasks
+  %r25785 = load ptr, ptr @b_timer_rates
+  %r25786 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25786, ptr @b_timer_rates
+  %r25787 = load i1, ptr @b_spawning
+  %r25788 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25789 = call i1 @truth(ptr %r25788)
+  store i1 %r25789, ptr @b_spawning
+  %r25790 = load i1, ptr @b_asynchronous
+  %r25791 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25792 = call i1 @truth(ptr %r25791)
+  store i1 %r25792, ptr @b_asynchronous
+  %r25793 = load ptr, ptr @b_structs
+  %r25794 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25794, ptr @b_structs
+  %r25795 = load ptr, ptr @b_bases
+  %r25796 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25796, ptr @b_bases
+  %r25797 = load ptr, ptr @b_contracts
+  %r25798 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25798, ptr @b_contracts
+  %r25799 = load ptr, ptr @b_interfaces
+  %r25800 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25800, ptr @b_interfaces
+  %r25801 = load ptr, ptr @b_visibility
+  %r25802 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25802, ptr @b_visibility
+  %r25803 = load ptr, ptr @b_origins
+  %r25804 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25804, ptr @b_origins
+  %r25805 = load ptr, ptr @b_overrides
+  %r25806 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25806, ptr @b_overrides
+  %r25807 = load ptr, ptr @b_statics
+  %r25808 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25808, ptr @b_statics
+  %r25809 = load ptr, ptr @b_foreign
+  %r25810 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25810, ptr @b_foreign
+  %r25811 = load ptr, ptr @b_link_flags
+  %r25812 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25812, ptr @b_link_flags
+  %r25813 = load ptr, ptr @b_immutable
+  %r25814 = call ptr @rt(i32 47, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25814, ptr @b_immutable
+  %r25815 = load ptr, ptr @b_serial
+  %r25816 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25816, ptr @b_serial
+  %r25817 = load i1, ptr @b_physics
+  %r25818 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25819 = call i1 @truth(ptr %r25818)
+  store i1 %r25819, ptr @b_physics
+  %r25820 = load i1, ptr @b_graphics
+  %r25821 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25822 = call i1 @truth(ptr %r25821)
+  store i1 %r25822, ptr @b_graphics
+  %r25823 = load i1, ptr @b_audio_api
+  %r25824 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25825 = call i1 @truth(ptr %r25824)
+  store i1 %r25825, ptr @b_audio_api
+  %r25826 = load i1, ptr @b_net_api
+  %r25827 = call ptr @rt(i32 18, ptr @s61, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25828 = call i1 @truth(ptr %r25827)
+  store i1 %r25828, ptr @b_net_api
+  %r25829 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25830 = call ptr @f_go(ptr %r25829)
+  %r25832 = load ptr, ptr @br_error
+  %r25833 = icmp ne ptr %r25832, null
+  br i1 %r25833, label %traceok25831, label %ok25831
+traceok25831:
+  call void @br_trace(ptr @s25834)
   br label %error
-ok25632:
+ok25831:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s25640 = private unnamed_addr constant [24 x i8] c"lsp.brz:44 in f_analyze\00"
-@s25648 = private unnamed_addr constant [24 x i8] c"lsp.brz:47 in f_analyze\00"
-@s25653 = private unnamed_addr constant [24 x i8] c"lsp.brz:48 in f_analyze\00"
+@s25839 = private unnamed_addr constant [24 x i8] c"lsp.brz:44 in f_analyze\00"
+@s25847 = private unnamed_addr constant [24 x i8] c"lsp.brz:47 in f_analyze\00"
+@s25852 = private unnamed_addr constant [24 x i8] c"lsp.brz:48 in f_analyze\00"
 define ptr @f_analyze(ptr %p0) {
   %b_path = alloca ptr
   %b_issue = alloca ptr
   %b_message = alloca ptr
   store ptr %p0, ptr %b_path
-  %r25636 = call ptr @f_reset_analysis()
-  %r25638 = load ptr, ptr @br_error
-  %r25639 = icmp ne ptr %r25638, null
-  br i1 %r25639, label %traceok25637, label %ok25637
-traceok25637:
-  call void @br_trace(ptr @s25640)
+  %r25835 = call ptr @f_reset_analysis()
+  %r25837 = load ptr, ptr @br_error
+  %r25838 = icmp ne ptr %r25837, null
+  br i1 %r25838, label %traceok25836, label %ok25836
+traceok25836:
+  call void @br_trace(ptr @s25839)
   br label %error
-ok25637:
-  %r25641 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25641, ptr %b_issue
-  %r25643 = load ptr, ptr %b_path
-  %r25644 = call ptr @f_load_file(ptr %r25643)
-  %r25646 = load ptr, ptr @br_error
-  %r25647 = icmp ne ptr %r25646, null
-  br i1 %r25647, label %traceok25645, label %ok25645
-traceok25645:
-  call void @br_trace(ptr @s25648)
-  br label %catch25642
-ok25645:
-  %r25649 = call ptr @f_generate()
-  %r25651 = load ptr, ptr @br_error
-  %r25652 = icmp ne ptr %r25651, null
-  br i1 %r25652, label %traceok25650, label %ok25650
-traceok25650:
-  call void @br_trace(ptr @s25653)
-  br label %catch25642
-ok25650:
-  br label %resume25642
-catch25642:
-  %r25654 = load ptr, ptr @br_error
-  store ptr %r25654, ptr %b_message
+ok25836:
+  %r25840 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25840, ptr %b_issue
+  %r25842 = load ptr, ptr %b_path
+  %r25843 = call ptr @f_load_file(ptr %r25842)
+  %r25845 = load ptr, ptr @br_error
+  %r25846 = icmp ne ptr %r25845, null
+  br i1 %r25846, label %traceok25844, label %ok25844
+traceok25844:
+  call void @br_trace(ptr @s25847)
+  br label %catch25841
+ok25844:
+  %r25848 = call ptr @f_generate()
+  %r25850 = load ptr, ptr @br_error
+  %r25851 = icmp ne ptr %r25850, null
+  br i1 %r25851, label %traceok25849, label %ok25849
+traceok25849:
+  call void @br_trace(ptr @s25852)
+  br label %catch25841
+ok25849:
+  br label %resume25841
+catch25841:
+  %r25853 = load ptr, ptr @br_error
+  store ptr %r25853, ptr %b_message
   store ptr null, ptr @br_error
-  %r25655 = load ptr, ptr %b_issue
-  %r25656 = load ptr, ptr %b_message
-  store ptr %r25656, ptr %b_issue
-  br label %resume25642
-resume25642:
-  %r25657 = load ptr, ptr %b_issue
-  ret ptr %r25657
-after25658:
+  %r25854 = load ptr, ptr %b_issue
+  %r25855 = load ptr, ptr %b_message
+  store ptr %r25855, ptr %b_issue
+  br label %resume25841
+resume25841:
+  %r25856 = load ptr, ptr %b_issue
+  ret ptr %r25856
+after25857:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s25659 = private unnamed_addr constant [9 x i8] c"{\22line\22:\00"
-@s25664 = private unnamed_addr constant [14 x i8] c",\22character\22:\00"
+@s25858 = private unnamed_addr constant [9 x i8] c"{\22line\22:\00"
+@s25863 = private unnamed_addr constant [14 x i8] c",\22character\22:\00"
 define ptr @f_location(ptr %p0, ptr %p1) {
   %b_row = alloca ptr
   %b_col = alloca ptr
   store ptr %p0, ptr %b_row
   store ptr %p1, ptr %b_col
-  %r25660 = call ptr @rt(i32 73, ptr @s25659, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25661 = load ptr, ptr %b_row
-  %r25662 = call ptr @rt(i32 71, ptr %r25661, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25663 = call ptr @rt(i32 3, ptr %r25660, ptr %r25662, ptr null, ptr null, ptr null, ptr null)
-  %r25665 = call ptr @rt(i32 73, ptr @s25664, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25666 = call ptr @rt(i32 3, ptr %r25663, ptr %r25665, ptr null, ptr null, ptr null, ptr null)
-  %r25667 = load ptr, ptr %b_col
-  %r25668 = call ptr @rt(i32 71, ptr %r25667, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25669 = call ptr @rt(i32 3, ptr %r25666, ptr %r25668, ptr null, ptr null, ptr null, ptr null)
-  %r25670 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25671 = call ptr @rt(i32 3, ptr %r25669, ptr %r25670, ptr null, ptr null, ptr null, ptr null)
-  ret ptr %r25671
-after25672:
+  %r25859 = call ptr @rt(i32 73, ptr @s25858, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25860 = load ptr, ptr %b_row
+  %r25861 = call ptr @rt(i32 71, ptr %r25860, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25862 = call ptr @rt(i32 3, ptr %r25859, ptr %r25861, ptr null, ptr null, ptr null, ptr null)
+  %r25864 = call ptr @rt(i32 73, ptr @s25863, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25865 = call ptr @rt(i32 3, ptr %r25862, ptr %r25864, ptr null, ptr null, ptr null, ptr null)
+  %r25866 = load ptr, ptr %b_col
+  %r25867 = call ptr @rt(i32 71, ptr %r25866, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25868 = call ptr @rt(i32 3, ptr %r25865, ptr %r25867, ptr null, ptr null, ptr null, ptr null)
+  %r25869 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25870 = call ptr @rt(i32 3, ptr %r25868, ptr %r25869, ptr null, ptr null, ptr null, ptr null)
+  ret ptr %r25870
+after25871:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s25673 = private unnamed_addr constant [10 x i8] c"{\22start\22:\00"
-@s25681 = private unnamed_addr constant [21 x i8] c"lsp.brz:57 in f_span\00"
-@s25683 = private unnamed_addr constant [8 x i8] c",\22end\22:\00"
+@s25872 = private unnamed_addr constant [10 x i8] c"{\22start\22:\00"
+@s25880 = private unnamed_addr constant [21 x i8] c"lsp.brz:57 in f_span\00"
+@s25882 = private unnamed_addr constant [8 x i8] c",\22end\22:\00"
 define ptr @f_span(ptr %p0, ptr %p1) {
   %b_row = alloca ptr
   %b_len = alloca ptr
   store ptr %p0, ptr %b_row
   store ptr %p1, ptr %b_len
-  %r25674 = call ptr @rt(i32 73, ptr @s25673, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25675 = load ptr, ptr %b_row
-  %r25676 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25677 = call ptr @f_location(ptr %r25675, ptr %r25676)
-  %r25679 = load ptr, ptr @br_error
-  %r25680 = icmp ne ptr %r25679, null
-  br i1 %r25680, label %traceok25678, label %ok25678
-traceok25678:
-  call void @br_trace(ptr @s25681)
+  %r25873 = call ptr @rt(i32 73, ptr @s25872, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25874 = load ptr, ptr %b_row
+  %r25875 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25876 = call ptr @f_location(ptr %r25874, ptr %r25875)
+  %r25878 = load ptr, ptr @br_error
+  %r25879 = icmp ne ptr %r25878, null
+  br i1 %r25879, label %traceok25877, label %ok25877
+traceok25877:
+  call void @br_trace(ptr @s25880)
   br label %error
-ok25678:
-  %r25682 = call ptr @rt(i32 3, ptr %r25674, ptr %r25677, ptr null, ptr null, ptr null, ptr null)
-  %r25684 = call ptr @rt(i32 73, ptr @s25683, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25685 = call ptr @rt(i32 3, ptr %r25682, ptr %r25684, ptr null, ptr null, ptr null, ptr null)
-  %r25686 = load ptr, ptr %b_row
-  %r25687 = load ptr, ptr %b_len
-  %r25688 = call ptr @f_location(ptr %r25686, ptr %r25687)
-  %r25690 = load ptr, ptr @br_error
-  %r25691 = icmp ne ptr %r25690, null
-  br i1 %r25691, label %traceok25689, label %ok25689
-traceok25689:
-  call void @br_trace(ptr @s25681)
+ok25877:
+  %r25881 = call ptr @rt(i32 3, ptr %r25873, ptr %r25876, ptr null, ptr null, ptr null, ptr null)
+  %r25883 = call ptr @rt(i32 73, ptr @s25882, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25884 = call ptr @rt(i32 3, ptr %r25881, ptr %r25883, ptr null, ptr null, ptr null, ptr null)
+  %r25885 = load ptr, ptr %b_row
+  %r25886 = load ptr, ptr %b_len
+  %r25887 = call ptr @f_location(ptr %r25885, ptr %r25886)
+  %r25889 = load ptr, ptr @br_error
+  %r25890 = icmp ne ptr %r25889, null
+  br i1 %r25890, label %traceok25888, label %ok25888
+traceok25888:
+  call void @br_trace(ptr @s25880)
   br label %error
-ok25689:
-  %r25692 = call ptr @rt(i32 3, ptr %r25685, ptr %r25688, ptr null, ptr null, ptr null, ptr null)
-  %r25693 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25694 = call ptr @rt(i32 3, ptr %r25692, ptr %r25693, ptr null, ptr null, ptr null, ptr null)
-  ret ptr %r25694
-after25695:
+ok25888:
+  %r25891 = call ptr @rt(i32 3, ptr %r25884, ptr %r25887, ptr null, ptr null, ptr null, ptr null)
+  %r25892 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25893 = call ptr @rt(i32 3, ptr %r25891, ptr %r25892, ptr null, ptr null, ptr null, ptr null)
+  ret ptr %r25893
+after25894:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s25701 = private unnamed_addr constant [28 x i8] c"lsp.brz:60 in f_diagnostics\00"
-@s25716 = private unnamed_addr constant [28 x i8] c"lsp.brz:64 in f_diagnostics\00"
-@s25745 = private unnamed_addr constant [28 x i8] c"lsp.brz:65 in f_diagnostics\00"
-@s25757 = private unnamed_addr constant [10 x i8] c"{\22range\22:\00"
-@s25760 = private unnamed_addr constant [4 x i8] c"120\00"
-@s25766 = private unnamed_addr constant [28 x i8] c"lsp.brz:66 in f_diagnostics\00"
-@s25768 = private unnamed_addr constant [40 x i8] c",\22severity\22:1,\22source\22:\22brz\22,\22message\22:\00"
-@s25779 = private unnamed_addr constant [77 x i8] c"{\22jsonrpc\22:\222.0\22,\22method\22:\22textDocument/publishDiagnostics\22,\22params\22:{\22uri\22:\00"
-@s25786 = private unnamed_addr constant [28 x i8] c"lsp.brz:67 in f_diagnostics\00"
-@s25788 = private unnamed_addr constant [17 x i8] c",\22diagnostics\22:[\00"
-@s25793 = private unnamed_addr constant [4 x i8] c"]}}\00"
+@s25900 = private unnamed_addr constant [28 x i8] c"lsp.brz:60 in f_diagnostics\00"
+@s25915 = private unnamed_addr constant [28 x i8] c"lsp.brz:64 in f_diagnostics\00"
+@s25944 = private unnamed_addr constant [28 x i8] c"lsp.brz:65 in f_diagnostics\00"
+@s25956 = private unnamed_addr constant [10 x i8] c"{\22range\22:\00"
+@s25959 = private unnamed_addr constant [4 x i8] c"120\00"
+@s25965 = private unnamed_addr constant [28 x i8] c"lsp.brz:66 in f_diagnostics\00"
+@s25967 = private unnamed_addr constant [40 x i8] c",\22severity\22:1,\22source\22:\22brz\22,\22message\22:\00"
+@s25978 = private unnamed_addr constant [77 x i8] c"{\22jsonrpc\22:\222.0\22,\22method\22:\22textDocument/publishDiagnostics\22,\22params\22:{\22uri\22:\00"
+@s25985 = private unnamed_addr constant [28 x i8] c"lsp.brz:67 in f_diagnostics\00"
+@s25987 = private unnamed_addr constant [17 x i8] c",\22diagnostics\22:[\00"
+@s25992 = private unnamed_addr constant [4 x i8] c"]}}\00"
 define ptr @f_diagnostics(ptr %p0, ptr %p1) {
   %b_uri = alloca ptr
   %b_path = alloca ptr
   %b_issue = alloca ptr
   %b_items = alloca ptr
   %b_row = alloca ptr
-  %b_short_25721 = alloca ptr
+  %b_short_25920 = alloca ptr
   store ptr %p0, ptr %b_uri
   store ptr %p1, ptr %b_path
-  %r25696 = load ptr, ptr %b_path
-  %r25697 = call ptr @f_analyze(ptr %r25696)
-  %r25699 = load ptr, ptr @br_error
-  %r25700 = icmp ne ptr %r25699, null
-  br i1 %r25700, label %traceok25698, label %ok25698
-traceok25698:
-  call void @br_trace(ptr @s25701)
+  %r25895 = load ptr, ptr %b_path
+  %r25896 = call ptr @f_analyze(ptr %r25895)
+  %r25898 = load ptr, ptr @br_error
+  %r25899 = icmp ne ptr %r25898, null
+  br i1 %r25899, label %traceok25897, label %ok25897
+traceok25897:
+  call void @br_trace(ptr @s25900)
   br label %error
-ok25698:
-  store ptr %r25697, ptr %b_issue
-  %r25702 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25702, ptr %b_items
-  %r25704 = load ptr, ptr %b_issue
-  %r25705 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25706 = call ptr @rt(i32 0, ptr %r25704, ptr %r25705, ptr null, ptr null, ptr null, ptr null)
-  %r25707 = call i1 @truth(ptr %r25706)
-  br i1 %r25707, label %yes25703, label %no25703
-yes25703:
-  %r25708 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25708, ptr %b_row
-  %r25710 = load ptr, ptr @b_current
-  %r25711 = load ptr, ptr @b_lines
-  %r25712 = call ptr @rt(i32 44, ptr %r25711, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25714 = load ptr, ptr @br_error
-  %r25715 = icmp ne ptr %r25714, null
-  br i1 %r25715, label %traceok25713, label %ok25713
-traceok25713:
-  call void @br_trace(ptr @s25716)
+ok25897:
+  store ptr %r25896, ptr %b_issue
+  %r25901 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25901, ptr %b_items
+  %r25903 = load ptr, ptr %b_issue
+  %r25904 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25905 = call ptr @rt(i32 0, ptr %r25903, ptr %r25904, ptr null, ptr null, ptr null, ptr null)
+  %r25906 = call i1 @truth(ptr %r25905)
+  br i1 %r25906, label %yes25902, label %no25902
+yes25902:
+  %r25907 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25907, ptr %b_row
+  %r25909 = load ptr, ptr @b_current
+  %r25910 = load ptr, ptr @b_lines
+  %r25911 = call ptr @rt(i32 44, ptr %r25910, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25913 = load ptr, ptr @br_error
+  %r25914 = icmp ne ptr %r25913, null
+  br i1 %r25914, label %traceok25912, label %ok25912
+traceok25912:
+  call void @br_trace(ptr @s25915)
   br label %error
-ok25713:
-  %r25717 = call double @br_float(ptr %r25710)
-  %r25718 = call double @br_float(ptr %r25712)
-  %r25719 = fcmp olt double %r25717, %r25718
-  %r25720 = call ptr @br_bool(i1 %r25719)
-  store ptr %r25720, ptr %b_short_25721
-  %r25722 = call i1 @truth(ptr %r25720)
-  br i1 %r25722, label %rhs25721, label %end25721
-rhs25721:
-  %r25723 = load ptr, ptr @b_lines
-  %r25724 = load ptr, ptr @b_current
-  %r25725 = call ptr @rt(i32 34, ptr %r25723, ptr %r25724, ptr null, ptr null, ptr null, ptr null)
-  %r25727 = load ptr, ptr @br_error
-  %r25728 = icmp ne ptr %r25727, null
-  br i1 %r25728, label %traceok25726, label %ok25726
-traceok25726:
-  call void @br_trace(ptr @s25716)
+ok25912:
+  %r25916 = call double @br_float(ptr %r25909)
+  %r25917 = call double @br_float(ptr %r25911)
+  %r25918 = fcmp olt double %r25916, %r25917
+  %r25919 = call ptr @br_bool(i1 %r25918)
+  store ptr %r25919, ptr %b_short_25920
+  %r25921 = call i1 @truth(ptr %r25919)
+  br i1 %r25921, label %rhs25920, label %end25920
+rhs25920:
+  %r25922 = load ptr, ptr @b_lines
+  %r25923 = load ptr, ptr @b_current
+  %r25924 = call ptr @rt(i32 34, ptr %r25922, ptr %r25923, ptr null, ptr null, ptr null, ptr null)
+  %r25926 = load ptr, ptr @br_error
+  %r25927 = icmp ne ptr %r25926, null
+  br i1 %r25927, label %traceok25925, label %ok25925
+traceok25925:
+  call void @br_trace(ptr @s25915)
   br label %error
-ok25726:
-  %r25729 = call ptr @rt(i32 73, ptr @s365, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25730 = call ptr @rt(i32 31, ptr %r25725, ptr %r25729, ptr null, ptr null, ptr null, ptr null)
-  %r25732 = load ptr, ptr @br_error
-  %r25733 = icmp ne ptr %r25732, null
-  br i1 %r25733, label %traceok25731, label %ok25731
-traceok25731:
-  call void @br_trace(ptr @s25716)
+ok25925:
+  %r25928 = call ptr @rt(i32 73, ptr @s365, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25929 = call ptr @rt(i32 31, ptr %r25924, ptr %r25928, ptr null, ptr null, ptr null, ptr null)
+  %r25931 = load ptr, ptr @br_error
+  %r25932 = icmp ne ptr %r25931, null
+  br i1 %r25932, label %traceok25930, label %ok25930
+traceok25930:
+  call void @br_trace(ptr @s25915)
   br label %error
-ok25731:
-  %r25734 = load ptr, ptr %b_path
-  %r25735 = call ptr @rt(i32 8, ptr %r25730, ptr %r25734, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25735, ptr %b_short_25721
-  br label %end25721
-end25721:
-  %r25736 = load ptr, ptr %b_short_25721
-  %r25737 = call i1 @truth(ptr %r25736)
-  br i1 %r25737, label %yes25709, label %no25709
-yes25709:
-  %r25738 = load ptr, ptr %b_row
-  %r25739 = load ptr, ptr @b_lines
-  %r25740 = load ptr, ptr @b_current
-  %r25741 = call ptr @rt(i32 34, ptr %r25739, ptr %r25740, ptr null, ptr null, ptr null, ptr null)
-  %r25743 = load ptr, ptr @br_error
-  %r25744 = icmp ne ptr %r25743, null
-  br i1 %r25744, label %traceok25742, label %ok25742
-traceok25742:
-  call void @br_trace(ptr @s25745)
+ok25930:
+  %r25933 = load ptr, ptr %b_path
+  %r25934 = call ptr @rt(i32 8, ptr %r25929, ptr %r25933, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25934, ptr %b_short_25920
+  br label %end25920
+end25920:
+  %r25935 = load ptr, ptr %b_short_25920
+  %r25936 = call i1 @truth(ptr %r25935)
+  br i1 %r25936, label %yes25908, label %no25908
+yes25908:
+  %r25937 = load ptr, ptr %b_row
+  %r25938 = load ptr, ptr @b_lines
+  %r25939 = load ptr, ptr @b_current
+  %r25940 = call ptr @rt(i32 34, ptr %r25938, ptr %r25939, ptr null, ptr null, ptr null, ptr null)
+  %r25942 = load ptr, ptr @br_error
+  %r25943 = icmp ne ptr %r25942, null
+  br i1 %r25943, label %traceok25941, label %ok25941
+traceok25941:
+  call void @br_trace(ptr @s25944)
   br label %error
-ok25742:
-  %r25746 = call ptr @rt(i32 73, ptr @s377, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25747 = call ptr @rt(i32 31, ptr %r25741, ptr %r25746, ptr null, ptr null, ptr null, ptr null)
-  %r25749 = load ptr, ptr @br_error
-  %r25750 = icmp ne ptr %r25749, null
-  br i1 %r25750, label %traceok25748, label %ok25748
-traceok25748:
-  call void @br_trace(ptr @s25745)
+ok25941:
+  %r25945 = call ptr @rt(i32 73, ptr @s377, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25946 = call ptr @rt(i32 31, ptr %r25940, ptr %r25945, ptr null, ptr null, ptr null, ptr null)
+  %r25948 = load ptr, ptr @br_error
+  %r25949 = icmp ne ptr %r25948, null
+  br i1 %r25949, label %traceok25947, label %ok25947
+traceok25947:
+  call void @br_trace(ptr @s25944)
   br label %error
-ok25748:
-  %r25751 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25752 = call double @br_float(ptr %r25747)
-  %r25753 = call double @br_float(ptr %r25751)
-  %r25754 = fsub double %r25752, %r25753
-  %r25755 = call ptr @br_num(double %r25754)
-  store ptr %r25755, ptr %b_row
-  br label %done25709
-no25709:
-  br label %done25709
-done25709:
-  %r25756 = load ptr, ptr %b_items
-  %r25758 = call ptr @rt(i32 73, ptr @s25757, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25759 = load ptr, ptr %b_row
-  %r25761 = call ptr @rt(i32 51, ptr @s25760, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25762 = call ptr @f_span(ptr %r25759, ptr %r25761)
-  %r25764 = load ptr, ptr @br_error
-  %r25765 = icmp ne ptr %r25764, null
-  br i1 %r25765, label %traceok25763, label %ok25763
-traceok25763:
-  call void @br_trace(ptr @s25766)
+ok25947:
+  %r25950 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25951 = call double @br_float(ptr %r25946)
+  %r25952 = call double @br_float(ptr %r25950)
+  %r25953 = fsub double %r25951, %r25952
+  %r25954 = call ptr @br_num(double %r25953)
+  store ptr %r25954, ptr %b_row
+  br label %done25908
+no25908:
+  br label %done25908
+done25908:
+  %r25955 = load ptr, ptr %b_items
+  %r25957 = call ptr @rt(i32 73, ptr @s25956, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25958 = load ptr, ptr %b_row
+  %r25960 = call ptr @rt(i32 51, ptr @s25959, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25961 = call ptr @f_span(ptr %r25958, ptr %r25960)
+  %r25963 = load ptr, ptr @br_error
+  %r25964 = icmp ne ptr %r25963, null
+  br i1 %r25964, label %traceok25962, label %ok25962
+traceok25962:
+  call void @br_trace(ptr @s25965)
   br label %error
-ok25763:
-  %r25767 = call ptr @rt(i32 3, ptr %r25758, ptr %r25762, ptr null, ptr null, ptr null, ptr null)
-  %r25769 = call ptr @rt(i32 73, ptr @s25768, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25770 = call ptr @rt(i32 3, ptr %r25767, ptr %r25769, ptr null, ptr null, ptr null, ptr null)
-  %r25771 = load ptr, ptr %b_issue
-  %r25772 = call ptr @f_quoted(ptr %r25771)
-  %r25774 = load ptr, ptr @br_error
-  %r25775 = icmp ne ptr %r25774, null
-  br i1 %r25775, label %traceok25773, label %ok25773
-traceok25773:
-  call void @br_trace(ptr @s25766)
+ok25962:
+  %r25966 = call ptr @rt(i32 3, ptr %r25957, ptr %r25961, ptr null, ptr null, ptr null, ptr null)
+  %r25968 = call ptr @rt(i32 73, ptr @s25967, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25969 = call ptr @rt(i32 3, ptr %r25966, ptr %r25968, ptr null, ptr null, ptr null, ptr null)
+  %r25970 = load ptr, ptr %b_issue
+  %r25971 = call ptr @f_quoted(ptr %r25970)
+  %r25973 = load ptr, ptr @br_error
+  %r25974 = icmp ne ptr %r25973, null
+  br i1 %r25974, label %traceok25972, label %ok25972
+traceok25972:
+  call void @br_trace(ptr @s25965)
   br label %error
-ok25773:
-  %r25776 = call ptr @rt(i32 3, ptr %r25770, ptr %r25772, ptr null, ptr null, ptr null, ptr null)
-  %r25777 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25778 = call ptr @rt(i32 3, ptr %r25776, ptr %r25777, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25778, ptr %b_items
-  br label %done25703
-no25703:
-  br label %done25703
-done25703:
-  %r25780 = call ptr @rt(i32 73, ptr @s25779, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25781 = load ptr, ptr %b_uri
-  %r25782 = call ptr @f_quoted(ptr %r25781)
-  %r25784 = load ptr, ptr @br_error
-  %r25785 = icmp ne ptr %r25784, null
-  br i1 %r25785, label %traceok25783, label %ok25783
-traceok25783:
-  call void @br_trace(ptr @s25786)
+ok25972:
+  %r25975 = call ptr @rt(i32 3, ptr %r25969, ptr %r25971, ptr null, ptr null, ptr null, ptr null)
+  %r25976 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25977 = call ptr @rt(i32 3, ptr %r25975, ptr %r25976, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25977, ptr %b_items
+  br label %done25902
+no25902:
+  br label %done25902
+done25902:
+  %r25979 = call ptr @rt(i32 73, ptr @s25978, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25980 = load ptr, ptr %b_uri
+  %r25981 = call ptr @f_quoted(ptr %r25980)
+  %r25983 = load ptr, ptr @br_error
+  %r25984 = icmp ne ptr %r25983, null
+  br i1 %r25984, label %traceok25982, label %ok25982
+traceok25982:
+  call void @br_trace(ptr @s25985)
   br label %error
-ok25783:
-  %r25787 = call ptr @rt(i32 3, ptr %r25780, ptr %r25782, ptr null, ptr null, ptr null, ptr null)
-  %r25789 = call ptr @rt(i32 73, ptr @s25788, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25790 = call ptr @rt(i32 3, ptr %r25787, ptr %r25789, ptr null, ptr null, ptr null, ptr null)
-  %r25791 = load ptr, ptr %b_items
-  %r25792 = call ptr @rt(i32 3, ptr %r25790, ptr %r25791, ptr null, ptr null, ptr null, ptr null)
-  %r25794 = call ptr @rt(i32 73, ptr @s25793, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25795 = call ptr @rt(i32 3, ptr %r25792, ptr %r25794, ptr null, ptr null, ptr null, ptr null)
-  %r25796 = call ptr @rt(i32 63, ptr %r25795, ptr null, ptr null, ptr null, ptr null, ptr null)
+ok25982:
+  %r25986 = call ptr @rt(i32 3, ptr %r25979, ptr %r25981, ptr null, ptr null, ptr null, ptr null)
+  %r25988 = call ptr @rt(i32 73, ptr @s25987, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25989 = call ptr @rt(i32 3, ptr %r25986, ptr %r25988, ptr null, ptr null, ptr null, ptr null)
+  %r25990 = load ptr, ptr %b_items
+  %r25991 = call ptr @rt(i32 3, ptr %r25989, ptr %r25990, ptr null, ptr null, ptr null, ptr null)
+  %r25993 = call ptr @rt(i32 73, ptr @s25992, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r25994 = call ptr @rt(i32 3, ptr %r25991, ptr %r25993, ptr null, ptr null, ptr null, ptr null)
+  %r25995 = call ptr @rt(i32 63, ptr %r25994, ptr null, ptr null, ptr null, ptr null, ptr null)
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
 define i1 @f_word_char(ptr %p0) {
   %b_ch = alloca ptr
-  %b_short_25799 = alloca ptr
-  %b_short_25804 = alloca ptr
+  %b_short_25998 = alloca ptr
+  %b_short_26003 = alloca ptr
   store ptr %p0, ptr %b_ch
-  %r25797 = load ptr, ptr %b_ch
-  %r25798 = call ptr @rt(i32 37, ptr %r25797, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25798, ptr %b_short_25799
-  %r25800 = call i1 @truth(ptr %r25798)
-  br i1 %r25800, label %end25799, label %rhs25799
-rhs25799:
-  %r25801 = load ptr, ptr %b_ch
-  %r25802 = call ptr @rt(i32 38, ptr %r25801, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25802, ptr %b_short_25799
-  br label %end25799
-end25799:
-  %r25803 = load ptr, ptr %b_short_25799
-  store ptr %r25803, ptr %b_short_25804
-  %r25805 = call i1 @truth(ptr %r25803)
-  br i1 %r25805, label %end25804, label %rhs25804
-rhs25804:
-  %r25806 = load ptr, ptr %b_ch
-  %r25807 = call ptr @rt(i32 73, ptr @s615, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25808 = call ptr @rt(i32 8, ptr %r25806, ptr %r25807, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25808, ptr %b_short_25804
-  br label %end25804
-end25804:
-  %r25809 = load ptr, ptr %b_short_25804
-  %r25810 = call i1 @truth(ptr %r25809)
-  ret i1 %r25810
-after25811:
+  %r25996 = load ptr, ptr %b_ch
+  %r25997 = call ptr @rt(i32 37, ptr %r25996, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r25997, ptr %b_short_25998
+  %r25999 = call i1 @truth(ptr %r25997)
+  br i1 %r25999, label %end25998, label %rhs25998
+rhs25998:
+  %r26000 = load ptr, ptr %b_ch
+  %r26001 = call ptr @rt(i32 38, ptr %r26000, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26001, ptr %b_short_25998
+  br label %end25998
+end25998:
+  %r26002 = load ptr, ptr %b_short_25998
+  store ptr %r26002, ptr %b_short_26003
+  %r26004 = call i1 @truth(ptr %r26002)
+  br i1 %r26004, label %end26003, label %rhs26003
+rhs26003:
+  %r26005 = load ptr, ptr %b_ch
+  %r26006 = call ptr @rt(i32 73, ptr @s615, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26007 = call ptr @rt(i32 8, ptr %r26005, ptr %r26006, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26007, ptr %b_short_26003
+  br label %end26003
+end26003:
+  %r26008 = load ptr, ptr %b_short_26003
+  %r26009 = call i1 @truth(ptr %r26008)
+  ret i1 %r26009
+after26010:
   ret i1 zeroinitializer
 error:
   ret i1 zeroinitializer
 }
-@s25819 = private unnamed_addr constant [71 x i8] c"length split trim contains starts_with ends_with replace slice char_at\00"
-@s25876 = private unnamed_addr constant [2 x i8] c"x\00"
-@s25879 = private unnamed_addr constant [2 x i8] c"y\00"
-@s25888 = private unnamed_addr constant [2 x i8] c"z\00"
-@s25903 = private unnamed_addr constant [24 x i8] c"lsp.brz:85 in f_members\00"
-@s25930 = private unnamed_addr constant [24 x i8] c"lsp.brz:88 in f_members\00"
+@s26018 = private unnamed_addr constant [71 x i8] c"length split trim contains starts_with ends_with replace slice char_at\00"
+@s26075 = private unnamed_addr constant [2 x i8] c"x\00"
+@s26078 = private unnamed_addr constant [2 x i8] c"y\00"
+@s26087 = private unnamed_addr constant [2 x i8] c"z\00"
+@s26102 = private unnamed_addr constant [24 x i8] c"lsp.brz:85 in f_members\00"
+@s26129 = private unnamed_addr constant [24 x i8] c"lsp.brz:88 in f_members\00"
 define ptr @f_members(ptr %p0) {
   %b_ty = alloca ptr
   %b_options = alloca ptr
-  %b_short_25861 = alloca ptr
-  %index25904 = alloca i64
+  %b_short_26060 = alloca ptr
+  %index26103 = alloca i64
   %b_key = alloca ptr
   store ptr %p0, ptr %b_ty
-  %r25812 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25812, ptr %b_options
-  %r25814 = load ptr, ptr %b_ty
-  %r25815 = call ptr @rt(i32 73, ptr @s2161, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25816 = call ptr @rt(i32 8, ptr %r25814, ptr %r25815, ptr null, ptr null, ptr null, ptr null)
-  %r25817 = call i1 @truth(ptr %r25816)
-  br i1 %r25817, label %yes25813, label %no25813
-yes25813:
-  %r25818 = load ptr, ptr %b_options
-  %r25820 = call ptr @rt(i32 73, ptr @s25819, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25821 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25822 = call ptr @rt(i32 69, ptr %r25820, ptr %r25821, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25822, ptr %b_options
-  br label %done25813
-no25813:
-  br label %done25813
-done25813:
-  %r25824 = load ptr, ptr %b_ty
-  %r25825 = call ptr @rt(i32 73, ptr @s9863, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25826 = call ptr @rt(i32 70, ptr %r25824, ptr %r25825, ptr null, ptr null, ptr null, ptr null)
-  %r25827 = call i1 @truth(ptr %r25826)
-  br i1 %r25827, label %yes25823, label %no25823
-yes25823:
-  %r25828 = load ptr, ptr %b_options
-  %r25829 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25830 = call ptr @rt(i32 73, ptr @s12702, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25831 = call ptr @rt(i32 55, ptr %r25829, ptr %r25830, ptr %r25830, ptr null, ptr null, ptr null)
-  %r25832 = call ptr @rt(i32 73, ptr @s2453, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25833 = call ptr @rt(i32 55, ptr %r25829, ptr %r25832, ptr %r25832, ptr null, ptr null, ptr null)
-  %r25834 = call ptr @rt(i32 73, ptr @s9596, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25835 = call ptr @rt(i32 55, ptr %r25829, ptr %r25834, ptr %r25834, ptr null, ptr null, ptr null)
-  %r25836 = call ptr @rt(i32 73, ptr @s12609, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25837 = call ptr @rt(i32 55, ptr %r25829, ptr %r25836, ptr %r25836, ptr null, ptr null, ptr null)
-  %r25838 = call ptr @rt(i32 73, ptr @s12078, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25839 = call ptr @rt(i32 55, ptr %r25829, ptr %r25838, ptr %r25838, ptr null, ptr null, ptr null)
-  %r25840 = call ptr @rt(i32 73, ptr @s10943, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25841 = call ptr @rt(i32 55, ptr %r25829, ptr %r25840, ptr %r25840, ptr null, ptr null, ptr null)
-  store ptr %r25829, ptr %b_options
-  br label %done25823
-no25823:
-  br label %done25823
-done25823:
-  %r25843 = load ptr, ptr %b_ty
-  %r25844 = call ptr @rt(i32 73, ptr @s7575, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25845 = call ptr @rt(i32 70, ptr %r25843, ptr %r25844, ptr null, ptr null, ptr null, ptr null)
-  %r25846 = call i1 @truth(ptr %r25845)
-  br i1 %r25846, label %yes25842, label %no25842
-yes25842:
-  %r25847 = load ptr, ptr %b_options
-  %r25848 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25849 = call ptr @rt(i32 73, ptr @s12702, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25850 = call ptr @rt(i32 55, ptr %r25848, ptr %r25849, ptr %r25849, ptr null, ptr null, ptr null)
-  %r25851 = call ptr @rt(i32 73, ptr @s12674, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25852 = call ptr @rt(i32 55, ptr %r25848, ptr %r25851, ptr %r25851, ptr null, ptr null, ptr null)
-  %r25853 = call ptr @rt(i32 73, ptr @s12643, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25854 = call ptr @rt(i32 55, ptr %r25848, ptr %r25853, ptr %r25853, ptr null, ptr null, ptr null)
-  %r25855 = call ptr @rt(i32 73, ptr @s12609, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25856 = call ptr @rt(i32 55, ptr %r25848, ptr %r25855, ptr %r25855, ptr null, ptr null, ptr null)
-  store ptr %r25848, ptr %b_options
-  br label %done25842
-no25842:
-  br label %done25842
-done25842:
-  %r25858 = load ptr, ptr %b_ty
-  %r25859 = call ptr @rt(i32 73, ptr @s9843, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25860 = call ptr @rt(i32 8, ptr %r25858, ptr %r25859, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25860, ptr %b_short_25861
-  %r25862 = call i1 @truth(ptr %r25860)
-  br i1 %r25862, label %end25861, label %rhs25861
-rhs25861:
-  %r25863 = load ptr, ptr %b_ty
-  %r25864 = call ptr @rt(i32 73, ptr @s9849, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25865 = call ptr @rt(i32 8, ptr %r25863, ptr %r25864, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25865, ptr %b_short_25861
-  br label %end25861
-end25861:
-  %r25866 = load ptr, ptr %b_short_25861
-  %r25867 = call i1 @truth(ptr %r25866)
-  br i1 %r25867, label %yes25857, label %no25857
-yes25857:
-  %r25868 = load ptr, ptr %b_options
-  %r25869 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25870 = call ptr @rt(i32 73, ptr @s12702, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25871 = call ptr @rt(i32 55, ptr %r25869, ptr %r25870, ptr %r25870, ptr null, ptr null, ptr null)
-  %r25872 = call ptr @rt(i32 73, ptr @s12710, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25873 = call ptr @rt(i32 55, ptr %r25869, ptr %r25872, ptr %r25872, ptr null, ptr null, ptr null)
-  %r25874 = call ptr @rt(i32 73, ptr @s12718, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25875 = call ptr @rt(i32 55, ptr %r25869, ptr %r25874, ptr %r25874, ptr null, ptr null, ptr null)
-  %r25877 = call ptr @rt(i32 73, ptr @s25876, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25878 = call ptr @rt(i32 55, ptr %r25869, ptr %r25877, ptr %r25877, ptr null, ptr null, ptr null)
-  %r25880 = call ptr @rt(i32 73, ptr @s25879, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25881 = call ptr @rt(i32 55, ptr %r25869, ptr %r25880, ptr %r25880, ptr null, ptr null, ptr null)
-  store ptr %r25869, ptr %b_options
-  %r25883 = load ptr, ptr %b_ty
-  %r25884 = call ptr @rt(i32 73, ptr @s9849, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25885 = call ptr @rt(i32 8, ptr %r25883, ptr %r25884, ptr null, ptr null, ptr null, ptr null)
-  %r25886 = call i1 @truth(ptr %r25885)
-  br i1 %r25886, label %yes25882, label %no25882
-yes25882:
-  %r25887 = load ptr, ptr %b_options
-  %r25889 = call ptr @rt(i32 73, ptr @s25888, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25890 = call ptr @rt(i32 55, ptr %r25887, ptr %r25889, ptr null, ptr null, ptr null, ptr null)
-  br label %done25882
-no25882:
-  br label %done25882
-done25882:
-  br label %done25857
-no25857:
-  br label %done25857
-done25857:
-  %r25892 = load ptr, ptr @b_enums
-  %r25893 = load ptr, ptr %b_ty
-  %r25894 = call ptr @rt(i32 35, ptr %r25892, ptr %r25893, ptr null, ptr null, ptr null, ptr null)
-  %r25895 = call i1 @truth(ptr %r25894)
-  br i1 %r25895, label %yes25891, label %no25891
-yes25891:
-  %r25896 = load ptr, ptr %b_options
-  %r25897 = load ptr, ptr @b_enums
-  %r25898 = load ptr, ptr %b_ty
-  %r25899 = call ptr @rt(i32 34, ptr %r25897, ptr %r25898, ptr null, ptr null, ptr null, ptr null)
-  %r25901 = load ptr, ptr @br_error
-  %r25902 = icmp ne ptr %r25901, null
-  br i1 %r25902, label %traceok25900, label %ok25900
-traceok25900:
-  call void @br_trace(ptr @s25903)
+  %r26011 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26011, ptr %b_options
+  %r26013 = load ptr, ptr %b_ty
+  %r26014 = call ptr @rt(i32 73, ptr @s2161, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26015 = call ptr @rt(i32 8, ptr %r26013, ptr %r26014, ptr null, ptr null, ptr null, ptr null)
+  %r26016 = call i1 @truth(ptr %r26015)
+  br i1 %r26016, label %yes26012, label %no26012
+yes26012:
+  %r26017 = load ptr, ptr %b_options
+  %r26019 = call ptr @rt(i32 73, ptr @s26018, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26020 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26021 = call ptr @rt(i32 69, ptr %r26019, ptr %r26020, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26021, ptr %b_options
+  br label %done26012
+no26012:
+  br label %done26012
+done26012:
+  %r26023 = load ptr, ptr %b_ty
+  %r26024 = call ptr @rt(i32 73, ptr @s9863, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26025 = call ptr @rt(i32 70, ptr %r26023, ptr %r26024, ptr null, ptr null, ptr null, ptr null)
+  %r26026 = call i1 @truth(ptr %r26025)
+  br i1 %r26026, label %yes26022, label %no26022
+yes26022:
+  %r26027 = load ptr, ptr %b_options
+  %r26028 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26029 = call ptr @rt(i32 73, ptr @s12702, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26030 = call ptr @rt(i32 55, ptr %r26028, ptr %r26029, ptr %r26029, ptr null, ptr null, ptr null)
+  %r26031 = call ptr @rt(i32 73, ptr @s2453, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26032 = call ptr @rt(i32 55, ptr %r26028, ptr %r26031, ptr %r26031, ptr null, ptr null, ptr null)
+  %r26033 = call ptr @rt(i32 73, ptr @s9596, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26034 = call ptr @rt(i32 55, ptr %r26028, ptr %r26033, ptr %r26033, ptr null, ptr null, ptr null)
+  %r26035 = call ptr @rt(i32 73, ptr @s12609, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26036 = call ptr @rt(i32 55, ptr %r26028, ptr %r26035, ptr %r26035, ptr null, ptr null, ptr null)
+  %r26037 = call ptr @rt(i32 73, ptr @s12078, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26038 = call ptr @rt(i32 55, ptr %r26028, ptr %r26037, ptr %r26037, ptr null, ptr null, ptr null)
+  %r26039 = call ptr @rt(i32 73, ptr @s10943, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26040 = call ptr @rt(i32 55, ptr %r26028, ptr %r26039, ptr %r26039, ptr null, ptr null, ptr null)
+  store ptr %r26028, ptr %b_options
+  br label %done26022
+no26022:
+  br label %done26022
+done26022:
+  %r26042 = load ptr, ptr %b_ty
+  %r26043 = call ptr @rt(i32 73, ptr @s7575, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26044 = call ptr @rt(i32 70, ptr %r26042, ptr %r26043, ptr null, ptr null, ptr null, ptr null)
+  %r26045 = call i1 @truth(ptr %r26044)
+  br i1 %r26045, label %yes26041, label %no26041
+yes26041:
+  %r26046 = load ptr, ptr %b_options
+  %r26047 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26048 = call ptr @rt(i32 73, ptr @s12702, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26049 = call ptr @rt(i32 55, ptr %r26047, ptr %r26048, ptr %r26048, ptr null, ptr null, ptr null)
+  %r26050 = call ptr @rt(i32 73, ptr @s12674, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26051 = call ptr @rt(i32 55, ptr %r26047, ptr %r26050, ptr %r26050, ptr null, ptr null, ptr null)
+  %r26052 = call ptr @rt(i32 73, ptr @s12643, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26053 = call ptr @rt(i32 55, ptr %r26047, ptr %r26052, ptr %r26052, ptr null, ptr null, ptr null)
+  %r26054 = call ptr @rt(i32 73, ptr @s12609, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26055 = call ptr @rt(i32 55, ptr %r26047, ptr %r26054, ptr %r26054, ptr null, ptr null, ptr null)
+  store ptr %r26047, ptr %b_options
+  br label %done26041
+no26041:
+  br label %done26041
+done26041:
+  %r26057 = load ptr, ptr %b_ty
+  %r26058 = call ptr @rt(i32 73, ptr @s9843, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26059 = call ptr @rt(i32 8, ptr %r26057, ptr %r26058, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26059, ptr %b_short_26060
+  %r26061 = call i1 @truth(ptr %r26059)
+  br i1 %r26061, label %end26060, label %rhs26060
+rhs26060:
+  %r26062 = load ptr, ptr %b_ty
+  %r26063 = call ptr @rt(i32 73, ptr @s9849, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26064 = call ptr @rt(i32 8, ptr %r26062, ptr %r26063, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26064, ptr %b_short_26060
+  br label %end26060
+end26060:
+  %r26065 = load ptr, ptr %b_short_26060
+  %r26066 = call i1 @truth(ptr %r26065)
+  br i1 %r26066, label %yes26056, label %no26056
+yes26056:
+  %r26067 = load ptr, ptr %b_options
+  %r26068 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26069 = call ptr @rt(i32 73, ptr @s12702, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26070 = call ptr @rt(i32 55, ptr %r26068, ptr %r26069, ptr %r26069, ptr null, ptr null, ptr null)
+  %r26071 = call ptr @rt(i32 73, ptr @s12710, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26072 = call ptr @rt(i32 55, ptr %r26068, ptr %r26071, ptr %r26071, ptr null, ptr null, ptr null)
+  %r26073 = call ptr @rt(i32 73, ptr @s12718, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26074 = call ptr @rt(i32 55, ptr %r26068, ptr %r26073, ptr %r26073, ptr null, ptr null, ptr null)
+  %r26076 = call ptr @rt(i32 73, ptr @s26075, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26077 = call ptr @rt(i32 55, ptr %r26068, ptr %r26076, ptr %r26076, ptr null, ptr null, ptr null)
+  %r26079 = call ptr @rt(i32 73, ptr @s26078, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26080 = call ptr @rt(i32 55, ptr %r26068, ptr %r26079, ptr %r26079, ptr null, ptr null, ptr null)
+  store ptr %r26068, ptr %b_options
+  %r26082 = load ptr, ptr %b_ty
+  %r26083 = call ptr @rt(i32 73, ptr @s9849, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26084 = call ptr @rt(i32 8, ptr %r26082, ptr %r26083, ptr null, ptr null, ptr null, ptr null)
+  %r26085 = call i1 @truth(ptr %r26084)
+  br i1 %r26085, label %yes26081, label %no26081
+yes26081:
+  %r26086 = load ptr, ptr %b_options
+  %r26088 = call ptr @rt(i32 73, ptr @s26087, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26089 = call ptr @rt(i32 55, ptr %r26086, ptr %r26088, ptr null, ptr null, ptr null, ptr null)
+  br label %done26081
+no26081:
+  br label %done26081
+done26081:
+  br label %done26056
+no26056:
+  br label %done26056
+done26056:
+  %r26091 = load ptr, ptr @b_enums
+  %r26092 = load ptr, ptr %b_ty
+  %r26093 = call ptr @rt(i32 35, ptr %r26091, ptr %r26092, ptr null, ptr null, ptr null, ptr null)
+  %r26094 = call i1 @truth(ptr %r26093)
+  br i1 %r26094, label %yes26090, label %no26090
+yes26090:
+  %r26095 = load ptr, ptr %b_options
+  %r26096 = load ptr, ptr @b_enums
+  %r26097 = load ptr, ptr %b_ty
+  %r26098 = call ptr @rt(i32 34, ptr %r26096, ptr %r26097, ptr null, ptr null, ptr null, ptr null)
+  %r26100 = load ptr, ptr @br_error
+  %r26101 = icmp ne ptr %r26100, null
+  br i1 %r26101, label %traceok26099, label %ok26099
+traceok26099:
+  call void @br_trace(ptr @s26102)
   br label %error
-ok25900:
-  store ptr %r25899, ptr %b_options
-  br label %done25891
-no25891:
-  br label %done25891
-done25891:
-  %r25905 = load ptr, ptr @b_definitions
-  %r25906 = call ptr @rt(i32 42, ptr %r25905, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25907 = call ptr @rt(i32 68, ptr %r25906, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25908 = call i64 @br_size(ptr %r25907)
-  %r25909 = call ptr @br_items(ptr %r25907)
-  store i64 0, ptr %index25904
-  br label %test25904
-test25904:
-  %r25910 = load i64, ptr %index25904
-  %r25911 = icmp ult i64 %r25910, %r25908
-  br i1 %r25911, label %loop25904, label %exit25904
-loop25904:
-  %r25912 = getelementptr inbounds ptr, ptr %r25909, i64 %r25910
-  %r25913 = load ptr, ptr %r25912
-  store ptr %r25913, ptr %b_key
-  %r25915 = load ptr, ptr %b_key
-  %r25916 = load ptr, ptr %b_ty
-  %r25917 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25918 = call ptr @rt(i32 3, ptr %r25916, ptr %r25917, ptr null, ptr null, ptr null, ptr null)
-  %r25919 = call ptr @rt(i32 70, ptr %r25915, ptr %r25918, ptr null, ptr null, ptr null, ptr null)
-  %r25920 = call i1 @truth(ptr %r25919)
-  br i1 %r25920, label %yes25914, label %no25914
-yes25914:
-  %r25921 = load ptr, ptr %b_options
-  %r25922 = load ptr, ptr %b_key
-  %r25923 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25924 = call ptr @rt(i32 69, ptr %r25922, ptr %r25923, ptr null, ptr null, ptr null, ptr null)
-  %r25925 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25926 = call ptr @rt(i32 34, ptr %r25924, ptr %r25925, ptr null, ptr null, ptr null, ptr null)
-  %r25928 = load ptr, ptr @br_error
-  %r25929 = icmp ne ptr %r25928, null
-  br i1 %r25929, label %traceok25927, label %ok25927
-traceok25927:
-  call void @br_trace(ptr @s25930)
+ok26099:
+  store ptr %r26098, ptr %b_options
+  br label %done26090
+no26090:
+  br label %done26090
+done26090:
+  %r26104 = load ptr, ptr @b_definitions
+  %r26105 = call ptr @rt(i32 42, ptr %r26104, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26106 = call ptr @rt(i32 68, ptr %r26105, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26107 = call i64 @br_size(ptr %r26106)
+  %r26108 = call ptr @br_items(ptr %r26106)
+  store i64 0, ptr %index26103
+  br label %test26103
+test26103:
+  %r26109 = load i64, ptr %index26103
+  %r26110 = icmp ult i64 %r26109, %r26107
+  br i1 %r26110, label %loop26103, label %exit26103
+loop26103:
+  %r26111 = getelementptr inbounds ptr, ptr %r26108, i64 %r26109
+  %r26112 = load ptr, ptr %r26111
+  store ptr %r26112, ptr %b_key
+  %r26114 = load ptr, ptr %b_key
+  %r26115 = load ptr, ptr %b_ty
+  %r26116 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26117 = call ptr @rt(i32 3, ptr %r26115, ptr %r26116, ptr null, ptr null, ptr null, ptr null)
+  %r26118 = call ptr @rt(i32 70, ptr %r26114, ptr %r26117, ptr null, ptr null, ptr null, ptr null)
+  %r26119 = call i1 @truth(ptr %r26118)
+  br i1 %r26119, label %yes26113, label %no26113
+yes26113:
+  %r26120 = load ptr, ptr %b_options
+  %r26121 = load ptr, ptr %b_key
+  %r26122 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26123 = call ptr @rt(i32 69, ptr %r26121, ptr %r26122, ptr null, ptr null, ptr null, ptr null)
+  %r26124 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26125 = call ptr @rt(i32 34, ptr %r26123, ptr %r26124, ptr null, ptr null, ptr null, ptr null)
+  %r26127 = load ptr, ptr @br_error
+  %r26128 = icmp ne ptr %r26127, null
+  br i1 %r26128, label %traceok26126, label %ok26126
+traceok26126:
+  call void @br_trace(ptr @s26129)
   br label %error
-ok25927:
-  %r25931 = call ptr @rt(i32 55, ptr %r25921, ptr %r25926, ptr null, ptr null, ptr null, ptr null)
-  br label %done25914
-no25914:
-  br label %done25914
-done25914:
-  %r25932 = load i64, ptr %index25904
-  %r25933 = add nuw i64 %r25932, 1
-  store i64 %r25933, ptr %index25904
-  br label %test25904
-exit25904:
-  %r25934 = load ptr, ptr %b_options
-  ret ptr %r25934
-after25935:
+ok26126:
+  %r26130 = call ptr @rt(i32 55, ptr %r26120, ptr %r26125, ptr null, ptr null, ptr null, ptr null)
+  br label %done26113
+no26113:
+  br label %done26113
+done26113:
+  %r26131 = load i64, ptr %index26103
+  %r26132 = add nuw i64 %r26131, 1
+  store i64 %r26132, ptr %index26103
+  br label %test26103
+exit26103:
+  %r26133 = load ptr, ptr %b_options
+  ret ptr %r26133
+after26134:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s25941 = private unnamed_addr constant [22 x i8] c"lsp.brz:92 in f_query\00"
-@s25948 = private unnamed_addr constant [22 x i8] c"lsp.brz:93 in f_query\00"
-@s25957 = private unnamed_addr constant [22 x i8] c"lsp.brz:94 in f_query\00"
-@s25962 = private unnamed_addr constant [17 x i8] c"invalid position\00"
-@s25975 = private unnamed_addr constant [22 x i8] c"lsp.brz:95 in f_query\00"
-@s25998 = private unnamed_addr constant [22 x i8] c"lsp.brz:97 in f_query\00"
-@s26017 = private unnamed_addr constant [23 x i8] c"lsp.brz:100 in f_query\00"
-@s26031 = private unnamed_addr constant [23 x i8] c"lsp.brz:102 in f_query\00"
-@s26081 = private unnamed_addr constant [23 x i8] c"lsp.brz:106 in f_query\00"
-@s26104 = private unnamed_addr constant [23 x i8] c"lsp.brz:108 in f_query\00"
-@s26117 = private unnamed_addr constant [23 x i8] c"lsp.brz:110 in f_query\00"
-@s26138 = private unnamed_addr constant [7 x i8] c"class \00"
-@s26150 = private unnamed_addr constant [23 x i8] c"lsp.brz:114 in f_query\00"
-@s26165 = private unnamed_addr constant [11 x i8] c"completion\00"
-@s26181 = private unnamed_addr constant [23 x i8] c"lsp.brz:119 in f_query\00"
-@s26183 = private unnamed_addr constant [418 x i8] c"on start update draw collide int float double byte long char struct const extends interface implements override super static public private protected async await spawn wait every seconds ms minutes extern c_str c_int let fn function class init if else for in while repeat loop times return print add to set trigger enum match case try catch throw import none number string text bool void vec2 vec3 list map true false\00"
-@s26249 = private unnamed_addr constant [10 x i8] c"{\22label\22:\00"
-@s26256 = private unnamed_addr constant [23 x i8] c"lsp.brz:131 in f_query\00"
-@s26284 = private unnamed_addr constant [6 x i8] c"hover\00"
-@s26304 = private unnamed_addr constant [23 x i8] c"lsp.brz:139 in f_query\00"
-@s26313 = private unnamed_addr constant [5 x i8] c" -> \00"
-@s26322 = private unnamed_addr constant [23 x i8] c"lsp.brz:141 in f_query\00"
-@s26344 = private unnamed_addr constant [23 x i8] c"lsp.brz:143 in f_query\00"
-@s26347 = private unnamed_addr constant [41 x i8] c"{\22contents\22:{\22kind\22:\22plaintext\22,\22value\22:\00"
-@s26354 = private unnamed_addr constant [23 x i8] c"lsp.brz:144 in f_query\00"
-@s26356 = private unnamed_addr constant [3 x i8] c"}}\00"
-@s26361 = private unnamed_addr constant [11 x i8] c"definition\00"
-@s26378 = private unnamed_addr constant [23 x i8] c"lsp.brz:146 in f_query\00"
-@s26384 = private unnamed_addr constant [8 x i8] c"{\22uri\22:\00"
-@s26386 = private unnamed_addr constant [8 x i8] c"file://\00"
-@s26394 = private unnamed_addr constant [23 x i8] c"lsp.brz:147 in f_query\00"
-@s26396 = private unnamed_addr constant [4 x i8] c"%20\00"
-@s26405 = private unnamed_addr constant [10 x i8] c",\22range\22:\00"
+@s26140 = private unnamed_addr constant [22 x i8] c"lsp.brz:92 in f_query\00"
+@s26147 = private unnamed_addr constant [22 x i8] c"lsp.brz:93 in f_query\00"
+@s26156 = private unnamed_addr constant [22 x i8] c"lsp.brz:94 in f_query\00"
+@s26161 = private unnamed_addr constant [17 x i8] c"invalid position\00"
+@s26174 = private unnamed_addr constant [22 x i8] c"lsp.brz:95 in f_query\00"
+@s26197 = private unnamed_addr constant [22 x i8] c"lsp.brz:97 in f_query\00"
+@s26216 = private unnamed_addr constant [23 x i8] c"lsp.brz:100 in f_query\00"
+@s26230 = private unnamed_addr constant [23 x i8] c"lsp.brz:102 in f_query\00"
+@s26280 = private unnamed_addr constant [23 x i8] c"lsp.brz:106 in f_query\00"
+@s26303 = private unnamed_addr constant [23 x i8] c"lsp.brz:108 in f_query\00"
+@s26316 = private unnamed_addr constant [23 x i8] c"lsp.brz:110 in f_query\00"
+@s26337 = private unnamed_addr constant [7 x i8] c"class \00"
+@s26349 = private unnamed_addr constant [23 x i8] c"lsp.brz:114 in f_query\00"
+@s26364 = private unnamed_addr constant [11 x i8] c"completion\00"
+@s26380 = private unnamed_addr constant [23 x i8] c"lsp.brz:119 in f_query\00"
+@s26382 = private unnamed_addr constant [418 x i8] c"on start update draw collide int float double byte long char struct const extends interface implements override super static public private protected async await spawn wait every seconds ms minutes extern c_str c_int let fn function class init if else for in while repeat loop times return print add to set trigger enum match case try catch throw import none number string text bool void vec2 vec3 list map true false\00"
+@s26448 = private unnamed_addr constant [10 x i8] c"{\22label\22:\00"
+@s26455 = private unnamed_addr constant [23 x i8] c"lsp.brz:131 in f_query\00"
+@s26483 = private unnamed_addr constant [6 x i8] c"hover\00"
+@s26503 = private unnamed_addr constant [23 x i8] c"lsp.brz:139 in f_query\00"
+@s26512 = private unnamed_addr constant [5 x i8] c" -> \00"
+@s26521 = private unnamed_addr constant [23 x i8] c"lsp.brz:141 in f_query\00"
+@s26543 = private unnamed_addr constant [23 x i8] c"lsp.brz:143 in f_query\00"
+@s26546 = private unnamed_addr constant [41 x i8] c"{\22contents\22:{\22kind\22:\22plaintext\22,\22value\22:\00"
+@s26553 = private unnamed_addr constant [23 x i8] c"lsp.brz:144 in f_query\00"
+@s26555 = private unnamed_addr constant [3 x i8] c"}}\00"
+@s26560 = private unnamed_addr constant [11 x i8] c"definition\00"
+@s26577 = private unnamed_addr constant [23 x i8] c"lsp.brz:146 in f_query\00"
+@s26583 = private unnamed_addr constant [8 x i8] c"{\22uri\22:\00"
+@s26585 = private unnamed_addr constant [8 x i8] c"file://\00"
+@s26593 = private unnamed_addr constant [23 x i8] c"lsp.brz:147 in f_query\00"
+@s26595 = private unnamed_addr constant [4 x i8] c"%20\00"
+@s26604 = private unnamed_addr constant [10 x i8] c",\22range\22:\00"
 define ptr @f_query(ptr %p0, ptr %p1, ptr %p2, ptr %p3) {
   %b_path = alloca ptr
   %b_method = alloca ptr
   %b_row = alloca ptr
   %b_col = alloca ptr
-  %b_ignored = alloca ptr
+  %b__ignored = alloca ptr
   %b_content = alloca ptr
   %b_line = alloca ptr
   %b_start = alloca ptr
-  %b_short_25984 = alloca ptr
+  %b_short_26183 = alloca ptr
   %b_last = alloca ptr
   %b_key = alloca ptr
   %b_receiver = alloca ptr
-  %b_short_26040 = alloca ptr
+  %b_short_26239 = alloca ptr
   %b_begin = alloca ptr
-  %b_short_26067 = alloca ptr
-  %index26127 = alloca i64
+  %b_short_26266 = alloca ptr
+  %index26326 = alloca i64
   %b_raw = alloca ptr
   %b_result = alloca ptr
   %b_options = alloca ptr
-  %index26187 = alloca i64
+  %index26386 = alloca i64
   %b_item = alloca ptr
-  %index26202 = alloca i64
+  %index26401 = alloca i64
   %b_builtin = alloca ptr
-  %index26217 = alloca i64
+  %index26416 = alloca i64
   %b_name = alloca ptr
   %b_items = alloca ptr
-  %index26239 = alloca i64
+  %index26438 = alloca i64
   %b_option = alloca ptr
   %b_detail = alloca ptr
-  %b_short_26364 = alloca ptr
+  %b_short_26563 = alloca ptr
   %b_source = alloca ptr
   store ptr %p0, ptr %b_path
   store ptr %p1, ptr %b_method
   store ptr %p2, ptr %b_row
   store ptr %p3, ptr %b_col
-  %r25936 = load ptr, ptr %b_path
-  %r25937 = call ptr @f_analyze(ptr %r25936)
-  %r25939 = load ptr, ptr @br_error
-  %r25940 = icmp ne ptr %r25939, null
-  br i1 %r25940, label %traceok25938, label %ok25938
-traceok25938:
-  call void @br_trace(ptr @s25941)
+  %r26135 = load ptr, ptr %b_path
+  %r26136 = call ptr @f_analyze(ptr %r26135)
+  %r26138 = load ptr, ptr @br_error
+  %r26139 = icmp ne ptr %r26138, null
+  br i1 %r26139, label %traceok26137, label %ok26137
+traceok26137:
+  call void @br_trace(ptr @s26140)
   br label %error
-ok25938:
-  store ptr %r25937, ptr %b_ignored
-  %r25942 = load ptr, ptr @b_buffers
-  %r25943 = load ptr, ptr %b_path
-  %r25944 = call ptr @rt(i32 34, ptr %r25942, ptr %r25943, ptr null, ptr null, ptr null, ptr null)
-  %r25946 = load ptr, ptr @br_error
-  %r25947 = icmp ne ptr %r25946, null
-  br i1 %r25947, label %traceok25945, label %ok25945
-traceok25945:
-  call void @br_trace(ptr @s25948)
+ok26137:
+  store ptr %r26136, ptr %b__ignored
+  %r26141 = load ptr, ptr @b_buffers
+  %r26142 = load ptr, ptr %b_path
+  %r26143 = call ptr @rt(i32 34, ptr %r26141, ptr %r26142, ptr null, ptr null, ptr null, ptr null)
+  %r26145 = load ptr, ptr @br_error
+  %r26146 = icmp ne ptr %r26145, null
+  br i1 %r26146, label %traceok26144, label %ok26144
+traceok26144:
+  call void @br_trace(ptr @s26147)
   br label %error
-ok25945:
-  %r25949 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25950 = call ptr @rt(i32 69, ptr %r25944, ptr %r25949, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r25950, ptr %b_content
-  %r25951 = load ptr, ptr %b_row
-  %r25952 = load ptr, ptr %b_content
-  %r25953 = call ptr @rt(i32 44, ptr %r25952, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25955 = load ptr, ptr @br_error
-  %r25956 = icmp ne ptr %r25955, null
-  br i1 %r25956, label %traceok25954, label %ok25954
-traceok25954:
-  call void @br_trace(ptr @s25957)
+ok26144:
+  %r26148 = call ptr @rt(i32 73, ptr @s717, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26149 = call ptr @rt(i32 69, ptr %r26143, ptr %r26148, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26149, ptr %b_content
+  %r26150 = load ptr, ptr %b_row
+  %r26151 = load ptr, ptr %b_content
+  %r26152 = call ptr @rt(i32 44, ptr %r26151, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26154 = load ptr, ptr @br_error
+  %r26155 = icmp ne ptr %r26154, null
+  br i1 %r26155, label %traceok26153, label %ok26153
+traceok26153:
+  call void @br_trace(ptr @s26156)
   br label %error
-ok25954:
-  %r25958 = call double @br_float(ptr %r25951)
-  %r25959 = call double @br_float(ptr %r25953)
-  %r25960 = fcmp olt double %r25958, %r25959
-  %r25961 = call ptr @br_bool(i1 %r25960)
-  %r25963 = call ptr @rt(i32 73, ptr @s25962, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25964 = call i1 @truth(ptr %r25961)
-  %r25965 = call ptr @f_check(i1 %r25964, ptr %r25963)
-  %r25967 = load ptr, ptr @br_error
-  %r25968 = icmp ne ptr %r25967, null
-  br i1 %r25968, label %traceok25966, label %ok25966
-traceok25966:
-  call void @br_trace(ptr @s25957)
+ok26153:
+  %r26157 = call double @br_float(ptr %r26150)
+  %r26158 = call double @br_float(ptr %r26152)
+  %r26159 = fcmp olt double %r26157, %r26158
+  %r26160 = call ptr @br_bool(i1 %r26159)
+  %r26162 = call ptr @rt(i32 73, ptr @s26161, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26163 = call i1 @truth(ptr %r26160)
+  %r26164 = call ptr @f_check(i1 %r26163, ptr %r26162)
+  %r26166 = load ptr, ptr @br_error
+  %r26167 = icmp ne ptr %r26166, null
+  br i1 %r26167, label %traceok26165, label %ok26165
+traceok26165:
+  call void @br_trace(ptr @s26156)
   br label %error
-ok25966:
-  %r25969 = load ptr, ptr %b_content
-  %r25970 = load ptr, ptr %b_row
-  %r25971 = call ptr @rt(i32 34, ptr %r25969, ptr %r25970, ptr null, ptr null, ptr null, ptr null)
-  %r25973 = load ptr, ptr @br_error
-  %r25974 = icmp ne ptr %r25973, null
-  br i1 %r25974, label %traceok25972, label %ok25972
-traceok25972:
-  call void @br_trace(ptr @s25975)
+ok26165:
+  %r26168 = load ptr, ptr %b_content
+  %r26169 = load ptr, ptr %b_row
+  %r26170 = call ptr @rt(i32 34, ptr %r26168, ptr %r26169, ptr null, ptr null, ptr null, ptr null)
+  %r26172 = load ptr, ptr @br_error
+  %r26173 = icmp ne ptr %r26172, null
+  br i1 %r26173, label %traceok26171, label %ok26171
+traceok26171:
+  call void @br_trace(ptr @s26174)
   br label %error
-ok25972:
-  store ptr %r25971, ptr %b_line
-  %r25976 = load ptr, ptr %b_col
-  store ptr %r25976, ptr %b_start
-  br label %test25977
-test25977:
-  %r25978 = load ptr, ptr %b_start
-  %r25979 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25980 = call double @br_float(ptr %r25978)
-  %r25981 = call double @br_float(ptr %r25979)
-  %r25982 = fcmp ogt double %r25980, %r25981
-  %r25983 = call ptr @br_bool(i1 %r25982)
-  store ptr %r25983, ptr %b_short_25984
-  %r25985 = call i1 @truth(ptr %r25983)
-  br i1 %r25985, label %rhs25984, label %end25984
-rhs25984:
-  %r25986 = load ptr, ptr %b_line
-  %r25987 = load ptr, ptr %b_start
-  %r25988 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r25989 = call double @br_float(ptr %r25987)
-  %r25990 = call double @br_float(ptr %r25988)
-  %r25991 = fsub double %r25989, %r25990
-  %r25992 = call ptr @br_num(double %r25991)
-  %r25993 = call ptr @rt(i32 21, ptr %r25986, ptr %r25992, ptr null, ptr null, ptr null, ptr null)
-  %r25994 = call i1 @f_word_char(ptr %r25993)
-  %r25996 = load ptr, ptr @br_error
-  %r25997 = icmp ne ptr %r25996, null
-  br i1 %r25997, label %traceok25995, label %ok25995
-traceok25995:
-  call void @br_trace(ptr @s25998)
+ok26171:
+  store ptr %r26170, ptr %b_line
+  %r26175 = load ptr, ptr %b_col
+  store ptr %r26175, ptr %b_start
+  br label %test26176
+test26176:
+  %r26177 = load ptr, ptr %b_start
+  %r26178 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26179 = call double @br_float(ptr %r26177)
+  %r26180 = call double @br_float(ptr %r26178)
+  %r26181 = fcmp ogt double %r26179, %r26180
+  %r26182 = call ptr @br_bool(i1 %r26181)
+  store ptr %r26182, ptr %b_short_26183
+  %r26184 = call i1 @truth(ptr %r26182)
+  br i1 %r26184, label %rhs26183, label %end26183
+rhs26183:
+  %r26185 = load ptr, ptr %b_line
+  %r26186 = load ptr, ptr %b_start
+  %r26187 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26188 = call double @br_float(ptr %r26186)
+  %r26189 = call double @br_float(ptr %r26187)
+  %r26190 = fsub double %r26188, %r26189
+  %r26191 = call ptr @br_num(double %r26190)
+  %r26192 = call ptr @rt(i32 21, ptr %r26185, ptr %r26191, ptr null, ptr null, ptr null, ptr null)
+  %r26193 = call i1 @f_word_char(ptr %r26192)
+  %r26195 = load ptr, ptr @br_error
+  %r26196 = icmp ne ptr %r26195, null
+  br i1 %r26196, label %traceok26194, label %ok26194
+traceok26194:
+  call void @br_trace(ptr @s26197)
   br label %error
-ok25995:
-  %r25999 = call ptr @br_bool(i1 %r25994)
-  store ptr %r25999, ptr %b_short_25984
-  br label %end25984
-end25984:
-  %r26000 = load ptr, ptr %b_short_25984
-  %r26001 = call i1 @truth(ptr %r26000)
-  br i1 %r26001, label %loop25977, label %exit25977
-loop25977:
-  %r26002 = load ptr, ptr %b_start
-  %r26003 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26004 = call double @br_float(ptr %r26002)
-  %r26005 = call double @br_float(ptr %r26003)
-  %r26006 = fsub double %r26004, %r26005
-  %r26007 = call ptr @br_num(double %r26006)
-  store ptr %r26007, ptr %b_start
-  br label %test25977
-exit25977:
-  %r26008 = load ptr, ptr %b_col
-  store ptr %r26008, ptr %b_last
-  br label %test26009
-test26009:
-  %r26010 = load ptr, ptr %b_line
-  %r26011 = load ptr, ptr %b_last
-  %r26012 = call ptr @rt(i32 21, ptr %r26010, ptr %r26011, ptr null, ptr null, ptr null, ptr null)
-  %r26013 = call i1 @f_word_char(ptr %r26012)
-  %r26015 = load ptr, ptr @br_error
-  %r26016 = icmp ne ptr %r26015, null
-  br i1 %r26016, label %traceok26014, label %ok26014
-traceok26014:
-  call void @br_trace(ptr @s26017)
+ok26194:
+  %r26198 = call ptr @br_bool(i1 %r26193)
+  store ptr %r26198, ptr %b_short_26183
+  br label %end26183
+end26183:
+  %r26199 = load ptr, ptr %b_short_26183
+  %r26200 = call i1 @truth(ptr %r26199)
+  br i1 %r26200, label %loop26176, label %exit26176
+loop26176:
+  %r26201 = load ptr, ptr %b_start
+  %r26202 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26203 = call double @br_float(ptr %r26201)
+  %r26204 = call double @br_float(ptr %r26202)
+  %r26205 = fsub double %r26203, %r26204
+  %r26206 = call ptr @br_num(double %r26205)
+  store ptr %r26206, ptr %b_start
+  br label %test26176
+exit26176:
+  %r26207 = load ptr, ptr %b_col
+  store ptr %r26207, ptr %b_last
+  br label %test26208
+test26208:
+  %r26209 = load ptr, ptr %b_line
+  %r26210 = load ptr, ptr %b_last
+  %r26211 = call ptr @rt(i32 21, ptr %r26209, ptr %r26210, ptr null, ptr null, ptr null, ptr null)
+  %r26212 = call i1 @f_word_char(ptr %r26211)
+  %r26214 = load ptr, ptr @br_error
+  %r26215 = icmp ne ptr %r26214, null
+  br i1 %r26215, label %traceok26213, label %ok26213
+traceok26213:
+  call void @br_trace(ptr @s26216)
   br label %error
-ok26014:
-  br i1 %r26013, label %loop26009, label %exit26009
-loop26009:
-  %r26018 = load ptr, ptr %b_last
-  %r26019 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26020 = call double @br_float(ptr %r26018)
-  %r26021 = call double @br_float(ptr %r26019)
-  %r26022 = fadd double %r26020, %r26021
-  %r26023 = call ptr @br_num(double %r26022)
-  store ptr %r26023, ptr %b_last
-  br label %test26009
-exit26009:
-  %r26024 = load ptr, ptr %b_line
-  %r26025 = load ptr, ptr %b_start
-  %r26026 = load ptr, ptr %b_last
-  %r26027 = call ptr @rt(i32 67, ptr %r26024, ptr %r26025, ptr %r26026, ptr null, ptr null, ptr null)
-  %r26029 = load ptr, ptr @br_error
-  %r26030 = icmp ne ptr %r26029, null
-  br i1 %r26030, label %traceok26028, label %ok26028
-traceok26028:
-  call void @br_trace(ptr @s26031)
+ok26213:
+  br i1 %r26212, label %loop26208, label %exit26208
+loop26208:
+  %r26217 = load ptr, ptr %b_last
+  %r26218 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26219 = call double @br_float(ptr %r26217)
+  %r26220 = call double @br_float(ptr %r26218)
+  %r26221 = fadd double %r26219, %r26220
+  %r26222 = call ptr @br_num(double %r26221)
+  store ptr %r26222, ptr %b_last
+  br label %test26208
+exit26208:
+  %r26223 = load ptr, ptr %b_line
+  %r26224 = load ptr, ptr %b_start
+  %r26225 = load ptr, ptr %b_last
+  %r26226 = call ptr @rt(i32 67, ptr %r26223, ptr %r26224, ptr %r26225, ptr null, ptr null, ptr null)
+  %r26228 = load ptr, ptr @br_error
+  %r26229 = icmp ne ptr %r26228, null
+  br i1 %r26229, label %traceok26227, label %ok26227
+traceok26227:
+  call void @br_trace(ptr @s26230)
   br label %error
-ok26028:
-  store ptr %r26027, ptr %b_key
-  %r26032 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26032, ptr %b_receiver
-  %r26034 = load ptr, ptr %b_start
-  %r26035 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26036 = call double @br_float(ptr %r26034)
-  %r26037 = call double @br_float(ptr %r26035)
-  %r26038 = fcmp ogt double %r26036, %r26037
-  %r26039 = call ptr @br_bool(i1 %r26038)
-  store ptr %r26039, ptr %b_short_26040
-  %r26041 = call i1 @truth(ptr %r26039)
-  br i1 %r26041, label %rhs26040, label %end26040
-rhs26040:
-  %r26042 = load ptr, ptr %b_line
-  %r26043 = load ptr, ptr %b_start
-  %r26044 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26045 = call double @br_float(ptr %r26043)
-  %r26046 = call double @br_float(ptr %r26044)
-  %r26047 = fsub double %r26045, %r26046
-  %r26048 = call ptr @br_num(double %r26047)
-  %r26049 = call ptr @rt(i32 21, ptr %r26042, ptr %r26048, ptr null, ptr null, ptr null, ptr null)
-  %r26050 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26051 = call ptr @rt(i32 8, ptr %r26049, ptr %r26050, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26051, ptr %b_short_26040
-  br label %end26040
-end26040:
-  %r26052 = load ptr, ptr %b_short_26040
-  %r26053 = call i1 @truth(ptr %r26052)
-  br i1 %r26053, label %yes26033, label %no26033
-yes26033:
-  %r26054 = load ptr, ptr %b_start
-  %r26055 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26056 = call double @br_float(ptr %r26054)
-  %r26057 = call double @br_float(ptr %r26055)
-  %r26058 = fsub double %r26056, %r26057
-  %r26059 = call ptr @br_num(double %r26058)
-  store ptr %r26059, ptr %b_begin
-  br label %test26060
-test26060:
-  %r26061 = load ptr, ptr %b_begin
-  %r26062 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26063 = call double @br_float(ptr %r26061)
-  %r26064 = call double @br_float(ptr %r26062)
-  %r26065 = fcmp ogt double %r26063, %r26064
-  %r26066 = call ptr @br_bool(i1 %r26065)
-  store ptr %r26066, ptr %b_short_26067
-  %r26068 = call i1 @truth(ptr %r26066)
-  br i1 %r26068, label %rhs26067, label %end26067
-rhs26067:
-  %r26069 = load ptr, ptr %b_line
-  %r26070 = load ptr, ptr %b_begin
-  %r26071 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26072 = call double @br_float(ptr %r26070)
-  %r26073 = call double @br_float(ptr %r26071)
-  %r26074 = fsub double %r26072, %r26073
-  %r26075 = call ptr @br_num(double %r26074)
-  %r26076 = call ptr @rt(i32 21, ptr %r26069, ptr %r26075, ptr null, ptr null, ptr null, ptr null)
-  %r26077 = call i1 @f_word_char(ptr %r26076)
-  %r26079 = load ptr, ptr @br_error
-  %r26080 = icmp ne ptr %r26079, null
-  br i1 %r26080, label %traceok26078, label %ok26078
-traceok26078:
-  call void @br_trace(ptr @s26081)
+ok26227:
+  store ptr %r26226, ptr %b_key
+  %r26231 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26231, ptr %b_receiver
+  %r26233 = load ptr, ptr %b_start
+  %r26234 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26235 = call double @br_float(ptr %r26233)
+  %r26236 = call double @br_float(ptr %r26234)
+  %r26237 = fcmp ogt double %r26235, %r26236
+  %r26238 = call ptr @br_bool(i1 %r26237)
+  store ptr %r26238, ptr %b_short_26239
+  %r26240 = call i1 @truth(ptr %r26238)
+  br i1 %r26240, label %rhs26239, label %end26239
+rhs26239:
+  %r26241 = load ptr, ptr %b_line
+  %r26242 = load ptr, ptr %b_start
+  %r26243 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26244 = call double @br_float(ptr %r26242)
+  %r26245 = call double @br_float(ptr %r26243)
+  %r26246 = fsub double %r26244, %r26245
+  %r26247 = call ptr @br_num(double %r26246)
+  %r26248 = call ptr @rt(i32 21, ptr %r26241, ptr %r26247, ptr null, ptr null, ptr null, ptr null)
+  %r26249 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26250 = call ptr @rt(i32 8, ptr %r26248, ptr %r26249, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26250, ptr %b_short_26239
+  br label %end26239
+end26239:
+  %r26251 = load ptr, ptr %b_short_26239
+  %r26252 = call i1 @truth(ptr %r26251)
+  br i1 %r26252, label %yes26232, label %no26232
+yes26232:
+  %r26253 = load ptr, ptr %b_start
+  %r26254 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26255 = call double @br_float(ptr %r26253)
+  %r26256 = call double @br_float(ptr %r26254)
+  %r26257 = fsub double %r26255, %r26256
+  %r26258 = call ptr @br_num(double %r26257)
+  store ptr %r26258, ptr %b_begin
+  br label %test26259
+test26259:
+  %r26260 = load ptr, ptr %b_begin
+  %r26261 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26262 = call double @br_float(ptr %r26260)
+  %r26263 = call double @br_float(ptr %r26261)
+  %r26264 = fcmp ogt double %r26262, %r26263
+  %r26265 = call ptr @br_bool(i1 %r26264)
+  store ptr %r26265, ptr %b_short_26266
+  %r26267 = call i1 @truth(ptr %r26265)
+  br i1 %r26267, label %rhs26266, label %end26266
+rhs26266:
+  %r26268 = load ptr, ptr %b_line
+  %r26269 = load ptr, ptr %b_begin
+  %r26270 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26271 = call double @br_float(ptr %r26269)
+  %r26272 = call double @br_float(ptr %r26270)
+  %r26273 = fsub double %r26271, %r26272
+  %r26274 = call ptr @br_num(double %r26273)
+  %r26275 = call ptr @rt(i32 21, ptr %r26268, ptr %r26274, ptr null, ptr null, ptr null, ptr null)
+  %r26276 = call i1 @f_word_char(ptr %r26275)
+  %r26278 = load ptr, ptr @br_error
+  %r26279 = icmp ne ptr %r26278, null
+  br i1 %r26279, label %traceok26277, label %ok26277
+traceok26277:
+  call void @br_trace(ptr @s26280)
   br label %error
-ok26078:
-  %r26082 = call ptr @br_bool(i1 %r26077)
-  store ptr %r26082, ptr %b_short_26067
-  br label %end26067
-end26067:
-  %r26083 = load ptr, ptr %b_short_26067
-  %r26084 = call i1 @truth(ptr %r26083)
-  br i1 %r26084, label %loop26060, label %exit26060
-loop26060:
-  %r26085 = load ptr, ptr %b_begin
-  %r26086 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26087 = call double @br_float(ptr %r26085)
-  %r26088 = call double @br_float(ptr %r26086)
-  %r26089 = fsub double %r26087, %r26088
-  %r26090 = call ptr @br_num(double %r26089)
-  store ptr %r26090, ptr %b_begin
-  br label %test26060
-exit26060:
-  %r26091 = load ptr, ptr %b_receiver
-  %r26092 = load ptr, ptr %b_line
-  %r26093 = load ptr, ptr %b_begin
-  %r26094 = load ptr, ptr %b_start
-  %r26095 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26096 = call double @br_float(ptr %r26094)
-  %r26097 = call double @br_float(ptr %r26095)
-  %r26098 = fsub double %r26096, %r26097
-  %r26099 = call ptr @br_num(double %r26098)
-  %r26100 = call ptr @rt(i32 67, ptr %r26092, ptr %r26093, ptr %r26099, ptr null, ptr null, ptr null)
-  %r26102 = load ptr, ptr @br_error
-  %r26103 = icmp ne ptr %r26102, null
-  br i1 %r26103, label %traceok26101, label %ok26101
-traceok26101:
-  call void @br_trace(ptr @s26104)
+ok26277:
+  %r26281 = call ptr @br_bool(i1 %r26276)
+  store ptr %r26281, ptr %b_short_26266
+  br label %end26266
+end26266:
+  %r26282 = load ptr, ptr %b_short_26266
+  %r26283 = call i1 @truth(ptr %r26282)
+  br i1 %r26283, label %loop26259, label %exit26259
+loop26259:
+  %r26284 = load ptr, ptr %b_begin
+  %r26285 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26286 = call double @br_float(ptr %r26284)
+  %r26287 = call double @br_float(ptr %r26285)
+  %r26288 = fsub double %r26286, %r26287
+  %r26289 = call ptr @br_num(double %r26288)
+  store ptr %r26289, ptr %b_begin
+  br label %test26259
+exit26259:
+  %r26290 = load ptr, ptr %b_receiver
+  %r26291 = load ptr, ptr %b_line
+  %r26292 = load ptr, ptr %b_begin
+  %r26293 = load ptr, ptr %b_start
+  %r26294 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26295 = call double @br_float(ptr %r26293)
+  %r26296 = call double @br_float(ptr %r26294)
+  %r26297 = fsub double %r26295, %r26296
+  %r26298 = call ptr @br_num(double %r26297)
+  %r26299 = call ptr @rt(i32 67, ptr %r26291, ptr %r26292, ptr %r26298, ptr null, ptr null, ptr null)
+  %r26301 = load ptr, ptr @br_error
+  %r26302 = icmp ne ptr %r26301, null
+  br i1 %r26302, label %traceok26300, label %ok26300
+traceok26300:
+  call void @br_trace(ptr @s26303)
   br label %error
-ok26101:
-  store ptr %r26100, ptr %b_receiver
-  %r26106 = load ptr, ptr @b_symbols
-  %r26107 = load ptr, ptr %b_receiver
-  %r26108 = call ptr @rt(i32 35, ptr %r26106, ptr %r26107, ptr null, ptr null, ptr null, ptr null)
-  %r26109 = call i1 @truth(ptr %r26108)
-  br i1 %r26109, label %yes26105, label %no26105
-yes26105:
-  %r26110 = load ptr, ptr %b_receiver
-  %r26111 = load ptr, ptr @b_symbols
-  %r26112 = load ptr, ptr %b_receiver
-  %r26113 = call ptr @rt(i32 34, ptr %r26111, ptr %r26112, ptr null, ptr null, ptr null, ptr null)
-  %r26115 = load ptr, ptr @br_error
-  %r26116 = icmp ne ptr %r26115, null
-  br i1 %r26116, label %traceok26114, label %ok26114
-traceok26114:
-  call void @br_trace(ptr @s26117)
+ok26300:
+  store ptr %r26299, ptr %b_receiver
+  %r26305 = load ptr, ptr @b_symbols
+  %r26306 = load ptr, ptr %b_receiver
+  %r26307 = call ptr @rt(i32 35, ptr %r26305, ptr %r26306, ptr null, ptr null, ptr null, ptr null)
+  %r26308 = call i1 @truth(ptr %r26307)
+  br i1 %r26308, label %yes26304, label %no26304
+yes26304:
+  %r26309 = load ptr, ptr %b_receiver
+  %r26310 = load ptr, ptr @b_symbols
+  %r26311 = load ptr, ptr %b_receiver
+  %r26312 = call ptr @rt(i32 34, ptr %r26310, ptr %r26311, ptr null, ptr null, ptr null, ptr null)
+  %r26314 = load ptr, ptr @br_error
+  %r26315 = icmp ne ptr %r26314, null
+  br i1 %r26315, label %traceok26313, label %ok26313
+traceok26313:
+  call void @br_trace(ptr @s26316)
   br label %error
-ok26114:
-  %r26118 = call ptr @f_optional(ptr %r26113)
-  %r26120 = load ptr, ptr @br_error
-  %r26121 = icmp ne ptr %r26120, null
-  br i1 %r26121, label %traceok26119, label %ok26119
-traceok26119:
-  call void @br_trace(ptr @s26117)
+ok26313:
+  %r26317 = call ptr @f_optional(ptr %r26312)
+  %r26319 = load ptr, ptr @br_error
+  %r26320 = icmp ne ptr %r26319, null
+  br i1 %r26320, label %traceok26318, label %ok26318
+traceok26318:
+  call void @br_trace(ptr @s26316)
   br label %error
-ok26119:
-  store ptr %r26118, ptr %b_receiver
-  br label %done26105
-no26105:
-  br label %done26105
-done26105:
-  %r26123 = load ptr, ptr %b_receiver
-  %r26124 = call ptr @rt(i32 73, ptr @s4549, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26125 = call ptr @rt(i32 8, ptr %r26123, ptr %r26124, ptr null, ptr null, ptr null, ptr null)
-  %r26126 = call i1 @truth(ptr %r26125)
-  br i1 %r26126, label %yes26122, label %no26122
-yes26122:
-  %r26128 = load ptr, ptr %b_content
-  %r26129 = call ptr @rt(i32 68, ptr %r26128, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26130 = call i64 @br_size(ptr %r26129)
-  %r26131 = call ptr @br_items(ptr %r26129)
-  store i64 0, ptr %index26127
-  br label %test26127
-test26127:
-  %r26132 = load i64, ptr %index26127
-  %r26133 = icmp ult i64 %r26132, %r26130
-  br i1 %r26133, label %loop26127, label %exit26127
-loop26127:
-  %r26134 = getelementptr inbounds ptr, ptr %r26131, i64 %r26132
-  %r26135 = load ptr, ptr %r26134
-  store ptr %r26135, ptr %b_raw
-  %r26137 = load ptr, ptr %b_raw
-  %r26139 = call ptr @rt(i32 73, ptr @s26138, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26140 = call ptr @rt(i32 70, ptr %r26137, ptr %r26139, ptr null, ptr null, ptr null, ptr null)
-  %r26141 = call i1 @truth(ptr %r26140)
-  br i1 %r26141, label %yes26136, label %no26136
-yes26136:
-  %r26142 = load ptr, ptr %b_receiver
-  %r26143 = load ptr, ptr %b_raw
-  %r26144 = call ptr @rt(i32 51, ptr @s8877, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26145 = load ptr, ptr %b_raw
-  %r26146 = call ptr @rt(i32 44, ptr %r26145, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26148 = load ptr, ptr @br_error
-  %r26149 = icmp ne ptr %r26148, null
-  br i1 %r26149, label %traceok26147, label %ok26147
-traceok26147:
-  call void @br_trace(ptr @s26150)
+ok26318:
+  store ptr %r26317, ptr %b_receiver
+  br label %done26304
+no26304:
+  br label %done26304
+done26304:
+  %r26322 = load ptr, ptr %b_receiver
+  %r26323 = call ptr @rt(i32 73, ptr @s4549, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26324 = call ptr @rt(i32 8, ptr %r26322, ptr %r26323, ptr null, ptr null, ptr null, ptr null)
+  %r26325 = call i1 @truth(ptr %r26324)
+  br i1 %r26325, label %yes26321, label %no26321
+yes26321:
+  %r26327 = load ptr, ptr %b_content
+  %r26328 = call ptr @rt(i32 68, ptr %r26327, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26329 = call i64 @br_size(ptr %r26328)
+  %r26330 = call ptr @br_items(ptr %r26328)
+  store i64 0, ptr %index26326
+  br label %test26326
+test26326:
+  %r26331 = load i64, ptr %index26326
+  %r26332 = icmp ult i64 %r26331, %r26329
+  br i1 %r26332, label %loop26326, label %exit26326
+loop26326:
+  %r26333 = getelementptr inbounds ptr, ptr %r26330, i64 %r26331
+  %r26334 = load ptr, ptr %r26333
+  store ptr %r26334, ptr %b_raw
+  %r26336 = load ptr, ptr %b_raw
+  %r26338 = call ptr @rt(i32 73, ptr @s26337, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26339 = call ptr @rt(i32 70, ptr %r26336, ptr %r26338, ptr null, ptr null, ptr null, ptr null)
+  %r26340 = call i1 @truth(ptr %r26339)
+  br i1 %r26340, label %yes26335, label %no26335
+yes26335:
+  %r26341 = load ptr, ptr %b_receiver
+  %r26342 = load ptr, ptr %b_raw
+  %r26343 = call ptr @rt(i32 51, ptr @s8877, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26344 = load ptr, ptr %b_raw
+  %r26345 = call ptr @rt(i32 44, ptr %r26344, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26347 = load ptr, ptr @br_error
+  %r26348 = icmp ne ptr %r26347, null
+  br i1 %r26348, label %traceok26346, label %ok26346
+traceok26346:
+  call void @br_trace(ptr @s26349)
   br label %error
-ok26147:
-  %r26151 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26152 = call double @br_float(ptr %r26146)
-  %r26153 = call double @br_float(ptr %r26151)
-  %r26154 = fsub double %r26152, %r26153
-  %r26155 = call ptr @br_num(double %r26154)
-  %r26156 = call ptr @rt(i32 67, ptr %r26143, ptr %r26144, ptr %r26155, ptr null, ptr null, ptr null)
-  %r26158 = load ptr, ptr @br_error
-  %r26159 = icmp ne ptr %r26158, null
-  br i1 %r26159, label %traceok26157, label %ok26157
-traceok26157:
-  call void @br_trace(ptr @s26150)
+ok26346:
+  %r26350 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26351 = call double @br_float(ptr %r26345)
+  %r26352 = call double @br_float(ptr %r26350)
+  %r26353 = fsub double %r26351, %r26352
+  %r26354 = call ptr @br_num(double %r26353)
+  %r26355 = call ptr @rt(i32 67, ptr %r26342, ptr %r26343, ptr %r26354, ptr null, ptr null, ptr null)
+  %r26357 = load ptr, ptr @br_error
+  %r26358 = icmp ne ptr %r26357, null
+  br i1 %r26358, label %traceok26356, label %ok26356
+traceok26356:
+  call void @br_trace(ptr @s26349)
   br label %error
-ok26157:
-  store ptr %r26156, ptr %b_receiver
-  br label %done26136
-no26136:
-  br label %done26136
-done26136:
-  %r26160 = load i64, ptr %index26127
-  %r26161 = add nuw i64 %r26160, 1
-  store i64 %r26161, ptr %index26127
-  br label %test26127
-exit26127:
-  br label %done26122
-no26122:
-  br label %done26122
-done26122:
-  br label %done26033
-no26033:
-  br label %done26033
-done26033:
-  %r26162 = call ptr @rt(i32 73, ptr @s2419, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26162, ptr %b_result
-  %r26164 = load ptr, ptr %b_method
-  %r26166 = call ptr @rt(i32 73, ptr @s26165, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26167 = call ptr @rt(i32 26, ptr %r26164, ptr %r26166, ptr null, ptr null, ptr null, ptr null)
-  %r26168 = call i1 @truth(ptr %r26167)
-  br i1 %r26168, label %yes26163, label %no26163
-yes26163:
-  %r26169 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26169, ptr %b_options
-  %r26171 = load ptr, ptr %b_receiver
-  %r26172 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26173 = call ptr @rt(i32 0, ptr %r26171, ptr %r26172, ptr null, ptr null, ptr null, ptr null)
-  %r26174 = call i1 @truth(ptr %r26173)
-  br i1 %r26174, label %yes26170, label %no26170
-yes26170:
-  %r26175 = load ptr, ptr %b_options
-  %r26176 = load ptr, ptr %b_receiver
-  %r26177 = call ptr @f_members(ptr %r26176)
-  %r26179 = load ptr, ptr @br_error
-  %r26180 = icmp ne ptr %r26179, null
-  br i1 %r26180, label %traceok26178, label %ok26178
-traceok26178:
-  call void @br_trace(ptr @s26181)
+ok26356:
+  store ptr %r26355, ptr %b_receiver
+  br label %done26335
+no26335:
+  br label %done26335
+done26335:
+  %r26359 = load i64, ptr %index26326
+  %r26360 = add nuw i64 %r26359, 1
+  store i64 %r26360, ptr %index26326
+  br label %test26326
+exit26326:
+  br label %done26321
+no26321:
+  br label %done26321
+done26321:
+  br label %done26232
+no26232:
+  br label %done26232
+done26232:
+  %r26361 = call ptr @rt(i32 73, ptr @s2419, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26361, ptr %b_result
+  %r26363 = load ptr, ptr %b_method
+  %r26365 = call ptr @rt(i32 73, ptr @s26364, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26366 = call ptr @rt(i32 26, ptr %r26363, ptr %r26365, ptr null, ptr null, ptr null, ptr null)
+  %r26367 = call i1 @truth(ptr %r26366)
+  br i1 %r26367, label %yes26362, label %no26362
+yes26362:
+  %r26368 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26368, ptr %b_options
+  %r26370 = load ptr, ptr %b_receiver
+  %r26371 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26372 = call ptr @rt(i32 0, ptr %r26370, ptr %r26371, ptr null, ptr null, ptr null, ptr null)
+  %r26373 = call i1 @truth(ptr %r26372)
+  br i1 %r26373, label %yes26369, label %no26369
+yes26369:
+  %r26374 = load ptr, ptr %b_options
+  %r26375 = load ptr, ptr %b_receiver
+  %r26376 = call ptr @f_members(ptr %r26375)
+  %r26378 = load ptr, ptr @br_error
+  %r26379 = icmp ne ptr %r26378, null
+  br i1 %r26379, label %traceok26377, label %ok26377
+traceok26377:
+  call void @br_trace(ptr @s26380)
   br label %error
-ok26178:
-  store ptr %r26177, ptr %b_options
-  br label %done26170
-no26170:
-  %r26182 = load ptr, ptr %b_options
-  %r26184 = call ptr @rt(i32 73, ptr @s26183, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26185 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26186 = call ptr @rt(i32 69, ptr %r26184, ptr %r26185, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26186, ptr %b_options
-  %r26188 = load ptr, ptr @b_symbols
-  %r26189 = call ptr @rt(i32 42, ptr %r26188, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26190 = call ptr @rt(i32 68, ptr %r26189, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26191 = call i64 @br_size(ptr %r26190)
-  %r26192 = call ptr @br_items(ptr %r26190)
-  store i64 0, ptr %index26187
-  br label %test26187
-test26187:
-  %r26193 = load i64, ptr %index26187
-  %r26194 = icmp ult i64 %r26193, %r26191
-  br i1 %r26194, label %loop26187, label %exit26187
-loop26187:
-  %r26195 = getelementptr inbounds ptr, ptr %r26192, i64 %r26193
-  %r26196 = load ptr, ptr %r26195
-  store ptr %r26196, ptr %b_item
-  %r26197 = load ptr, ptr %b_options
-  %r26198 = load ptr, ptr %b_item
-  %r26199 = call ptr @rt(i32 55, ptr %r26197, ptr %r26198, ptr null, ptr null, ptr null, ptr null)
-  %r26200 = load i64, ptr %index26187
-  %r26201 = add nuw i64 %r26200, 1
-  store i64 %r26201, ptr %index26187
-  br label %test26187
-exit26187:
-  %r26203 = load ptr, ptr @b_builtins
-  %r26204 = call ptr @rt(i32 42, ptr %r26203, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26205 = call ptr @rt(i32 68, ptr %r26204, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26206 = call i64 @br_size(ptr %r26205)
-  %r26207 = call ptr @br_items(ptr %r26205)
-  store i64 0, ptr %index26202
-  br label %test26202
-test26202:
-  %r26208 = load i64, ptr %index26202
-  %r26209 = icmp ult i64 %r26208, %r26206
-  br i1 %r26209, label %loop26202, label %exit26202
-loop26202:
-  %r26210 = getelementptr inbounds ptr, ptr %r26207, i64 %r26208
-  %r26211 = load ptr, ptr %r26210
-  store ptr %r26211, ptr %b_builtin
-  %r26212 = load ptr, ptr %b_options
-  %r26213 = load ptr, ptr %b_builtin
-  %r26214 = call ptr @rt(i32 55, ptr %r26212, ptr %r26213, ptr null, ptr null, ptr null, ptr null)
-  %r26215 = load i64, ptr %index26202
-  %r26216 = add nuw i64 %r26215, 1
-  store i64 %r26216, ptr %index26202
-  br label %test26202
-exit26202:
-  %r26218 = load ptr, ptr @b_definitions
-  %r26219 = call ptr @rt(i32 42, ptr %r26218, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26220 = call ptr @rt(i32 68, ptr %r26219, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26221 = call i64 @br_size(ptr %r26220)
-  %r26222 = call ptr @br_items(ptr %r26220)
-  store i64 0, ptr %index26217
-  br label %test26217
-test26217:
-  %r26223 = load i64, ptr %index26217
-  %r26224 = icmp ult i64 %r26223, %r26221
-  br i1 %r26224, label %loop26217, label %exit26217
-loop26217:
-  %r26225 = getelementptr inbounds ptr, ptr %r26222, i64 %r26223
-  %r26226 = load ptr, ptr %r26225
-  store ptr %r26226, ptr %b_name
-  %r26228 = load ptr, ptr %b_name
-  %r26229 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26230 = call ptr @rt(i32 23, ptr %r26228, ptr %r26229, ptr null, ptr null, ptr null, ptr null)
-  %r26231 = call ptr @rt(i32 50, ptr %r26230, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26232 = call i1 @truth(ptr %r26231)
-  br i1 %r26232, label %yes26227, label %no26227
-yes26227:
-  %r26233 = load ptr, ptr %b_options
-  %r26234 = load ptr, ptr %b_name
-  %r26235 = call ptr @rt(i32 55, ptr %r26233, ptr %r26234, ptr null, ptr null, ptr null, ptr null)
-  br label %done26227
-no26227:
-  br label %done26227
-done26227:
-  %r26236 = load i64, ptr %index26217
-  %r26237 = add nuw i64 %r26236, 1
-  store i64 %r26237, ptr %index26217
-  br label %test26217
-exit26217:
-  br label %done26170
-done26170:
-  %r26238 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26238, ptr %b_items
-  %r26240 = load ptr, ptr %b_options
-  %r26241 = call ptr @rt(i32 68, ptr %r26240, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26242 = call i64 @br_size(ptr %r26241)
-  %r26243 = call ptr @br_items(ptr %r26241)
-  store i64 0, ptr %index26239
-  br label %test26239
-test26239:
-  %r26244 = load i64, ptr %index26239
-  %r26245 = icmp ult i64 %r26244, %r26242
-  br i1 %r26245, label %loop26239, label %exit26239
-loop26239:
-  %r26246 = getelementptr inbounds ptr, ptr %r26243, i64 %r26244
-  %r26247 = load ptr, ptr %r26246
-  store ptr %r26247, ptr %b_option
-  %r26248 = load ptr, ptr %b_items
-  %r26250 = call ptr @rt(i32 73, ptr @s26249, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26251 = load ptr, ptr %b_option
-  %r26252 = call ptr @f_quoted(ptr %r26251)
-  %r26254 = load ptr, ptr @br_error
-  %r26255 = icmp ne ptr %r26254, null
-  br i1 %r26255, label %traceok26253, label %ok26253
-traceok26253:
-  call void @br_trace(ptr @s26256)
+ok26377:
+  store ptr %r26376, ptr %b_options
+  br label %done26369
+no26369:
+  %r26381 = load ptr, ptr %b_options
+  %r26383 = call ptr @rt(i32 73, ptr @s26382, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26384 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26385 = call ptr @rt(i32 69, ptr %r26383, ptr %r26384, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26385, ptr %b_options
+  %r26387 = load ptr, ptr @b_symbols
+  %r26388 = call ptr @rt(i32 42, ptr %r26387, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26389 = call ptr @rt(i32 68, ptr %r26388, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26390 = call i64 @br_size(ptr %r26389)
+  %r26391 = call ptr @br_items(ptr %r26389)
+  store i64 0, ptr %index26386
+  br label %test26386
+test26386:
+  %r26392 = load i64, ptr %index26386
+  %r26393 = icmp ult i64 %r26392, %r26390
+  br i1 %r26393, label %loop26386, label %exit26386
+loop26386:
+  %r26394 = getelementptr inbounds ptr, ptr %r26391, i64 %r26392
+  %r26395 = load ptr, ptr %r26394
+  store ptr %r26395, ptr %b_item
+  %r26396 = load ptr, ptr %b_options
+  %r26397 = load ptr, ptr %b_item
+  %r26398 = call ptr @rt(i32 55, ptr %r26396, ptr %r26397, ptr null, ptr null, ptr null, ptr null)
+  %r26399 = load i64, ptr %index26386
+  %r26400 = add nuw i64 %r26399, 1
+  store i64 %r26400, ptr %index26386
+  br label %test26386
+exit26386:
+  %r26402 = load ptr, ptr @b_builtins
+  %r26403 = call ptr @rt(i32 42, ptr %r26402, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26404 = call ptr @rt(i32 68, ptr %r26403, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26405 = call i64 @br_size(ptr %r26404)
+  %r26406 = call ptr @br_items(ptr %r26404)
+  store i64 0, ptr %index26401
+  br label %test26401
+test26401:
+  %r26407 = load i64, ptr %index26401
+  %r26408 = icmp ult i64 %r26407, %r26405
+  br i1 %r26408, label %loop26401, label %exit26401
+loop26401:
+  %r26409 = getelementptr inbounds ptr, ptr %r26406, i64 %r26407
+  %r26410 = load ptr, ptr %r26409
+  store ptr %r26410, ptr %b_builtin
+  %r26411 = load ptr, ptr %b_options
+  %r26412 = load ptr, ptr %b_builtin
+  %r26413 = call ptr @rt(i32 55, ptr %r26411, ptr %r26412, ptr null, ptr null, ptr null, ptr null)
+  %r26414 = load i64, ptr %index26401
+  %r26415 = add nuw i64 %r26414, 1
+  store i64 %r26415, ptr %index26401
+  br label %test26401
+exit26401:
+  %r26417 = load ptr, ptr @b_definitions
+  %r26418 = call ptr @rt(i32 42, ptr %r26417, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26419 = call ptr @rt(i32 68, ptr %r26418, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26420 = call i64 @br_size(ptr %r26419)
+  %r26421 = call ptr @br_items(ptr %r26419)
+  store i64 0, ptr %index26416
+  br label %test26416
+test26416:
+  %r26422 = load i64, ptr %index26416
+  %r26423 = icmp ult i64 %r26422, %r26420
+  br i1 %r26423, label %loop26416, label %exit26416
+loop26416:
+  %r26424 = getelementptr inbounds ptr, ptr %r26421, i64 %r26422
+  %r26425 = load ptr, ptr %r26424
+  store ptr %r26425, ptr %b_name
+  %r26427 = load ptr, ptr %b_name
+  %r26428 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26429 = call ptr @rt(i32 23, ptr %r26427, ptr %r26428, ptr null, ptr null, ptr null, ptr null)
+  %r26430 = call ptr @rt(i32 50, ptr %r26429, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26431 = call i1 @truth(ptr %r26430)
+  br i1 %r26431, label %yes26426, label %no26426
+yes26426:
+  %r26432 = load ptr, ptr %b_options
+  %r26433 = load ptr, ptr %b_name
+  %r26434 = call ptr @rt(i32 55, ptr %r26432, ptr %r26433, ptr null, ptr null, ptr null, ptr null)
+  br label %done26426
+no26426:
+  br label %done26426
+done26426:
+  %r26435 = load i64, ptr %index26416
+  %r26436 = add nuw i64 %r26435, 1
+  store i64 %r26436, ptr %index26416
+  br label %test26416
+exit26416:
+  br label %done26369
+done26369:
+  %r26437 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26437, ptr %b_items
+  %r26439 = load ptr, ptr %b_options
+  %r26440 = call ptr @rt(i32 68, ptr %r26439, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26441 = call i64 @br_size(ptr %r26440)
+  %r26442 = call ptr @br_items(ptr %r26440)
+  store i64 0, ptr %index26438
+  br label %test26438
+test26438:
+  %r26443 = load i64, ptr %index26438
+  %r26444 = icmp ult i64 %r26443, %r26441
+  br i1 %r26444, label %loop26438, label %exit26438
+loop26438:
+  %r26445 = getelementptr inbounds ptr, ptr %r26442, i64 %r26443
+  %r26446 = load ptr, ptr %r26445
+  store ptr %r26446, ptr %b_option
+  %r26447 = load ptr, ptr %b_items
+  %r26449 = call ptr @rt(i32 73, ptr @s26448, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26450 = load ptr, ptr %b_option
+  %r26451 = call ptr @f_quoted(ptr %r26450)
+  %r26453 = load ptr, ptr @br_error
+  %r26454 = icmp ne ptr %r26453, null
+  br i1 %r26454, label %traceok26452, label %ok26452
+traceok26452:
+  call void @br_trace(ptr @s26455)
   br label %error
-ok26253:
-  %r26257 = call ptr @rt(i32 3, ptr %r26250, ptr %r26252, ptr null, ptr null, ptr null, ptr null)
-  %r26258 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26259 = call ptr @rt(i32 3, ptr %r26257, ptr %r26258, ptr null, ptr null, ptr null, ptr null)
-  %r26260 = call ptr @rt(i32 55, ptr %r26248, ptr %r26259, ptr null, ptr null, ptr null, ptr null)
-  %r26261 = load i64, ptr %index26239
-  %r26262 = add nuw i64 %r26261, 1
-  store i64 %r26262, ptr %index26239
-  br label %test26239
-exit26239:
-  %r26263 = load ptr, ptr %b_result
-  %r26264 = call ptr @rt(i32 73, ptr @s3397, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26265 = load ptr, ptr %b_items
-  %r26266 = call ptr @rt(i32 73, ptr @s2234, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26267 = call ptr @rt(i32 40, ptr %r26265, ptr %r26266, ptr null, ptr null, ptr null, ptr null)
-  %r26268 = call ptr @rt(i32 3, ptr %r26264, ptr %r26267, ptr null, ptr null, ptr null, ptr null)
-  %r26269 = call ptr @rt(i32 73, ptr @s5686, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26270 = call ptr @rt(i32 3, ptr %r26268, ptr %r26269, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26270, ptr %b_result
-  br label %done26163
-no26163:
-  %r26272 = load ptr, ptr %b_receiver
-  %r26273 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26274 = call ptr @rt(i32 0, ptr %r26272, ptr %r26273, ptr null, ptr null, ptr null, ptr null)
-  %r26275 = call i1 @truth(ptr %r26274)
-  br i1 %r26275, label %yes26271, label %no26271
-yes26271:
-  %r26276 = load ptr, ptr %b_key
-  %r26277 = load ptr, ptr %b_receiver
-  %r26278 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26279 = call ptr @rt(i32 3, ptr %r26277, ptr %r26278, ptr null, ptr null, ptr null, ptr null)
-  %r26280 = load ptr, ptr %b_key
-  %r26281 = call ptr @rt(i32 3, ptr %r26279, ptr %r26280, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26281, ptr %b_key
-  br label %done26271
-no26271:
-  br label %done26271
-done26271:
-  %r26283 = load ptr, ptr %b_method
-  %r26285 = call ptr @rt(i32 73, ptr @s26284, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26286 = call ptr @rt(i32 26, ptr %r26283, ptr %r26285, ptr null, ptr null, ptr null, ptr null)
-  %r26287 = call i1 @truth(ptr %r26286)
-  br i1 %r26287, label %yes26282, label %no26282
-yes26282:
-  %r26288 = load ptr, ptr %b_key
-  store ptr %r26288, ptr %b_detail
-  %r26290 = load ptr, ptr @b_symbols
-  %r26291 = load ptr, ptr %b_key
-  %r26292 = call ptr @rt(i32 35, ptr %r26290, ptr %r26291, ptr null, ptr null, ptr null, ptr null)
-  %r26293 = call i1 @truth(ptr %r26292)
-  br i1 %r26293, label %yes26289, label %no26289
-yes26289:
-  %r26294 = load ptr, ptr %b_detail
-  %r26295 = load ptr, ptr %b_key
-  %r26296 = call ptr @rt(i32 73, ptr @s19228, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26297 = call ptr @rt(i32 3, ptr %r26295, ptr %r26296, ptr null, ptr null, ptr null, ptr null)
-  %r26298 = load ptr, ptr @b_symbols
-  %r26299 = load ptr, ptr %b_key
-  %r26300 = call ptr @rt(i32 34, ptr %r26298, ptr %r26299, ptr null, ptr null, ptr null, ptr null)
-  %r26302 = load ptr, ptr @br_error
-  %r26303 = icmp ne ptr %r26302, null
-  br i1 %r26303, label %traceok26301, label %ok26301
-traceok26301:
-  call void @br_trace(ptr @s26304)
+ok26452:
+  %r26456 = call ptr @rt(i32 3, ptr %r26449, ptr %r26451, ptr null, ptr null, ptr null, ptr null)
+  %r26457 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26458 = call ptr @rt(i32 3, ptr %r26456, ptr %r26457, ptr null, ptr null, ptr null, ptr null)
+  %r26459 = call ptr @rt(i32 55, ptr %r26447, ptr %r26458, ptr null, ptr null, ptr null, ptr null)
+  %r26460 = load i64, ptr %index26438
+  %r26461 = add nuw i64 %r26460, 1
+  store i64 %r26461, ptr %index26438
+  br label %test26438
+exit26438:
+  %r26462 = load ptr, ptr %b_result
+  %r26463 = call ptr @rt(i32 73, ptr @s3397, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26464 = load ptr, ptr %b_items
+  %r26465 = call ptr @rt(i32 73, ptr @s2234, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26466 = call ptr @rt(i32 40, ptr %r26464, ptr %r26465, ptr null, ptr null, ptr null, ptr null)
+  %r26467 = call ptr @rt(i32 3, ptr %r26463, ptr %r26466, ptr null, ptr null, ptr null, ptr null)
+  %r26468 = call ptr @rt(i32 73, ptr @s5686, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26469 = call ptr @rt(i32 3, ptr %r26467, ptr %r26468, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26469, ptr %b_result
+  br label %done26362
+no26362:
+  %r26471 = load ptr, ptr %b_receiver
+  %r26472 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26473 = call ptr @rt(i32 0, ptr %r26471, ptr %r26472, ptr null, ptr null, ptr null, ptr null)
+  %r26474 = call i1 @truth(ptr %r26473)
+  br i1 %r26474, label %yes26470, label %no26470
+yes26470:
+  %r26475 = load ptr, ptr %b_key
+  %r26476 = load ptr, ptr %b_receiver
+  %r26477 = call ptr @rt(i32 73, ptr @s1049, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26478 = call ptr @rt(i32 3, ptr %r26476, ptr %r26477, ptr null, ptr null, ptr null, ptr null)
+  %r26479 = load ptr, ptr %b_key
+  %r26480 = call ptr @rt(i32 3, ptr %r26478, ptr %r26479, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26480, ptr %b_key
+  br label %done26470
+no26470:
+  br label %done26470
+done26470:
+  %r26482 = load ptr, ptr %b_method
+  %r26484 = call ptr @rt(i32 73, ptr @s26483, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26485 = call ptr @rt(i32 26, ptr %r26482, ptr %r26484, ptr null, ptr null, ptr null, ptr null)
+  %r26486 = call i1 @truth(ptr %r26485)
+  br i1 %r26486, label %yes26481, label %no26481
+yes26481:
+  %r26487 = load ptr, ptr %b_key
+  store ptr %r26487, ptr %b_detail
+  %r26489 = load ptr, ptr @b_symbols
+  %r26490 = load ptr, ptr %b_key
+  %r26491 = call ptr @rt(i32 35, ptr %r26489, ptr %r26490, ptr null, ptr null, ptr null, ptr null)
+  %r26492 = call i1 @truth(ptr %r26491)
+  br i1 %r26492, label %yes26488, label %no26488
+yes26488:
+  %r26493 = load ptr, ptr %b_detail
+  %r26494 = load ptr, ptr %b_key
+  %r26495 = call ptr @rt(i32 73, ptr @s19228, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26496 = call ptr @rt(i32 3, ptr %r26494, ptr %r26495, ptr null, ptr null, ptr null, ptr null)
+  %r26497 = load ptr, ptr @b_symbols
+  %r26498 = load ptr, ptr %b_key
+  %r26499 = call ptr @rt(i32 34, ptr %r26497, ptr %r26498, ptr null, ptr null, ptr null, ptr null)
+  %r26501 = load ptr, ptr @br_error
+  %r26502 = icmp ne ptr %r26501, null
+  br i1 %r26502, label %traceok26500, label %ok26500
+traceok26500:
+  call void @br_trace(ptr @s26503)
   br label %error
-ok26301:
-  %r26305 = call ptr @rt(i32 3, ptr %r26297, ptr %r26300, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26305, ptr %b_detail
-  br label %done26289
-no26289:
-  br label %done26289
-done26289:
-  %r26307 = load ptr, ptr @b_functions
-  %r26308 = load ptr, ptr %b_key
-  %r26309 = call ptr @rt(i32 35, ptr %r26307, ptr %r26308, ptr null, ptr null, ptr null, ptr null)
-  %r26310 = call i1 @truth(ptr %r26309)
-  br i1 %r26310, label %yes26306, label %no26306
-yes26306:
-  %r26311 = load ptr, ptr %b_detail
-  %r26312 = load ptr, ptr %b_key
-  %r26314 = call ptr @rt(i32 73, ptr @s26313, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26315 = call ptr @rt(i32 3, ptr %r26312, ptr %r26314, ptr null, ptr null, ptr null, ptr null)
-  %r26316 = load ptr, ptr @b_functions
-  %r26317 = load ptr, ptr %b_key
-  %r26318 = call ptr @rt(i32 34, ptr %r26316, ptr %r26317, ptr null, ptr null, ptr null, ptr null)
-  %r26320 = load ptr, ptr @br_error
-  %r26321 = icmp ne ptr %r26320, null
-  br i1 %r26321, label %traceok26319, label %ok26319
-traceok26319:
-  call void @br_trace(ptr @s26322)
+ok26500:
+  %r26504 = call ptr @rt(i32 3, ptr %r26496, ptr %r26499, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26504, ptr %b_detail
+  br label %done26488
+no26488:
+  br label %done26488
+done26488:
+  %r26506 = load ptr, ptr @b_functions
+  %r26507 = load ptr, ptr %b_key
+  %r26508 = call ptr @rt(i32 35, ptr %r26506, ptr %r26507, ptr null, ptr null, ptr null, ptr null)
+  %r26509 = call i1 @truth(ptr %r26508)
+  br i1 %r26509, label %yes26505, label %no26505
+yes26505:
+  %r26510 = load ptr, ptr %b_detail
+  %r26511 = load ptr, ptr %b_key
+  %r26513 = call ptr @rt(i32 73, ptr @s26512, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26514 = call ptr @rt(i32 3, ptr %r26511, ptr %r26513, ptr null, ptr null, ptr null, ptr null)
+  %r26515 = load ptr, ptr @b_functions
+  %r26516 = load ptr, ptr %b_key
+  %r26517 = call ptr @rt(i32 34, ptr %r26515, ptr %r26516, ptr null, ptr null, ptr null, ptr null)
+  %r26519 = load ptr, ptr @br_error
+  %r26520 = icmp ne ptr %r26519, null
+  br i1 %r26520, label %traceok26518, label %ok26518
+traceok26518:
+  call void @br_trace(ptr @s26521)
   br label %error
-ok26319:
-  %r26323 = call ptr @rt(i32 73, ptr @s1517, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26324 = call ptr @rt(i32 31, ptr %r26318, ptr %r26323, ptr null, ptr null, ptr null, ptr null)
-  %r26326 = load ptr, ptr @br_error
-  %r26327 = icmp ne ptr %r26326, null
-  br i1 %r26327, label %traceok26325, label %ok26325
-traceok26325:
-  call void @br_trace(ptr @s26322)
+ok26518:
+  %r26522 = call ptr @rt(i32 73, ptr @s1517, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26523 = call ptr @rt(i32 31, ptr %r26517, ptr %r26522, ptr null, ptr null, ptr null, ptr null)
+  %r26525 = load ptr, ptr @br_error
+  %r26526 = icmp ne ptr %r26525, null
+  br i1 %r26526, label %traceok26524, label %ok26524
+traceok26524:
+  call void @br_trace(ptr @s26521)
   br label %error
-ok26325:
-  %r26328 = call ptr @rt(i32 3, ptr %r26315, ptr %r26324, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26328, ptr %b_detail
-  br label %done26306
-no26306:
-  br label %done26306
-done26306:
-  %r26330 = load ptr, ptr @b_fields
-  %r26331 = load ptr, ptr %b_key
-  %r26332 = call ptr @rt(i32 35, ptr %r26330, ptr %r26331, ptr null, ptr null, ptr null, ptr null)
-  %r26333 = call i1 @truth(ptr %r26332)
-  br i1 %r26333, label %yes26329, label %no26329
-yes26329:
-  %r26334 = load ptr, ptr %b_detail
-  %r26335 = load ptr, ptr %b_key
-  %r26336 = call ptr @rt(i32 73, ptr @s19228, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26337 = call ptr @rt(i32 3, ptr %r26335, ptr %r26336, ptr null, ptr null, ptr null, ptr null)
-  %r26338 = load ptr, ptr @b_fields
-  %r26339 = load ptr, ptr %b_key
-  %r26340 = call ptr @rt(i32 34, ptr %r26338, ptr %r26339, ptr null, ptr null, ptr null, ptr null)
-  %r26342 = load ptr, ptr @br_error
-  %r26343 = icmp ne ptr %r26342, null
-  br i1 %r26343, label %traceok26341, label %ok26341
-traceok26341:
-  call void @br_trace(ptr @s26344)
+ok26524:
+  %r26527 = call ptr @rt(i32 3, ptr %r26514, ptr %r26523, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26527, ptr %b_detail
+  br label %done26505
+no26505:
+  br label %done26505
+done26505:
+  %r26529 = load ptr, ptr @b_fields
+  %r26530 = load ptr, ptr %b_key
+  %r26531 = call ptr @rt(i32 35, ptr %r26529, ptr %r26530, ptr null, ptr null, ptr null, ptr null)
+  %r26532 = call i1 @truth(ptr %r26531)
+  br i1 %r26532, label %yes26528, label %no26528
+yes26528:
+  %r26533 = load ptr, ptr %b_detail
+  %r26534 = load ptr, ptr %b_key
+  %r26535 = call ptr @rt(i32 73, ptr @s19228, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26536 = call ptr @rt(i32 3, ptr %r26534, ptr %r26535, ptr null, ptr null, ptr null, ptr null)
+  %r26537 = load ptr, ptr @b_fields
+  %r26538 = load ptr, ptr %b_key
+  %r26539 = call ptr @rt(i32 34, ptr %r26537, ptr %r26538, ptr null, ptr null, ptr null, ptr null)
+  %r26541 = load ptr, ptr @br_error
+  %r26542 = icmp ne ptr %r26541, null
+  br i1 %r26542, label %traceok26540, label %ok26540
+traceok26540:
+  call void @br_trace(ptr @s26543)
   br label %error
-ok26341:
-  %r26345 = call ptr @rt(i32 3, ptr %r26337, ptr %r26340, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26345, ptr %b_detail
-  br label %done26329
-no26329:
-  br label %done26329
-done26329:
-  %r26346 = load ptr, ptr %b_result
-  %r26348 = call ptr @rt(i32 73, ptr @s26347, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26349 = load ptr, ptr %b_detail
-  %r26350 = call ptr @f_quoted(ptr %r26349)
-  %r26352 = load ptr, ptr @br_error
-  %r26353 = icmp ne ptr %r26352, null
-  br i1 %r26353, label %traceok26351, label %ok26351
-traceok26351:
-  call void @br_trace(ptr @s26354)
+ok26540:
+  %r26544 = call ptr @rt(i32 3, ptr %r26536, ptr %r26539, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26544, ptr %b_detail
+  br label %done26528
+no26528:
+  br label %done26528
+done26528:
+  %r26545 = load ptr, ptr %b_result
+  %r26547 = call ptr @rt(i32 73, ptr @s26546, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26548 = load ptr, ptr %b_detail
+  %r26549 = call ptr @f_quoted(ptr %r26548)
+  %r26551 = load ptr, ptr @br_error
+  %r26552 = icmp ne ptr %r26551, null
+  br i1 %r26552, label %traceok26550, label %ok26550
+traceok26550:
+  call void @br_trace(ptr @s26553)
   br label %error
-ok26351:
-  %r26355 = call ptr @rt(i32 3, ptr %r26348, ptr %r26350, ptr null, ptr null, ptr null, ptr null)
-  %r26357 = call ptr @rt(i32 73, ptr @s26356, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26358 = call ptr @rt(i32 3, ptr %r26355, ptr %r26357, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26358, ptr %b_result
-  br label %done26282
-no26282:
-  br label %done26282
-done26282:
-  %r26360 = load ptr, ptr %b_method
-  %r26362 = call ptr @rt(i32 73, ptr @s26361, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26363 = call ptr @rt(i32 26, ptr %r26360, ptr %r26362, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26363, ptr %b_short_26364
-  %r26365 = call i1 @truth(ptr %r26363)
-  br i1 %r26365, label %rhs26364, label %end26364
-rhs26364:
-  %r26366 = load ptr, ptr @b_definitions
-  %r26367 = load ptr, ptr %b_key
-  %r26368 = call ptr @rt(i32 35, ptr %r26366, ptr %r26367, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26368, ptr %b_short_26364
-  br label %end26364
-end26364:
-  %r26369 = load ptr, ptr %b_short_26364
-  %r26370 = call i1 @truth(ptr %r26369)
-  br i1 %r26370, label %yes26359, label %no26359
-yes26359:
-  %r26371 = load ptr, ptr @b_lines
-  %r26372 = load ptr, ptr @b_definitions
-  %r26373 = load ptr, ptr %b_key
-  %r26374 = call ptr @rt(i32 34, ptr %r26372, ptr %r26373, ptr null, ptr null, ptr null, ptr null)
-  %r26376 = load ptr, ptr @br_error
-  %r26377 = icmp ne ptr %r26376, null
-  br i1 %r26377, label %traceok26375, label %ok26375
-traceok26375:
-  call void @br_trace(ptr @s26378)
+ok26550:
+  %r26554 = call ptr @rt(i32 3, ptr %r26547, ptr %r26549, ptr null, ptr null, ptr null, ptr null)
+  %r26556 = call ptr @rt(i32 73, ptr @s26555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26557 = call ptr @rt(i32 3, ptr %r26554, ptr %r26556, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26557, ptr %b_result
+  br label %done26481
+no26481:
+  br label %done26481
+done26481:
+  %r26559 = load ptr, ptr %b_method
+  %r26561 = call ptr @rt(i32 73, ptr @s26560, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26562 = call ptr @rt(i32 26, ptr %r26559, ptr %r26561, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26562, ptr %b_short_26563
+  %r26564 = call i1 @truth(ptr %r26562)
+  br i1 %r26564, label %rhs26563, label %end26563
+rhs26563:
+  %r26565 = load ptr, ptr @b_definitions
+  %r26566 = load ptr, ptr %b_key
+  %r26567 = call ptr @rt(i32 35, ptr %r26565, ptr %r26566, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26567, ptr %b_short_26563
+  br label %end26563
+end26563:
+  %r26568 = load ptr, ptr %b_short_26563
+  %r26569 = call i1 @truth(ptr %r26568)
+  br i1 %r26569, label %yes26558, label %no26558
+yes26558:
+  %r26570 = load ptr, ptr @b_lines
+  %r26571 = load ptr, ptr @b_definitions
+  %r26572 = load ptr, ptr %b_key
+  %r26573 = call ptr @rt(i32 34, ptr %r26571, ptr %r26572, ptr null, ptr null, ptr null, ptr null)
+  %r26575 = load ptr, ptr @br_error
+  %r26576 = icmp ne ptr %r26575, null
+  br i1 %r26576, label %traceok26574, label %ok26574
+traceok26574:
+  call void @br_trace(ptr @s26577)
   br label %error
-ok26375:
-  %r26379 = call ptr @rt(i32 34, ptr %r26371, ptr %r26374, ptr null, ptr null, ptr null, ptr null)
-  %r26381 = load ptr, ptr @br_error
-  %r26382 = icmp ne ptr %r26381, null
-  br i1 %r26382, label %traceok26380, label %ok26380
-traceok26380:
-  call void @br_trace(ptr @s26378)
+ok26574:
+  %r26578 = call ptr @rt(i32 34, ptr %r26570, ptr %r26573, ptr null, ptr null, ptr null, ptr null)
+  %r26580 = load ptr, ptr @br_error
+  %r26581 = icmp ne ptr %r26580, null
+  br i1 %r26581, label %traceok26579, label %ok26579
+traceok26579:
+  call void @br_trace(ptr @s26577)
   br label %error
-ok26380:
-  store ptr %r26379, ptr %b_source
-  %r26383 = load ptr, ptr %b_result
-  %r26385 = call ptr @rt(i32 73, ptr @s26384, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26387 = call ptr @rt(i32 73, ptr @s26386, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26388 = load ptr, ptr %b_source
-  %r26389 = call ptr @rt(i32 73, ptr @s365, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26390 = call ptr @rt(i32 31, ptr %r26388, ptr %r26389, ptr null, ptr null, ptr null, ptr null)
-  %r26392 = load ptr, ptr @br_error
-  %r26393 = icmp ne ptr %r26392, null
-  br i1 %r26393, label %traceok26391, label %ok26391
-traceok26391:
-  call void @br_trace(ptr @s26394)
+ok26579:
+  store ptr %r26578, ptr %b_source
+  %r26582 = load ptr, ptr %b_result
+  %r26584 = call ptr @rt(i32 73, ptr @s26583, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26586 = call ptr @rt(i32 73, ptr @s26585, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26587 = load ptr, ptr %b_source
+  %r26588 = call ptr @rt(i32 73, ptr @s365, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26589 = call ptr @rt(i32 31, ptr %r26587, ptr %r26588, ptr null, ptr null, ptr null, ptr null)
+  %r26591 = load ptr, ptr @br_error
+  %r26592 = icmp ne ptr %r26591, null
+  br i1 %r26592, label %traceok26590, label %ok26590
+traceok26590:
+  call void @br_trace(ptr @s26593)
   br label %error
-ok26391:
-  %r26395 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26397 = call ptr @rt(i32 73, ptr @s26396, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26398 = call ptr @rt(i32 61, ptr %r26390, ptr %r26395, ptr %r26397, ptr null, ptr null, ptr null)
-  %r26399 = call ptr @rt(i32 3, ptr %r26387, ptr %r26398, ptr null, ptr null, ptr null, ptr null)
-  %r26400 = call ptr @f_quoted(ptr %r26399)
-  %r26402 = load ptr, ptr @br_error
-  %r26403 = icmp ne ptr %r26402, null
-  br i1 %r26403, label %traceok26401, label %ok26401
-traceok26401:
-  call void @br_trace(ptr @s26394)
+ok26590:
+  %r26594 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26596 = call ptr @rt(i32 73, ptr @s26595, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26597 = call ptr @rt(i32 61, ptr %r26589, ptr %r26594, ptr %r26596, ptr null, ptr null, ptr null)
+  %r26598 = call ptr @rt(i32 3, ptr %r26586, ptr %r26597, ptr null, ptr null, ptr null, ptr null)
+  %r26599 = call ptr @f_quoted(ptr %r26598)
+  %r26601 = load ptr, ptr @br_error
+  %r26602 = icmp ne ptr %r26601, null
+  br i1 %r26602, label %traceok26600, label %ok26600
+traceok26600:
+  call void @br_trace(ptr @s26593)
   br label %error
-ok26401:
-  %r26404 = call ptr @rt(i32 3, ptr %r26385, ptr %r26400, ptr null, ptr null, ptr null, ptr null)
-  %r26406 = call ptr @rt(i32 73, ptr @s26405, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26407 = call ptr @rt(i32 3, ptr %r26404, ptr %r26406, ptr null, ptr null, ptr null, ptr null)
-  %r26408 = load ptr, ptr %b_source
-  %r26409 = call ptr @rt(i32 73, ptr @s377, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26410 = call ptr @rt(i32 31, ptr %r26408, ptr %r26409, ptr null, ptr null, ptr null, ptr null)
-  %r26412 = load ptr, ptr @br_error
-  %r26413 = icmp ne ptr %r26412, null
-  br i1 %r26413, label %traceok26411, label %ok26411
-traceok26411:
-  call void @br_trace(ptr @s26394)
+ok26600:
+  %r26603 = call ptr @rt(i32 3, ptr %r26584, ptr %r26599, ptr null, ptr null, ptr null, ptr null)
+  %r26605 = call ptr @rt(i32 73, ptr @s26604, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26606 = call ptr @rt(i32 3, ptr %r26603, ptr %r26605, ptr null, ptr null, ptr null, ptr null)
+  %r26607 = load ptr, ptr %b_source
+  %r26608 = call ptr @rt(i32 73, ptr @s377, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26609 = call ptr @rt(i32 31, ptr %r26607, ptr %r26608, ptr null, ptr null, ptr null, ptr null)
+  %r26611 = load ptr, ptr @br_error
+  %r26612 = icmp ne ptr %r26611, null
+  br i1 %r26612, label %traceok26610, label %ok26610
+traceok26610:
+  call void @br_trace(ptr @s26593)
   br label %error
-ok26411:
-  %r26414 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26415 = call double @br_float(ptr %r26410)
-  %r26416 = call double @br_float(ptr %r26414)
-  %r26417 = fsub double %r26415, %r26416
-  %r26418 = call ptr @br_num(double %r26417)
-  %r26419 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26420 = call ptr @f_span(ptr %r26418, ptr %r26419)
-  %r26422 = load ptr, ptr @br_error
-  %r26423 = icmp ne ptr %r26422, null
-  br i1 %r26423, label %traceok26421, label %ok26421
-traceok26421:
-  call void @br_trace(ptr @s26394)
+ok26610:
+  %r26613 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26614 = call double @br_float(ptr %r26609)
+  %r26615 = call double @br_float(ptr %r26613)
+  %r26616 = fsub double %r26614, %r26615
+  %r26617 = call ptr @br_num(double %r26616)
+  %r26618 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26619 = call ptr @f_span(ptr %r26617, ptr %r26618)
+  %r26621 = load ptr, ptr @br_error
+  %r26622 = icmp ne ptr %r26621, null
+  br i1 %r26622, label %traceok26620, label %ok26620
+traceok26620:
+  call void @br_trace(ptr @s26593)
   br label %error
-ok26421:
-  %r26424 = call ptr @rt(i32 3, ptr %r26407, ptr %r26420, ptr null, ptr null, ptr null, ptr null)
-  %r26425 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26426 = call ptr @rt(i32 3, ptr %r26424, ptr %r26425, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26426, ptr %b_result
-  br label %done26359
-no26359:
-  br label %done26359
-done26359:
-  br label %done26163
-done26163:
-  %r26427 = load ptr, ptr %b_result
-  ret ptr %r26427
-after26428:
+ok26620:
+  %r26623 = call ptr @rt(i32 3, ptr %r26606, ptr %r26619, ptr null, ptr null, ptr null, ptr null)
+  %r26624 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26625 = call ptr @rt(i32 3, ptr %r26623, ptr %r26624, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26625, ptr %b_result
+  br label %done26558
+no26558:
+  br label %done26558
+done26558:
+  br label %done26362
+done26362:
+  %r26626 = load ptr, ptr %b_result
+  ret ptr %r26626
+after26627:
   ret ptr null
 error:
   ret ptr zeroinitializer
 }
-@s26430 = private unnamed_addr constant [7 x i8] c"method\00"
-@s26434 = private unnamed_addr constant [3 x i8] c"id\00"
-@s26438 = private unnamed_addr constant [24 x i8] c"params.textDocument.uri\00"
-@s26452 = private unnamed_addr constant [11 x i8] c"initialize\00"
-@s26457 = private unnamed_addr constant [136 x i8] c"{\22capabilities\22:{\22textDocumentSync\22:1,\22hoverProvider\22:true,\22definitionProvider\22:true,\22completionProvider\22:{\22triggerCharacters\22:[\22.\22]}}}\00"
-@s26468 = private unnamed_addr constant [8 x i8] c"didOpen\00"
-@s26474 = private unnamed_addr constant [10 x i8] c"didChange\00"
-@s26485 = private unnamed_addr constant [25 x i8] c"params.textDocument.text\00"
-@s26487 = private unnamed_addr constant [29 x i8] c"params.contentChanges.0.text\00"
-@s26494 = private unnamed_addr constant [31 x i8] c"lsp.brz:161 in f_handle_packet\00"
-@s26506 = private unnamed_addr constant [31 x i8] c"lsp.brz:162 in f_handle_packet\00"
-@s26509 = private unnamed_addr constant [9 x i8] c"didClose\00"
-@s26522 = private unnamed_addr constant [31 x i8] c"lsp.brz:165 in f_handle_packet\00"
-@s26524 = private unnamed_addr constant [20 x i8] c",\22diagnostics\22:[]}}\00"
-@s26549 = private unnamed_addr constant [21 x i8] c"params.position.line\00"
-@s26554 = private unnamed_addr constant [26 x i8] c"params.position.character\00"
-@s26562 = private unnamed_addr constant [31 x i8] c"lsp.brz:167 in f_handle_packet\00"
-@s26568 = private unnamed_addr constant [23 x i8] c"{\22jsonrpc\22:\222.0\22,\22id\22:\00"
-@s26572 = private unnamed_addr constant [11 x i8] c",\22result\22:\00"
+@s26629 = private unnamed_addr constant [7 x i8] c"method\00"
+@s26633 = private unnamed_addr constant [3 x i8] c"id\00"
+@s26637 = private unnamed_addr constant [24 x i8] c"params.textDocument.uri\00"
+@s26651 = private unnamed_addr constant [11 x i8] c"initialize\00"
+@s26656 = private unnamed_addr constant [136 x i8] c"{\22capabilities\22:{\22textDocumentSync\22:1,\22hoverProvider\22:true,\22definitionProvider\22:true,\22completionProvider\22:{\22triggerCharacters\22:[\22.\22]}}}\00"
+@s26667 = private unnamed_addr constant [8 x i8] c"didOpen\00"
+@s26673 = private unnamed_addr constant [10 x i8] c"didChange\00"
+@s26684 = private unnamed_addr constant [25 x i8] c"params.textDocument.text\00"
+@s26686 = private unnamed_addr constant [29 x i8] c"params.contentChanges.0.text\00"
+@s26693 = private unnamed_addr constant [31 x i8] c"lsp.brz:161 in f_handle_packet\00"
+@s26705 = private unnamed_addr constant [31 x i8] c"lsp.brz:162 in f_handle_packet\00"
+@s26708 = private unnamed_addr constant [9 x i8] c"didClose\00"
+@s26721 = private unnamed_addr constant [31 x i8] c"lsp.brz:165 in f_handle_packet\00"
+@s26723 = private unnamed_addr constant [20 x i8] c",\22diagnostics\22:[]}}\00"
+@s26748 = private unnamed_addr constant [21 x i8] c"params.position.line\00"
+@s26753 = private unnamed_addr constant [26 x i8] c"params.position.character\00"
+@s26761 = private unnamed_addr constant [31 x i8] c"lsp.brz:167 in f_handle_packet\00"
+@s26767 = private unnamed_addr constant [23 x i8] c"{\22jsonrpc\22:\222.0\22,\22id\22:\00"
+@s26771 = private unnamed_addr constant [11 x i8] c",\22result\22:\00"
 define ptr @f_handle_packet(ptr %p0) {
   %b_message = alloca ptr
   %b_method = alloca ptr
@@ -44472,501 +44826,182 @@ define ptr @f_handle_packet(ptr %p0) {
   %b_uri = alloca ptr
   %b_path = alloca ptr
   %b_result = alloca ptr
-  %b_short_26471 = alloca ptr
-  %b_short_26532 = alloca ptr
-  %b_short_26538 = alloca ptr
+  %b_short_26670 = alloca ptr
+  %b_short_26731 = alloca ptr
+  %b_short_26737 = alloca ptr
   store ptr %p0, ptr %b_message
-  %r26429 = load ptr, ptr %b_message
-  %r26431 = call ptr @rt(i32 73, ptr @s26430, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26432 = call ptr @rt(i32 41, ptr %r26429, ptr %r26431, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26432, ptr %b_method
-  %r26433 = load ptr, ptr %b_message
-  %r26435 = call ptr @rt(i32 73, ptr @s26434, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26436 = call ptr @rt(i32 41, ptr %r26433, ptr %r26435, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26436, ptr %b_id
-  %r26437 = load ptr, ptr %b_message
-  %r26439 = call ptr @rt(i32 73, ptr @s26438, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26440 = call ptr @rt(i32 41, ptr %r26437, ptr %r26439, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26440, ptr %b_uri
-  %r26441 = load ptr, ptr %b_uri
-  %r26442 = call ptr @rt(i32 73, ptr @s26386, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26443 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26444 = call ptr @rt(i32 61, ptr %r26441, ptr %r26442, ptr %r26443, ptr null, ptr null, ptr null)
-  %r26445 = call ptr @rt(i32 73, ptr @s26396, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26446 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26447 = call ptr @rt(i32 61, ptr %r26444, ptr %r26445, ptr %r26446, ptr null, ptr null, ptr null)
-  %r26448 = call ptr @rt(i32 12, ptr %r26447, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26448, ptr %b_path
-  %r26449 = call ptr @rt(i32 73, ptr @s2419, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26449, ptr %b_result
-  %r26451 = load ptr, ptr %b_method
-  %r26453 = call ptr @rt(i32 73, ptr @s26452, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26454 = call ptr @rt(i32 8, ptr %r26451, ptr %r26453, ptr null, ptr null, ptr null, ptr null)
-  %r26455 = call i1 @truth(ptr %r26454)
-  br i1 %r26455, label %yes26450, label %no26450
-yes26450:
-  %r26456 = load ptr, ptr %b_result
-  %r26458 = call ptr @rt(i32 73, ptr @s26457, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26458, ptr %b_result
-  br label %done26450
-no26450:
-  br label %done26450
-done26450:
-  %r26460 = load ptr, ptr %b_method
-  %r26461 = call ptr @rt(i32 73, ptr @s17498, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26462 = call ptr @rt(i32 8, ptr %r26460, ptr %r26461, ptr null, ptr null, ptr null, ptr null)
-  %r26463 = call i1 @truth(ptr %r26462)
-  br i1 %r26463, label %yes26459, label %no26459
-yes26459:
-  %r26464 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26465 = call ptr @rt(i32 29, ptr %r26464, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done26459
-no26459:
-  br label %done26459
-done26459:
-  %r26467 = load ptr, ptr %b_method
-  %r26469 = call ptr @rt(i32 73, ptr @s26468, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26470 = call ptr @rt(i32 26, ptr %r26467, ptr %r26469, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26470, ptr %b_short_26471
-  %r26472 = call i1 @truth(ptr %r26470)
-  br i1 %r26472, label %end26471, label %rhs26471
-rhs26471:
-  %r26473 = load ptr, ptr %b_method
-  %r26475 = call ptr @rt(i32 73, ptr @s26474, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26476 = call ptr @rt(i32 26, ptr %r26473, ptr %r26475, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26476, ptr %b_short_26471
-  br label %end26471
-end26471:
-  %r26477 = load ptr, ptr %b_short_26471
-  %r26478 = call i1 @truth(ptr %r26477)
-  br i1 %r26478, label %yes26466, label %no26466
-yes26466:
-  %r26479 = load ptr, ptr @b_buffers
-  %r26480 = load ptr, ptr %b_path
-  %r26481 = load ptr, ptr %b_message
-  %r26482 = load ptr, ptr %b_method
-  %r26483 = call ptr @rt(i32 73, ptr @s26468, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26484 = call ptr @rt(i32 26, ptr %r26482, ptr %r26483, ptr null, ptr null, ptr null, ptr null)
-  %r26486 = call ptr @rt(i32 73, ptr @s26485, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26488 = call ptr @rt(i32 73, ptr @s26487, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26489 = call i1 @truth(ptr %r26484)
-  %r26490 = call ptr @f_choose(i1 %r26489, ptr %r26486, ptr %r26488)
-  %r26492 = load ptr, ptr @br_error
-  %r26493 = icmp ne ptr %r26492, null
-  br i1 %r26493, label %traceok26491, label %ok26491
-traceok26491:
-  call void @br_trace(ptr @s26494)
-  br label %error
-ok26491:
-  %r26495 = call ptr @rt(i32 41, ptr %r26481, ptr %r26490, ptr null, ptr null, ptr null, ptr null)
-  %r26496 = call ptr @rt(i32 56, ptr %r26479, ptr %r26480, ptr %r26495, ptr null, ptr null, ptr null)
-  %r26498 = load ptr, ptr @br_error
-  %r26499 = icmp ne ptr %r26498, null
-  br i1 %r26499, label %traceok26497, label %ok26497
-traceok26497:
-  call void @br_trace(ptr @s26494)
-  br label %error
-ok26497:
-  %r26500 = load ptr, ptr %b_uri
-  %r26501 = load ptr, ptr %b_path
-  %r26502 = call ptr @f_diagnostics(ptr %r26500, ptr %r26501)
-  %r26504 = load ptr, ptr @br_error
-  %r26505 = icmp ne ptr %r26504, null
-  br i1 %r26505, label %traceok26503, label %ok26503
-traceok26503:
-  call void @br_trace(ptr @s26506)
-  br label %error
-ok26503:
-  br label %done26466
-no26466:
-  br label %done26466
-done26466:
-  %r26508 = load ptr, ptr %b_method
-  %r26510 = call ptr @rt(i32 73, ptr @s26509, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26511 = call ptr @rt(i32 26, ptr %r26508, ptr %r26510, ptr null, ptr null, ptr null, ptr null)
-  %r26512 = call i1 @truth(ptr %r26511)
-  br i1 %r26512, label %yes26507, label %no26507
-yes26507:
-  %r26513 = load ptr, ptr @b_buffers
-  %r26514 = load ptr, ptr %b_path
-  %r26515 = call ptr @rt(i32 27, ptr %r26513, ptr %r26514, ptr null, ptr null, ptr null, ptr null)
-  %r26516 = call ptr @rt(i32 73, ptr @s25779, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26517 = load ptr, ptr %b_uri
-  %r26518 = call ptr @f_quoted(ptr %r26517)
-  %r26520 = load ptr, ptr @br_error
-  %r26521 = icmp ne ptr %r26520, null
-  br i1 %r26521, label %traceok26519, label %ok26519
-traceok26519:
-  call void @br_trace(ptr @s26522)
-  br label %error
-ok26519:
-  %r26523 = call ptr @rt(i32 3, ptr %r26516, ptr %r26518, ptr null, ptr null, ptr null, ptr null)
-  %r26525 = call ptr @rt(i32 73, ptr @s26524, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26526 = call ptr @rt(i32 3, ptr %r26523, ptr %r26525, ptr null, ptr null, ptr null, ptr null)
-  %r26527 = call ptr @rt(i32 63, ptr %r26526, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done26507
-no26507:
-  br label %done26507
-done26507:
-  %r26529 = load ptr, ptr %b_method
-  %r26530 = call ptr @rt(i32 73, ptr @s26165, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26531 = call ptr @rt(i32 26, ptr %r26529, ptr %r26530, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26531, ptr %b_short_26532
-  %r26533 = call i1 @truth(ptr %r26531)
-  br i1 %r26533, label %end26532, label %rhs26532
-rhs26532:
-  %r26534 = load ptr, ptr %b_method
-  %r26535 = call ptr @rt(i32 73, ptr @s26284, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26536 = call ptr @rt(i32 26, ptr %r26534, ptr %r26535, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26536, ptr %b_short_26532
-  br label %end26532
-end26532:
-  %r26537 = load ptr, ptr %b_short_26532
-  store ptr %r26537, ptr %b_short_26538
-  %r26539 = call i1 @truth(ptr %r26537)
-  br i1 %r26539, label %end26538, label %rhs26538
-rhs26538:
-  %r26540 = load ptr, ptr %b_method
-  %r26541 = call ptr @rt(i32 73, ptr @s26361, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26542 = call ptr @rt(i32 26, ptr %r26540, ptr %r26541, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26542, ptr %b_short_26538
-  br label %end26538
-end26538:
-  %r26543 = load ptr, ptr %b_short_26538
-  %r26544 = call i1 @truth(ptr %r26543)
-  br i1 %r26544, label %yes26528, label %no26528
-yes26528:
-  %r26545 = load ptr, ptr %b_result
-  %r26546 = load ptr, ptr %b_path
-  %r26547 = load ptr, ptr %b_method
-  %r26548 = load ptr, ptr %b_message
-  %r26550 = call ptr @rt(i32 73, ptr @s26549, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26551 = call ptr @rt(i32 41, ptr %r26548, ptr %r26550, ptr null, ptr null, ptr null, ptr null)
-  %r26552 = call ptr @rt(i32 24, ptr %r26551, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26553 = load ptr, ptr %b_message
-  %r26555 = call ptr @rt(i32 73, ptr @s26554, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26556 = call ptr @rt(i32 41, ptr %r26553, ptr %r26555, ptr null, ptr null, ptr null, ptr null)
-  %r26557 = call ptr @rt(i32 24, ptr %r26556, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26558 = call ptr @f_query(ptr %r26546, ptr %r26547, ptr %r26552, ptr %r26557)
-  %r26560 = load ptr, ptr @br_error
-  %r26561 = icmp ne ptr %r26560, null
-  br i1 %r26561, label %traceok26559, label %ok26559
-traceok26559:
-  call void @br_trace(ptr @s26562)
-  br label %error
-ok26559:
-  store ptr %r26558, ptr %b_result
-  br label %done26528
-no26528:
-  br label %done26528
-done26528:
-  %r26564 = load ptr, ptr %b_id
-  %r26565 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26566 = call ptr @rt(i32 0, ptr %r26564, ptr %r26565, ptr null, ptr null, ptr null, ptr null)
-  %r26567 = call i1 @truth(ptr %r26566)
-  br i1 %r26567, label %yes26563, label %no26563
-yes26563:
-  %r26569 = call ptr @rt(i32 73, ptr @s26568, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26570 = load ptr, ptr %b_id
-  %r26571 = call ptr @rt(i32 3, ptr %r26569, ptr %r26570, ptr null, ptr null, ptr null, ptr null)
-  %r26573 = call ptr @rt(i32 73, ptr @s26572, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26574 = call ptr @rt(i32 3, ptr %r26571, ptr %r26573, ptr null, ptr null, ptr null, ptr null)
-  %r26575 = load ptr, ptr %b_result
-  %r26576 = call ptr @rt(i32 3, ptr %r26574, ptr %r26575, ptr null, ptr null, ptr null, ptr null)
-  %r26577 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26578 = call ptr @rt(i32 3, ptr %r26576, ptr %r26577, ptr null, ptr null, ptr null, ptr null)
-  %r26579 = call ptr @rt(i32 63, ptr %r26578, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done26563
-no26563:
-  br label %done26563
-done26563:
-  ret ptr null
-error:
-  ret ptr zeroinitializer
-}
-@s26586 = private unnamed_addr constant [28 x i8] c"lsp.brz:173 in event_packet\00"
-@s26594 = private unnamed_addr constant [28 x i8] c"lsp.brz:176 in event_packet\00"
-define ptr @event_packet(ptr %p0) {
-  %b_message = alloca ptr
-  %b_problem = alloca ptr
-  store ptr %p0, ptr %b_message
-  %r26581 = load ptr, ptr %b_message
-  %r26582 = call ptr @f_handle_packet(ptr %r26581)
-  %r26584 = load ptr, ptr @br_error
-  %r26585 = icmp ne ptr %r26584, null
-  br i1 %r26585, label %traceok26583, label %ok26583
-traceok26583:
-  call void @br_trace(ptr @s26586)
-  br label %catch26580
-ok26583:
-  br label %resume26580
-catch26580:
-  %r26587 = load ptr, ptr @br_error
-  store ptr %r26587, ptr %b_problem
-  store ptr null, ptr @br_error
-  %r26588 = load ptr, ptr %b_problem
-  %r26589 = call ptr @rt(i32 78, ptr %r26588, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %resume26580
-resume26580:
-  %r26590 = call ptr @f_reset_analysis()
-  %r26592 = load ptr, ptr @br_error
-  %r26593 = icmp ne ptr %r26592, null
-  br i1 %r26593, label %traceok26591, label %ok26591
-traceok26591:
-  call void @br_trace(ptr @s26594)
-  br label %error
-ok26591:
-  ret ptr null
-error:
-  ret ptr zeroinitializer
-}
-@s26595 = private unnamed_addr constant [4 x i8] c"cd \00"
-@s26602 = private unnamed_addr constant [23 x i8] c"tests.brz:3 in f_smoke\00"
-@s26606 = private unnamed_addr constant [7 x i8] c"./brz \00"
-@s26612 = private unnamed_addr constant [15 x i8] c"mkdir -p build\00"
-@s26621 = private unnamed_addr constant [30 x i8] c"cannot create build directory\00"
-@s26628 = private unnamed_addr constant [23 x i8] c"tests.brz:6 in f_smoke\00"
-@s26630 = private unnamed_addr constant [46 x i8] c"run tests/recursive.brz > build/recursive.out\00"
-@s26639 = private unnamed_addr constant [34 x i8] c"recursive enum compilation failed\00"
-@s26646 = private unnamed_addr constant [23 x i8] c"tests.brz:7 in f_smoke\00"
-@s26648 = private unnamed_addr constant [21 x i8] c"/build/recursive.out\00"
-@s26655 = private unnamed_addr constant [23 x i8] c"tests.brz:8 in f_smoke\00"
-@s26656 = private unnamed_addr constant [12 x i8] c"42\0Arecover\0A\00"
-@s26659 = private unnamed_addr constant [31 x i8] c"recursive enum result mismatch\00"
-@s26668 = private unnamed_addr constant [15 x i8] c"Slipstream.brz\00"
-@s26673 = private unnamed_addr constant [15 x i8] c"Arena/Game.brz\00"
-@s26684 = private unnamed_addr constant [25 x i8] c"BRZ_HEADLESS_FRAMES=240 \00"
-@s26689 = private unnamed_addr constant [14 x i8] c"run examples/\00"
-@s26700 = private unnamed_addr constant [8 x i8] c"failed \00"
-@s26709 = private unnamed_addr constant [24 x i8] c"tests.brz:10 in f_smoke\00"
-@s26713 = private unnamed_addr constant [79 x i8] c"run examples/MiniTokenizer.brz -- examples/hello.brz --count > build/count.out\00"
-@s26722 = private unnamed_addr constant [17 x i8] c"tokenizer failed\00"
-@s26729 = private unnamed_addr constant [24 x i8] c"tests.brz:11 in f_smoke\00"
-@s26731 = private unnamed_addr constant [17 x i8] c"/build/count.out\00"
-@s26738 = private unnamed_addr constant [24 x i8] c"tests.brz:12 in f_smoke\00"
-@s26739 = private unnamed_addr constant [4 x i8] c"47\0A\00"
-@s26742 = private unnamed_addr constant [18 x i8] c"wrong token count\00"
-@s26749 = private unnamed_addr constant [26 x i8] c"Native smoke tests passed\00"
-define ptr @f_smoke() {
-  %b_base_dir = alloca ptr
-  %b_tool = alloca ptr
-  %b_prefix = alloca ptr
-  %index26666 = alloca i64
-  %b_sample = alloca ptr
-  %r26596 = call ptr @rt(i32 73, ptr @s26595, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26597 = call ptr @rt(i32 28, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26598 = call ptr @f_shell(ptr %r26597)
-  %r26600 = load ptr, ptr @br_error
-  %r26601 = icmp ne ptr %r26600, null
-  br i1 %r26601, label %traceok26599, label %ok26599
-traceok26599:
-  call void @br_trace(ptr @s26602)
-  br label %error
-ok26599:
-  %r26603 = call ptr @rt(i32 3, ptr %r26596, ptr %r26598, ptr null, ptr null, ptr null, ptr null)
-  %r26604 = call ptr @rt(i32 73, ptr @s11459, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26605 = call ptr @rt(i32 3, ptr %r26603, ptr %r26604, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26605, ptr %b_base_dir
-  %r26607 = call ptr @rt(i32 73, ptr @s26606, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26607, ptr %b_tool
-  %r26608 = load ptr, ptr %b_base_dir
-  %r26609 = load ptr, ptr %b_tool
-  %r26610 = call ptr @rt(i32 3, ptr %r26608, ptr %r26609, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26610, ptr %b_prefix
-  %r26611 = load ptr, ptr %b_base_dir
-  %r26613 = call ptr @rt(i32 73, ptr @s26612, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26614 = call ptr @rt(i32 3, ptr %r26611, ptr %r26613, ptr null, ptr null, ptr null, ptr null)
-  %r26615 = call ptr @rt(i32 62, ptr %r26614, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26616 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26617 = call double @br_float(ptr %r26615)
-  %r26618 = call double @br_float(ptr %r26616)
-  %r26619 = fcmp oeq double %r26617, %r26618
-  %r26620 = call ptr @br_bool(i1 %r26619)
-  %r26622 = call ptr @rt(i32 73, ptr @s26621, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26623 = call i1 @truth(ptr %r26620)
-  %r26624 = call ptr @f_check(i1 %r26623, ptr %r26622)
-  %r26626 = load ptr, ptr @br_error
-  %r26627 = icmp ne ptr %r26626, null
-  br i1 %r26627, label %traceok26625, label %ok26625
-traceok26625:
-  call void @br_trace(ptr @s26628)
-  br label %error
-ok26625:
-  %r26629 = load ptr, ptr %b_prefix
-  %r26631 = call ptr @rt(i32 73, ptr @s26630, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26632 = call ptr @rt(i32 3, ptr %r26629, ptr %r26631, ptr null, ptr null, ptr null, ptr null)
-  %r26633 = call ptr @rt(i32 62, ptr %r26632, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26634 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26635 = call double @br_float(ptr %r26633)
-  %r26636 = call double @br_float(ptr %r26634)
-  %r26637 = fcmp oeq double %r26635, %r26636
-  %r26638 = call ptr @br_bool(i1 %r26637)
-  %r26640 = call ptr @rt(i32 73, ptr @s26639, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26641 = call i1 @truth(ptr %r26638)
-  %r26642 = call ptr @f_check(i1 %r26641, ptr %r26640)
-  %r26644 = load ptr, ptr @br_error
-  %r26645 = icmp ne ptr %r26644, null
-  br i1 %r26645, label %traceok26643, label %ok26643
-traceok26643:
-  call void @br_trace(ptr @s26646)
-  br label %error
-ok26643:
-  %r26647 = call ptr @rt(i32 28, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26649 = call ptr @rt(i32 73, ptr @s26648, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26650 = call ptr @rt(i32 3, ptr %r26647, ptr %r26649, ptr null, ptr null, ptr null, ptr null)
-  %r26651 = call ptr @rt(i32 58, ptr %r26650, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26653 = load ptr, ptr @br_error
-  %r26654 = icmp ne ptr %r26653, null
-  br i1 %r26654, label %traceok26652, label %ok26652
-traceok26652:
-  call void @br_trace(ptr @s26655)
-  br label %error
-ok26652:
+  %r26628 = load ptr, ptr %b_message
+  %r26630 = call ptr @rt(i32 73, ptr @s26629, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26631 = call ptr @rt(i32 41, ptr %r26628, ptr %r26630, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26631, ptr %b_method
+  %r26632 = load ptr, ptr %b_message
+  %r26634 = call ptr @rt(i32 73, ptr @s26633, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26635 = call ptr @rt(i32 41, ptr %r26632, ptr %r26634, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26635, ptr %b_id
+  %r26636 = load ptr, ptr %b_message
+  %r26638 = call ptr @rt(i32 73, ptr @s26637, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26639 = call ptr @rt(i32 41, ptr %r26636, ptr %r26638, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26639, ptr %b_uri
+  %r26640 = load ptr, ptr %b_uri
+  %r26641 = call ptr @rt(i32 73, ptr @s26585, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26642 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26643 = call ptr @rt(i32 61, ptr %r26640, ptr %r26641, ptr %r26642, ptr null, ptr null, ptr null)
+  %r26644 = call ptr @rt(i32 73, ptr @s26595, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26645 = call ptr @rt(i32 73, ptr @s851, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26646 = call ptr @rt(i32 61, ptr %r26643, ptr %r26644, ptr %r26645, ptr null, ptr null, ptr null)
+  %r26647 = call ptr @rt(i32 12, ptr %r26646, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26647, ptr %b_path
+  %r26648 = call ptr @rt(i32 73, ptr @s2419, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26648, ptr %b_result
+  %r26650 = load ptr, ptr %b_method
+  %r26652 = call ptr @rt(i32 73, ptr @s26651, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26653 = call ptr @rt(i32 8, ptr %r26650, ptr %r26652, ptr null, ptr null, ptr null, ptr null)
+  %r26654 = call i1 @truth(ptr %r26653)
+  br i1 %r26654, label %yes26649, label %no26649
+yes26649:
+  %r26655 = load ptr, ptr %b_result
   %r26657 = call ptr @rt(i32 73, ptr @s26656, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26658 = call ptr @rt(i32 8, ptr %r26651, ptr %r26657, ptr null, ptr null, ptr null, ptr null)
-  %r26660 = call ptr @rt(i32 73, ptr @s26659, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26661 = call i1 @truth(ptr %r26658)
-  %r26662 = call ptr @f_check(i1 %r26661, ptr %r26660)
-  %r26664 = load ptr, ptr @br_error
-  %r26665 = icmp ne ptr %r26664, null
-  br i1 %r26665, label %traceok26663, label %ok26663
-traceok26663:
-  call void @br_trace(ptr @s26655)
-  br label %error
-ok26663:
-  %r26667 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26669 = call ptr @rt(i32 73, ptr @s26668, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26670 = call ptr @rt(i32 55, ptr %r26667, ptr %r26669, ptr %r26669, ptr null, ptr null, ptr null)
-  %r26671 = call ptr @rt(i32 73, ptr @s24018, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26672 = call ptr @rt(i32 55, ptr %r26667, ptr %r26671, ptr %r26671, ptr null, ptr null, ptr null)
+  store ptr %r26657, ptr %b_result
+  br label %done26649
+no26649:
+  br label %done26649
+done26649:
+  %r26659 = load ptr, ptr %b_method
+  %r26660 = call ptr @rt(i32 73, ptr @s17498, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26661 = call ptr @rt(i32 8, ptr %r26659, ptr %r26660, ptr null, ptr null, ptr null, ptr null)
+  %r26662 = call i1 @truth(ptr %r26661)
+  br i1 %r26662, label %yes26658, label %no26658
+yes26658:
+  %r26663 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26664 = call ptr @rt(i32 29, ptr %r26663, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done26658
+no26658:
+  br label %done26658
+done26658:
+  %r26666 = load ptr, ptr %b_method
+  %r26668 = call ptr @rt(i32 73, ptr @s26667, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26669 = call ptr @rt(i32 26, ptr %r26666, ptr %r26668, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26669, ptr %b_short_26670
+  %r26671 = call i1 @truth(ptr %r26669)
+  br i1 %r26671, label %end26670, label %rhs26670
+rhs26670:
+  %r26672 = load ptr, ptr %b_method
   %r26674 = call ptr @rt(i32 73, ptr @s26673, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26675 = call ptr @rt(i32 55, ptr %r26667, ptr %r26674, ptr %r26674, ptr null, ptr null, ptr null)
-  %r26676 = call ptr @rt(i32 68, ptr %r26667, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26677 = call i64 @br_size(ptr %r26676)
-  %r26678 = call ptr @br_items(ptr %r26676)
-  store i64 0, ptr %index26666
-  br label %test26666
-test26666:
-  %r26679 = load i64, ptr %index26666
-  %r26680 = icmp ult i64 %r26679, %r26677
-  br i1 %r26680, label %loop26666, label %exit26666
-loop26666:
-  %r26681 = getelementptr inbounds ptr, ptr %r26678, i64 %r26679
-  %r26682 = load ptr, ptr %r26681
-  store ptr %r26682, ptr %b_sample
-  %r26683 = load ptr, ptr %b_base_dir
+  %r26675 = call ptr @rt(i32 26, ptr %r26672, ptr %r26674, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26675, ptr %b_short_26670
+  br label %end26670
+end26670:
+  %r26676 = load ptr, ptr %b_short_26670
+  %r26677 = call i1 @truth(ptr %r26676)
+  br i1 %r26677, label %yes26665, label %no26665
+yes26665:
+  %r26678 = load ptr, ptr @b_buffers
+  %r26679 = load ptr, ptr %b_path
+  %r26680 = load ptr, ptr %b_message
+  %r26681 = load ptr, ptr %b_method
+  %r26682 = call ptr @rt(i32 73, ptr @s26667, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26683 = call ptr @rt(i32 26, ptr %r26681, ptr %r26682, ptr null, ptr null, ptr null, ptr null)
   %r26685 = call ptr @rt(i32 73, ptr @s26684, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26686 = call ptr @rt(i32 3, ptr %r26683, ptr %r26685, ptr null, ptr null, ptr null, ptr null)
-  %r26687 = load ptr, ptr %b_tool
-  %r26688 = call ptr @rt(i32 3, ptr %r26686, ptr %r26687, ptr null, ptr null, ptr null, ptr null)
-  %r26690 = call ptr @rt(i32 73, ptr @s26689, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26691 = call ptr @rt(i32 3, ptr %r26688, ptr %r26690, ptr null, ptr null, ptr null, ptr null)
-  %r26692 = load ptr, ptr %b_sample
-  %r26693 = call ptr @rt(i32 3, ptr %r26691, ptr %r26692, ptr null, ptr null, ptr null, ptr null)
-  %r26694 = call ptr @rt(i32 62, ptr %r26693, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26695 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26696 = call double @br_float(ptr %r26694)
-  %r26697 = call double @br_float(ptr %r26695)
-  %r26698 = fcmp oeq double %r26696, %r26697
-  %r26699 = call ptr @br_bool(i1 %r26698)
-  %r26701 = call ptr @rt(i32 73, ptr @s26700, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26702 = load ptr, ptr %b_sample
-  %r26703 = call ptr @rt(i32 3, ptr %r26701, ptr %r26702, ptr null, ptr null, ptr null, ptr null)
-  %r26704 = call i1 @truth(ptr %r26699)
-  %r26705 = call ptr @f_check(i1 %r26704, ptr %r26703)
-  %r26707 = load ptr, ptr @br_error
-  %r26708 = icmp ne ptr %r26707, null
-  br i1 %r26708, label %traceok26706, label %ok26706
-traceok26706:
-  call void @br_trace(ptr @s26709)
+  %r26687 = call ptr @rt(i32 73, ptr @s26686, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26688 = call i1 @truth(ptr %r26683)
+  %r26689 = call ptr @f_choose(i1 %r26688, ptr %r26685, ptr %r26687)
+  %r26691 = load ptr, ptr @br_error
+  %r26692 = icmp ne ptr %r26691, null
+  br i1 %r26692, label %traceok26690, label %ok26690
+traceok26690:
+  call void @br_trace(ptr @s26693)
   br label %error
-ok26706:
-  %r26710 = load i64, ptr %index26666
-  %r26711 = add nuw i64 %r26710, 1
-  store i64 %r26711, ptr %index26666
-  br label %test26666
-exit26666:
-  %r26712 = load ptr, ptr %b_prefix
-  %r26714 = call ptr @rt(i32 73, ptr @s26713, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26715 = call ptr @rt(i32 3, ptr %r26712, ptr %r26714, ptr null, ptr null, ptr null, ptr null)
-  %r26716 = call ptr @rt(i32 62, ptr %r26715, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26717 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26718 = call double @br_float(ptr %r26716)
-  %r26719 = call double @br_float(ptr %r26717)
-  %r26720 = fcmp oeq double %r26718, %r26719
-  %r26721 = call ptr @br_bool(i1 %r26720)
-  %r26723 = call ptr @rt(i32 73, ptr @s26722, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26724 = call i1 @truth(ptr %r26721)
-  %r26725 = call ptr @f_check(i1 %r26724, ptr %r26723)
-  %r26727 = load ptr, ptr @br_error
-  %r26728 = icmp ne ptr %r26727, null
-  br i1 %r26728, label %traceok26726, label %ok26726
-traceok26726:
-  call void @br_trace(ptr @s26729)
+ok26690:
+  %r26694 = call ptr @rt(i32 41, ptr %r26680, ptr %r26689, ptr null, ptr null, ptr null, ptr null)
+  %r26695 = call ptr @rt(i32 56, ptr %r26678, ptr %r26679, ptr %r26694, ptr null, ptr null, ptr null)
+  %r26697 = load ptr, ptr @br_error
+  %r26698 = icmp ne ptr %r26697, null
+  br i1 %r26698, label %traceok26696, label %ok26696
+traceok26696:
+  call void @br_trace(ptr @s26693)
   br label %error
-ok26726:
-  %r26730 = call ptr @rt(i32 28, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26732 = call ptr @rt(i32 73, ptr @s26731, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26733 = call ptr @rt(i32 3, ptr %r26730, ptr %r26732, ptr null, ptr null, ptr null, ptr null)
-  %r26734 = call ptr @rt(i32 58, ptr %r26733, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26736 = load ptr, ptr @br_error
-  %r26737 = icmp ne ptr %r26736, null
-  br i1 %r26737, label %traceok26735, label %ok26735
-traceok26735:
-  call void @br_trace(ptr @s26738)
+ok26696:
+  %r26699 = load ptr, ptr %b_uri
+  %r26700 = load ptr, ptr %b_path
+  %r26701 = call ptr @f_diagnostics(ptr %r26699, ptr %r26700)
+  %r26703 = load ptr, ptr @br_error
+  %r26704 = icmp ne ptr %r26703, null
+  br i1 %r26704, label %traceok26702, label %ok26702
+traceok26702:
+  call void @br_trace(ptr @s26705)
   br label %error
-ok26735:
-  %r26740 = call ptr @rt(i32 73, ptr @s26739, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26741 = call ptr @rt(i32 8, ptr %r26734, ptr %r26740, ptr null, ptr null, ptr null, ptr null)
-  %r26743 = call ptr @rt(i32 73, ptr @s26742, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26744 = call i1 @truth(ptr %r26741)
-  %r26745 = call ptr @f_check(i1 %r26744, ptr %r26743)
-  %r26747 = load ptr, ptr @br_error
-  %r26748 = icmp ne ptr %r26747, null
-  br i1 %r26748, label %traceok26746, label %ok26746
-traceok26746:
-  call void @br_trace(ptr @s26738)
+ok26702:
+  br label %done26665
+no26665:
+  br label %done26665
+done26665:
+  %r26707 = load ptr, ptr %b_method
+  %r26709 = call ptr @rt(i32 73, ptr @s26708, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26710 = call ptr @rt(i32 26, ptr %r26707, ptr %r26709, ptr null, ptr null, ptr null, ptr null)
+  %r26711 = call i1 @truth(ptr %r26710)
+  br i1 %r26711, label %yes26706, label %no26706
+yes26706:
+  %r26712 = load ptr, ptr @b_buffers
+  %r26713 = load ptr, ptr %b_path
+  %r26714 = call ptr @rt(i32 27, ptr %r26712, ptr %r26713, ptr null, ptr null, ptr null, ptr null)
+  %r26715 = call ptr @rt(i32 73, ptr @s25978, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26716 = load ptr, ptr %b_uri
+  %r26717 = call ptr @f_quoted(ptr %r26716)
+  %r26719 = load ptr, ptr @br_error
+  %r26720 = icmp ne ptr %r26719, null
+  br i1 %r26720, label %traceok26718, label %ok26718
+traceok26718:
+  call void @br_trace(ptr @s26721)
   br label %error
-ok26746:
-  %r26750 = call ptr @rt(i32 73, ptr @s26749, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26751 = call ptr @rt(i32 54, ptr %r26750, ptr null, ptr null, ptr null, ptr null, ptr null)
-  ret ptr null
-error:
-  ret ptr zeroinitializer
-}
-@s26756 = private unnamed_addr constant [27 x i8] c"main.brz:26 in event_start\00"
-@s26761 = private unnamed_addr constant [27 x i8] c"main.brz:27 in event_start\00"
-@s26770 = private unnamed_addr constant [27 x i8] c"main.brz:30 in event_start\00"
-@s26784 = private unnamed_addr constant [10 x i8] c"--version\00"
-@s26796 = private unnamed_addr constant [7 x i8] c"--help\00"
-@s26801 = private unnamed_addr constant [13 x i8] c"Breeze 0.7.0\00"
-@s26810 = private unnamed_addr constant [27 x i8] c"main.brz:32 in event_start\00"
-@s26828 = private unnamed_addr constant [146 x i8] c"brz build|run|web|unity [file.brz] [-o output] [--native] [--portable] [--target NAME] [--debug|-O0|-O3] [--emit-llvm|--emit-object] [-- args...]\00"
-@s26831 = private unnamed_addr constant [77 x i8] c"brz new NAME [--template cli|game|3d] | add PACKAGE | install | dev FILE.brz\00"
-@s26834 = private unnamed_addr constant [77 x i8] c"brz check|fmt|lint|doc PATH | bench FILE | doctor | build FILE --target wasm\00"
-@s26837 = private unnamed_addr constant [34 x i8] c"brz test [file.brz]   |   brz lsp\00"
-@s26847 = private unnamed_addr constant [27 x i8] c"main.brz:38 in event_start\00"
-@s26861 = private unnamed_addr constant [27 x i8] c"main.brz:42 in event_start\00"
-@s26882 = private unnamed_addr constant [27 x i8] c"main.brz:43 in event_start\00"
-@s26889 = private unnamed_addr constant [27 x i8] c"main.brz:45 in event_start\00"
-@s26908 = private unnamed_addr constant [27 x i8] c"main.brz:46 in event_start\00"
-define ptr @event_start() {
-  %b_argv = alloca ptr
-  %b_short_26776 = alloca ptr
-  %b_short_26788 = alloca ptr
-  %b_short_26816 = alloca ptr
-  %b_short_26864 = alloca ptr
-  %b_short_26892 = alloca ptr
-  %b_message = alloca ptr
-  %r26752 = call ptr @f_library()
-  %r26754 = load ptr, ptr @br_error
-  %r26755 = icmp ne ptr %r26754, null
-  br i1 %r26755, label %traceok26753, label %ok26753
-traceok26753:
-  call void @br_trace(ptr @s26756)
-  br label %error
-ok26753:
-  %r26757 = call ptr @f_load_abi()
+ok26718:
+  %r26722 = call ptr @rt(i32 3, ptr %r26715, ptr %r26717, ptr null, ptr null, ptr null, ptr null)
+  %r26724 = call ptr @rt(i32 73, ptr @s26723, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26725 = call ptr @rt(i32 3, ptr %r26722, ptr %r26724, ptr null, ptr null, ptr null, ptr null)
+  %r26726 = call ptr @rt(i32 63, ptr %r26725, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done26706
+no26706:
+  br label %done26706
+done26706:
+  %r26728 = load ptr, ptr %b_method
+  %r26729 = call ptr @rt(i32 73, ptr @s26364, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26730 = call ptr @rt(i32 26, ptr %r26728, ptr %r26729, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26730, ptr %b_short_26731
+  %r26732 = call i1 @truth(ptr %r26730)
+  br i1 %r26732, label %end26731, label %rhs26731
+rhs26731:
+  %r26733 = load ptr, ptr %b_method
+  %r26734 = call ptr @rt(i32 73, ptr @s26483, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26735 = call ptr @rt(i32 26, ptr %r26733, ptr %r26734, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26735, ptr %b_short_26731
+  br label %end26731
+end26731:
+  %r26736 = load ptr, ptr %b_short_26731
+  store ptr %r26736, ptr %b_short_26737
+  %r26738 = call i1 @truth(ptr %r26736)
+  br i1 %r26738, label %end26737, label %rhs26737
+rhs26737:
+  %r26739 = load ptr, ptr %b_method
+  %r26740 = call ptr @rt(i32 73, ptr @s26560, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26741 = call ptr @rt(i32 26, ptr %r26739, ptr %r26740, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26741, ptr %b_short_26737
+  br label %end26737
+end26737:
+  %r26742 = load ptr, ptr %b_short_26737
+  %r26743 = call i1 @truth(ptr %r26742)
+  br i1 %r26743, label %yes26727, label %no26727
+yes26727:
+  %r26744 = load ptr, ptr %b_result
+  %r26745 = load ptr, ptr %b_path
+  %r26746 = load ptr, ptr %b_method
+  %r26747 = load ptr, ptr %b_message
+  %r26749 = call ptr @rt(i32 73, ptr @s26748, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26750 = call ptr @rt(i32 41, ptr %r26747, ptr %r26749, ptr null, ptr null, ptr null, ptr null)
+  %r26751 = call ptr @rt(i32 24, ptr %r26750, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26752 = load ptr, ptr %b_message
+  %r26754 = call ptr @rt(i32 73, ptr @s26753, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26755 = call ptr @rt(i32 41, ptr %r26752, ptr %r26754, ptr null, ptr null, ptr null, ptr null)
+  %r26756 = call ptr @rt(i32 24, ptr %r26755, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26757 = call ptr @f_query(ptr %r26745, ptr %r26746, ptr %r26751, ptr %r26756)
   %r26759 = load ptr, ptr @br_error
   %r26760 = icmp ne ptr %r26759, null
   br i1 %r26760, label %traceok26758, label %ok26758
@@ -44974,249 +45009,568 @@ traceok26758:
   call void @br_trace(ptr @s26761)
   br label %error
 ok26758:
-  %r26762 = call ptr @rt(i32 14, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26762, ptr %b_argv
-  %r26765 = load ptr, ptr %b_argv
-  %r26766 = call ptr @rt(i32 44, ptr %r26765, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26768 = load ptr, ptr @br_error
-  %r26769 = icmp ne ptr %r26768, null
-  br i1 %r26769, label %traceok26767, label %ok26767
-traceok26767:
-  call void @br_trace(ptr @s26770)
-  br label %catch26763
-ok26767:
-  %r26771 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26772 = call double @br_float(ptr %r26766)
-  %r26773 = call double @br_float(ptr %r26771)
-  %r26774 = fcmp oeq double %r26772, %r26773
-  %r26775 = call ptr @br_bool(i1 %r26774)
-  store ptr %r26775, ptr %b_short_26776
-  %r26777 = call i1 @truth(ptr %r26775)
-  br i1 %r26777, label %end26776, label %rhs26776
-rhs26776:
-  %r26778 = load ptr, ptr %b_argv
-  %r26779 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26780 = call ptr @rt(i32 34, ptr %r26778, ptr %r26779, ptr null, ptr null, ptr null, ptr null)
-  %r26782 = load ptr, ptr @br_error
-  %r26783 = icmp ne ptr %r26782, null
-  br i1 %r26783, label %traceok26781, label %ok26781
-traceok26781:
-  call void @br_trace(ptr @s26770)
-  br label %catch26763
-ok26781:
-  %r26785 = call ptr @rt(i32 73, ptr @s26784, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26786 = call ptr @rt(i32 8, ptr %r26780, ptr %r26785, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26786, ptr %b_short_26776
-  br label %end26776
-end26776:
-  %r26787 = load ptr, ptr %b_short_26776
-  store ptr %r26787, ptr %b_short_26788
-  %r26789 = call i1 @truth(ptr %r26787)
-  br i1 %r26789, label %end26788, label %rhs26788
-rhs26788:
-  %r26790 = load ptr, ptr %b_argv
-  %r26791 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26792 = call ptr @rt(i32 34, ptr %r26790, ptr %r26791, ptr null, ptr null, ptr null, ptr null)
-  %r26794 = load ptr, ptr @br_error
-  %r26795 = icmp ne ptr %r26794, null
-  br i1 %r26795, label %traceok26793, label %ok26793
-traceok26793:
-  call void @br_trace(ptr @s26770)
-  br label %catch26763
-ok26793:
-  %r26797 = call ptr @rt(i32 73, ptr @s26796, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26798 = call ptr @rt(i32 8, ptr %r26792, ptr %r26797, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26798, ptr %b_short_26788
-  br label %end26788
-end26788:
-  %r26799 = load ptr, ptr %b_short_26788
-  %r26800 = call i1 @truth(ptr %r26799)
-  br i1 %r26800, label %yes26764, label %no26764
-yes26764:
-  %r26802 = call ptr @rt(i32 73, ptr @s26801, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26803 = call ptr @rt(i32 54, ptr %r26802, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26805 = load ptr, ptr %b_argv
-  %r26806 = call ptr @rt(i32 44, ptr %r26805, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26808 = load ptr, ptr @br_error
-  %r26809 = icmp ne ptr %r26808, null
-  br i1 %r26809, label %traceok26807, label %ok26807
-traceok26807:
-  call void @br_trace(ptr @s26810)
-  br label %catch26763
-ok26807:
-  %r26811 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26812 = call double @br_float(ptr %r26806)
-  %r26813 = call double @br_float(ptr %r26811)
-  %r26814 = fcmp oeq double %r26812, %r26813
-  %r26815 = call ptr @br_bool(i1 %r26814)
-  store ptr %r26815, ptr %b_short_26816
-  %r26817 = call i1 @truth(ptr %r26815)
-  br i1 %r26817, label %end26816, label %rhs26816
-rhs26816:
-  %r26818 = load ptr, ptr %b_argv
-  %r26819 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26820 = call ptr @rt(i32 34, ptr %r26818, ptr %r26819, ptr null, ptr null, ptr null, ptr null)
-  %r26822 = load ptr, ptr @br_error
-  %r26823 = icmp ne ptr %r26822, null
-  br i1 %r26823, label %traceok26821, label %ok26821
-traceok26821:
-  call void @br_trace(ptr @s26810)
-  br label %catch26763
-ok26821:
-  %r26824 = call ptr @rt(i32 73, ptr @s26796, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26825 = call ptr @rt(i32 8, ptr %r26820, ptr %r26824, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26825, ptr %b_short_26816
-  br label %end26816
-end26816:
-  %r26826 = load ptr, ptr %b_short_26816
-  %r26827 = call i1 @truth(ptr %r26826)
-  br i1 %r26827, label %yes26804, label %no26804
-yes26804:
-  %r26829 = call ptr @rt(i32 73, ptr @s26828, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26830 = call ptr @rt(i32 54, ptr %r26829, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26832 = call ptr @rt(i32 73, ptr @s26831, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26833 = call ptr @rt(i32 54, ptr %r26832, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26835 = call ptr @rt(i32 73, ptr @s26834, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26836 = call ptr @rt(i32 54, ptr %r26835, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26838 = call ptr @rt(i32 73, ptr @s26837, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26839 = call ptr @rt(i32 54, ptr %r26838, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done26804
-no26804:
-  br label %done26804
-done26804:
-  br label %done26764
-no26764:
-  %r26841 = load ptr, ptr %b_argv
-  %r26842 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26843 = call ptr @rt(i32 34, ptr %r26841, ptr %r26842, ptr null, ptr null, ptr null, ptr null)
-  %r26845 = load ptr, ptr @br_error
-  %r26846 = icmp ne ptr %r26845, null
-  br i1 %r26846, label %traceok26844, label %ok26844
-traceok26844:
-  call void @br_trace(ptr @s26847)
-  br label %catch26763
-ok26844:
-  %r26848 = call ptr @rt(i32 73, ptr @s12504, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26849 = call ptr @rt(i32 8, ptr %r26843, ptr %r26848, ptr null, ptr null, ptr null, ptr null)
-  %r26850 = call i1 @truth(ptr %r26849)
-  br i1 %r26850, label %yes26840, label %no26840
-yes26840:
-  %r26851 = load ptr, ptr @b_mode
-  %r26852 = call ptr @rt(i32 73, ptr @s12504, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26852, ptr @b_mode
-  %r26853 = call ptr @rt(i32 46, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %done26840
-no26840:
-  %r26855 = load ptr, ptr %b_argv
-  %r26856 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26857 = call ptr @rt(i32 34, ptr %r26855, ptr %r26856, ptr null, ptr null, ptr null, ptr null)
-  %r26859 = load ptr, ptr @br_error
-  %r26860 = icmp ne ptr %r26859, null
-  br i1 %r26860, label %traceok26858, label %ok26858
-traceok26858:
-  call void @br_trace(ptr @s26861)
-  br label %catch26763
-ok26858:
-  %r26862 = call ptr @rt(i32 73, ptr @s17325, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26863 = call ptr @rt(i32 8, ptr %r26857, ptr %r26862, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26863, ptr %b_short_26864
-  %r26865 = call i1 @truth(ptr %r26863)
-  br i1 %r26865, label %rhs26864, label %end26864
-rhs26864:
-  %r26866 = load ptr, ptr %b_argv
-  %r26867 = call ptr @rt(i32 44, ptr %r26866, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26869 = load ptr, ptr @br_error
-  %r26870 = icmp ne ptr %r26869, null
-  br i1 %r26870, label %traceok26868, label %ok26868
-traceok26868:
-  call void @br_trace(ptr @s26861)
-  br label %catch26763
-ok26868:
-  %r26871 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26872 = call double @br_float(ptr %r26867)
-  %r26873 = call double @br_float(ptr %r26871)
-  %r26874 = fcmp oeq double %r26872, %r26873
-  %r26875 = call ptr @br_bool(i1 %r26874)
-  store ptr %r26875, ptr %b_short_26864
-  br label %end26864
-end26864:
-  %r26876 = load ptr, ptr %b_short_26864
-  %r26877 = call i1 @truth(ptr %r26876)
-  br i1 %r26877, label %yes26854, label %no26854
-yes26854:
-  %r26878 = call ptr @f_smoke()
-  %r26880 = load ptr, ptr @br_error
-  %r26881 = icmp ne ptr %r26880, null
-  br i1 %r26881, label %traceok26879, label %ok26879
-traceok26879:
-  call void @br_trace(ptr @s26882)
-  br label %catch26763
-ok26879:
-  br label %done26854
-no26854:
-  %r26884 = load ptr, ptr %b_argv
-  %r26885 = call i1 @f_developer_command(ptr %r26884)
-  %r26887 = load ptr, ptr @br_error
-  %r26888 = icmp ne ptr %r26887, null
-  br i1 %r26888, label %traceok26886, label %ok26886
-traceok26886:
-  call void @br_trace(ptr @s26889)
-  br label %catch26763
-ok26886:
-  %r26890 = call ptr @br_bool(i1 %r26885)
-  %r26891 = call ptr @rt(i32 50, ptr %r26890, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26891, ptr %b_short_26892
-  %r26893 = call i1 @truth(ptr %r26891)
-  br i1 %r26893, label %rhs26892, label %end26892
-rhs26892:
-  %r26894 = load ptr, ptr %b_argv
-  %r26895 = call i1 @f_project_command(ptr %r26894)
-  %r26897 = load ptr, ptr @br_error
-  %r26898 = icmp ne ptr %r26897, null
-  br i1 %r26898, label %traceok26896, label %ok26896
-traceok26896:
-  call void @br_trace(ptr @s26889)
-  br label %catch26763
-ok26896:
-  %r26899 = call ptr @br_bool(i1 %r26895)
-  %r26900 = call ptr @rt(i32 50, ptr %r26899, ptr null, ptr null, ptr null, ptr null, ptr null)
-  store ptr %r26900, ptr %b_short_26892
-  br label %end26892
-end26892:
-  %r26901 = load ptr, ptr %b_short_26892
-  %r26902 = call i1 @truth(ptr %r26901)
-  br i1 %r26902, label %yes26883, label %no26883
-yes26883:
-  %r26903 = load ptr, ptr %b_argv
-  %r26904 = call ptr @f_command(ptr %r26903)
+  store ptr %r26757, ptr %b_result
+  br label %done26727
+no26727:
+  br label %done26727
+done26727:
+  %r26763 = load ptr, ptr %b_id
+  %r26764 = call ptr @rt(i32 73, ptr @s13, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26765 = call ptr @rt(i32 0, ptr %r26763, ptr %r26764, ptr null, ptr null, ptr null, ptr null)
+  %r26766 = call i1 @truth(ptr %r26765)
+  br i1 %r26766, label %yes26762, label %no26762
+yes26762:
+  %r26768 = call ptr @rt(i32 73, ptr @s26767, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26769 = load ptr, ptr %b_id
+  %r26770 = call ptr @rt(i32 3, ptr %r26768, ptr %r26769, ptr null, ptr null, ptr null, ptr null)
+  %r26772 = call ptr @rt(i32 73, ptr @s26771, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26773 = call ptr @rt(i32 3, ptr %r26770, ptr %r26772, ptr null, ptr null, ptr null, ptr null)
+  %r26774 = load ptr, ptr %b_result
+  %r26775 = call ptr @rt(i32 3, ptr %r26773, ptr %r26774, ptr null, ptr null, ptr null, ptr null)
+  %r26776 = call ptr @rt(i32 73, ptr @s10030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26777 = call ptr @rt(i32 3, ptr %r26775, ptr %r26776, ptr null, ptr null, ptr null, ptr null)
+  %r26778 = call ptr @rt(i32 63, ptr %r26777, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done26762
+no26762:
+  br label %done26762
+done26762:
+  ret ptr null
+error:
+  ret ptr zeroinitializer
+}
+@s26785 = private unnamed_addr constant [28 x i8] c"lsp.brz:173 in event_packet\00"
+@s26793 = private unnamed_addr constant [28 x i8] c"lsp.brz:176 in event_packet\00"
+define ptr @event_packet(ptr %p0) {
+  %b_message = alloca ptr
+  %b_problem = alloca ptr
+  store ptr %p0, ptr %b_message
+  %r26780 = load ptr, ptr %b_message
+  %r26781 = call ptr @f_handle_packet(ptr %r26780)
+  %r26783 = load ptr, ptr @br_error
+  %r26784 = icmp ne ptr %r26783, null
+  br i1 %r26784, label %traceok26782, label %ok26782
+traceok26782:
+  call void @br_trace(ptr @s26785)
+  br label %catch26779
+ok26782:
+  br label %resume26779
+catch26779:
+  %r26786 = load ptr, ptr @br_error
+  store ptr %r26786, ptr %b_problem
+  store ptr null, ptr @br_error
+  %r26787 = load ptr, ptr %b_problem
+  %r26788 = call ptr @rt(i32 78, ptr %r26787, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %resume26779
+resume26779:
+  %r26789 = call ptr @f_reset_analysis()
+  %r26791 = load ptr, ptr @br_error
+  %r26792 = icmp ne ptr %r26791, null
+  br i1 %r26792, label %traceok26790, label %ok26790
+traceok26790:
+  call void @br_trace(ptr @s26793)
+  br label %error
+ok26790:
+  ret ptr null
+error:
+  ret ptr zeroinitializer
+}
+@s26794 = private unnamed_addr constant [4 x i8] c"cd \00"
+@s26801 = private unnamed_addr constant [23 x i8] c"tests.brz:3 in f_smoke\00"
+@s26805 = private unnamed_addr constant [7 x i8] c"./brz \00"
+@s26811 = private unnamed_addr constant [15 x i8] c"mkdir -p build\00"
+@s26820 = private unnamed_addr constant [30 x i8] c"cannot create build directory\00"
+@s26827 = private unnamed_addr constant [23 x i8] c"tests.brz:6 in f_smoke\00"
+@s26829 = private unnamed_addr constant [46 x i8] c"run tests/recursive.brz > build/recursive.out\00"
+@s26838 = private unnamed_addr constant [34 x i8] c"recursive enum compilation failed\00"
+@s26845 = private unnamed_addr constant [23 x i8] c"tests.brz:7 in f_smoke\00"
+@s26847 = private unnamed_addr constant [21 x i8] c"/build/recursive.out\00"
+@s26854 = private unnamed_addr constant [23 x i8] c"tests.brz:8 in f_smoke\00"
+@s26855 = private unnamed_addr constant [12 x i8] c"42\0Arecover\0A\00"
+@s26858 = private unnamed_addr constant [31 x i8] c"recursive enum result mismatch\00"
+@s26867 = private unnamed_addr constant [15 x i8] c"Slipstream.brz\00"
+@s26872 = private unnamed_addr constant [15 x i8] c"Arena/Game.brz\00"
+@s26883 = private unnamed_addr constant [25 x i8] c"BRZ_HEADLESS_FRAMES=240 \00"
+@s26888 = private unnamed_addr constant [14 x i8] c"run examples/\00"
+@s26899 = private unnamed_addr constant [8 x i8] c"failed \00"
+@s26908 = private unnamed_addr constant [24 x i8] c"tests.brz:10 in f_smoke\00"
+@s26912 = private unnamed_addr constant [79 x i8] c"run examples/MiniTokenizer.brz -- examples/hello.brz --count > build/count.out\00"
+@s26921 = private unnamed_addr constant [17 x i8] c"tokenizer failed\00"
+@s26928 = private unnamed_addr constant [24 x i8] c"tests.brz:11 in f_smoke\00"
+@s26930 = private unnamed_addr constant [17 x i8] c"/build/count.out\00"
+@s26937 = private unnamed_addr constant [24 x i8] c"tests.brz:12 in f_smoke\00"
+@s26938 = private unnamed_addr constant [4 x i8] c"47\0A\00"
+@s26941 = private unnamed_addr constant [18 x i8] c"wrong token count\00"
+@s26948 = private unnamed_addr constant [26 x i8] c"Native smoke tests passed\00"
+define ptr @f_smoke() {
+  %b_base_dir = alloca ptr
+  %b_tool = alloca ptr
+  %b_prefix = alloca ptr
+  %index26865 = alloca i64
+  %b_sample = alloca ptr
+  %r26795 = call ptr @rt(i32 73, ptr @s26794, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26796 = call ptr @rt(i32 28, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26797 = call ptr @f_shell(ptr %r26796)
+  %r26799 = load ptr, ptr @br_error
+  %r26800 = icmp ne ptr %r26799, null
+  br i1 %r26800, label %traceok26798, label %ok26798
+traceok26798:
+  call void @br_trace(ptr @s26801)
+  br label %error
+ok26798:
+  %r26802 = call ptr @rt(i32 3, ptr %r26795, ptr %r26797, ptr null, ptr null, ptr null, ptr null)
+  %r26803 = call ptr @rt(i32 73, ptr @s11459, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26804 = call ptr @rt(i32 3, ptr %r26802, ptr %r26803, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26804, ptr %b_base_dir
+  %r26806 = call ptr @rt(i32 73, ptr @s26805, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26806, ptr %b_tool
+  %r26807 = load ptr, ptr %b_base_dir
+  %r26808 = load ptr, ptr %b_tool
+  %r26809 = call ptr @rt(i32 3, ptr %r26807, ptr %r26808, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26809, ptr %b_prefix
+  %r26810 = load ptr, ptr %b_base_dir
+  %r26812 = call ptr @rt(i32 73, ptr @s26811, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26813 = call ptr @rt(i32 3, ptr %r26810, ptr %r26812, ptr null, ptr null, ptr null, ptr null)
+  %r26814 = call ptr @rt(i32 62, ptr %r26813, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26815 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26816 = call double @br_float(ptr %r26814)
+  %r26817 = call double @br_float(ptr %r26815)
+  %r26818 = fcmp oeq double %r26816, %r26817
+  %r26819 = call ptr @br_bool(i1 %r26818)
+  %r26821 = call ptr @rt(i32 73, ptr @s26820, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26822 = call i1 @truth(ptr %r26819)
+  %r26823 = call ptr @f_check(i1 %r26822, ptr %r26821)
+  %r26825 = load ptr, ptr @br_error
+  %r26826 = icmp ne ptr %r26825, null
+  br i1 %r26826, label %traceok26824, label %ok26824
+traceok26824:
+  call void @br_trace(ptr @s26827)
+  br label %error
+ok26824:
+  %r26828 = load ptr, ptr %b_prefix
+  %r26830 = call ptr @rt(i32 73, ptr @s26829, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26831 = call ptr @rt(i32 3, ptr %r26828, ptr %r26830, ptr null, ptr null, ptr null, ptr null)
+  %r26832 = call ptr @rt(i32 62, ptr %r26831, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26833 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26834 = call double @br_float(ptr %r26832)
+  %r26835 = call double @br_float(ptr %r26833)
+  %r26836 = fcmp oeq double %r26834, %r26835
+  %r26837 = call ptr @br_bool(i1 %r26836)
+  %r26839 = call ptr @rt(i32 73, ptr @s26838, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26840 = call i1 @truth(ptr %r26837)
+  %r26841 = call ptr @f_check(i1 %r26840, ptr %r26839)
+  %r26843 = load ptr, ptr @br_error
+  %r26844 = icmp ne ptr %r26843, null
+  br i1 %r26844, label %traceok26842, label %ok26842
+traceok26842:
+  call void @br_trace(ptr @s26845)
+  br label %error
+ok26842:
+  %r26846 = call ptr @rt(i32 28, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26848 = call ptr @rt(i32 73, ptr @s26847, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26849 = call ptr @rt(i32 3, ptr %r26846, ptr %r26848, ptr null, ptr null, ptr null, ptr null)
+  %r26850 = call ptr @rt(i32 58, ptr %r26849, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26852 = load ptr, ptr @br_error
+  %r26853 = icmp ne ptr %r26852, null
+  br i1 %r26853, label %traceok26851, label %ok26851
+traceok26851:
+  call void @br_trace(ptr @s26854)
+  br label %error
+ok26851:
+  %r26856 = call ptr @rt(i32 73, ptr @s26855, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26857 = call ptr @rt(i32 8, ptr %r26850, ptr %r26856, ptr null, ptr null, ptr null, ptr null)
+  %r26859 = call ptr @rt(i32 73, ptr @s26858, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26860 = call i1 @truth(ptr %r26857)
+  %r26861 = call ptr @f_check(i1 %r26860, ptr %r26859)
+  %r26863 = load ptr, ptr @br_error
+  %r26864 = icmp ne ptr %r26863, null
+  br i1 %r26864, label %traceok26862, label %ok26862
+traceok26862:
+  call void @br_trace(ptr @s26854)
+  br label %error
+ok26862:
+  %r26866 = call ptr @rt(i32 45, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26868 = call ptr @rt(i32 73, ptr @s26867, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26869 = call ptr @rt(i32 55, ptr %r26866, ptr %r26868, ptr %r26868, ptr null, ptr null, ptr null)
+  %r26870 = call ptr @rt(i32 73, ptr @s24055, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26871 = call ptr @rt(i32 55, ptr %r26866, ptr %r26870, ptr %r26870, ptr null, ptr null, ptr null)
+  %r26873 = call ptr @rt(i32 73, ptr @s26872, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26874 = call ptr @rt(i32 55, ptr %r26866, ptr %r26873, ptr %r26873, ptr null, ptr null, ptr null)
+  %r26875 = call ptr @rt(i32 68, ptr %r26866, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26876 = call i64 @br_size(ptr %r26875)
+  %r26877 = call ptr @br_items(ptr %r26875)
+  store i64 0, ptr %index26865
+  br label %test26865
+test26865:
+  %r26878 = load i64, ptr %index26865
+  %r26879 = icmp ult i64 %r26878, %r26876
+  br i1 %r26879, label %loop26865, label %exit26865
+loop26865:
+  %r26880 = getelementptr inbounds ptr, ptr %r26877, i64 %r26878
+  %r26881 = load ptr, ptr %r26880
+  store ptr %r26881, ptr %b_sample
+  %r26882 = load ptr, ptr %b_base_dir
+  %r26884 = call ptr @rt(i32 73, ptr @s26883, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26885 = call ptr @rt(i32 3, ptr %r26882, ptr %r26884, ptr null, ptr null, ptr null, ptr null)
+  %r26886 = load ptr, ptr %b_tool
+  %r26887 = call ptr @rt(i32 3, ptr %r26885, ptr %r26886, ptr null, ptr null, ptr null, ptr null)
+  %r26889 = call ptr @rt(i32 73, ptr @s26888, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26890 = call ptr @rt(i32 3, ptr %r26887, ptr %r26889, ptr null, ptr null, ptr null, ptr null)
+  %r26891 = load ptr, ptr %b_sample
+  %r26892 = call ptr @rt(i32 3, ptr %r26890, ptr %r26891, ptr null, ptr null, ptr null, ptr null)
+  %r26893 = call ptr @rt(i32 62, ptr %r26892, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26894 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26895 = call double @br_float(ptr %r26893)
+  %r26896 = call double @br_float(ptr %r26894)
+  %r26897 = fcmp oeq double %r26895, %r26896
+  %r26898 = call ptr @br_bool(i1 %r26897)
+  %r26900 = call ptr @rt(i32 73, ptr @s26899, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26901 = load ptr, ptr %b_sample
+  %r26902 = call ptr @rt(i32 3, ptr %r26900, ptr %r26901, ptr null, ptr null, ptr null, ptr null)
+  %r26903 = call i1 @truth(ptr %r26898)
+  %r26904 = call ptr @f_check(i1 %r26903, ptr %r26902)
   %r26906 = load ptr, ptr @br_error
   %r26907 = icmp ne ptr %r26906, null
   br i1 %r26907, label %traceok26905, label %ok26905
 traceok26905:
   call void @br_trace(ptr @s26908)
-  br label %catch26763
+  br label %error
 ok26905:
-  br label %done26883
-no26883:
-  br label %done26883
-done26883:
-  br label %done26854
-done26854:
-  br label %done26840
-done26840:
-  br label %done26764
-done26764:
-  br label %resume26763
-catch26763:
-  %r26909 = load ptr, ptr @br_error
-  store ptr %r26909, ptr %b_message
+  %r26909 = load i64, ptr %index26865
+  %r26910 = add nuw i64 %r26909, 1
+  store i64 %r26910, ptr %index26865
+  br label %test26865
+exit26865:
+  %r26911 = load ptr, ptr %b_prefix
+  %r26913 = call ptr @rt(i32 73, ptr @s26912, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26914 = call ptr @rt(i32 3, ptr %r26911, ptr %r26913, ptr null, ptr null, ptr null, ptr null)
+  %r26915 = call ptr @rt(i32 62, ptr %r26914, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26916 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26917 = call double @br_float(ptr %r26915)
+  %r26918 = call double @br_float(ptr %r26916)
+  %r26919 = fcmp oeq double %r26917, %r26918
+  %r26920 = call ptr @br_bool(i1 %r26919)
+  %r26922 = call ptr @rt(i32 73, ptr @s26921, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26923 = call i1 @truth(ptr %r26920)
+  %r26924 = call ptr @f_check(i1 %r26923, ptr %r26922)
+  %r26926 = load ptr, ptr @br_error
+  %r26927 = icmp ne ptr %r26926, null
+  br i1 %r26927, label %traceok26925, label %ok26925
+traceok26925:
+  call void @br_trace(ptr @s26928)
+  br label %error
+ok26925:
+  %r26929 = call ptr @rt(i32 28, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26931 = call ptr @rt(i32 73, ptr @s26930, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26932 = call ptr @rt(i32 3, ptr %r26929, ptr %r26931, ptr null, ptr null, ptr null, ptr null)
+  %r26933 = call ptr @rt(i32 58, ptr %r26932, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26935 = load ptr, ptr @br_error
+  %r26936 = icmp ne ptr %r26935, null
+  br i1 %r26936, label %traceok26934, label %ok26934
+traceok26934:
+  call void @br_trace(ptr @s26937)
+  br label %error
+ok26934:
+  %r26939 = call ptr @rt(i32 73, ptr @s26938, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26940 = call ptr @rt(i32 8, ptr %r26933, ptr %r26939, ptr null, ptr null, ptr null, ptr null)
+  %r26942 = call ptr @rt(i32 73, ptr @s26941, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26943 = call i1 @truth(ptr %r26940)
+  %r26944 = call ptr @f_check(i1 %r26943, ptr %r26942)
+  %r26946 = load ptr, ptr @br_error
+  %r26947 = icmp ne ptr %r26946, null
+  br i1 %r26947, label %traceok26945, label %ok26945
+traceok26945:
+  call void @br_trace(ptr @s26937)
+  br label %error
+ok26945:
+  %r26949 = call ptr @rt(i32 73, ptr @s26948, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26950 = call ptr @rt(i32 54, ptr %r26949, ptr null, ptr null, ptr null, ptr null, ptr null)
+  ret ptr null
+error:
+  ret ptr zeroinitializer
+}
+@s26955 = private unnamed_addr constant [27 x i8] c"main.brz:26 in event_start\00"
+@s26960 = private unnamed_addr constant [27 x i8] c"main.brz:27 in event_start\00"
+@s26969 = private unnamed_addr constant [27 x i8] c"main.brz:30 in event_start\00"
+@s26983 = private unnamed_addr constant [10 x i8] c"--version\00"
+@s26995 = private unnamed_addr constant [7 x i8] c"--help\00"
+@s27000 = private unnamed_addr constant [13 x i8] c"Breeze 0.7.0\00"
+@s27009 = private unnamed_addr constant [27 x i8] c"main.brz:32 in event_start\00"
+@s27027 = private unnamed_addr constant [146 x i8] c"brz build|run|web|unity [file.brz] [-o output] [--native] [--portable] [--target NAME] [--debug|-O0|-O3] [--emit-llvm|--emit-object] [-- args...]\00"
+@s27030 = private unnamed_addr constant [77 x i8] c"brz new NAME [--template cli|game|3d] | add PACKAGE | install | dev FILE.brz\00"
+@s27033 = private unnamed_addr constant [94 x i8] c"brz check|lint|doc PATH | fmt [--check] PATH | bench FILE | doctor | build FILE --target wasm\00"
+@s27036 = private unnamed_addr constant [34 x i8] c"brz test [file.brz]   |   brz lsp\00"
+@s27046 = private unnamed_addr constant [27 x i8] c"main.brz:38 in event_start\00"
+@s27060 = private unnamed_addr constant [27 x i8] c"main.brz:42 in event_start\00"
+@s27081 = private unnamed_addr constant [27 x i8] c"main.brz:43 in event_start\00"
+@s27088 = private unnamed_addr constant [27 x i8] c"main.brz:45 in event_start\00"
+@s27107 = private unnamed_addr constant [27 x i8] c"main.brz:46 in event_start\00"
+define ptr @event_start() {
+  %b_argv = alloca ptr
+  %b_short_26975 = alloca ptr
+  %b_short_26987 = alloca ptr
+  %b_short_27015 = alloca ptr
+  %b_short_27063 = alloca ptr
+  %b_short_27091 = alloca ptr
+  %b_message = alloca ptr
+  %r26951 = call ptr @f_library()
+  %r26953 = load ptr, ptr @br_error
+  %r26954 = icmp ne ptr %r26953, null
+  br i1 %r26954, label %traceok26952, label %ok26952
+traceok26952:
+  call void @br_trace(ptr @s26955)
+  br label %error
+ok26952:
+  %r26956 = call ptr @f_load_abi()
+  %r26958 = load ptr, ptr @br_error
+  %r26959 = icmp ne ptr %r26958, null
+  br i1 %r26959, label %traceok26957, label %ok26957
+traceok26957:
+  call void @br_trace(ptr @s26960)
+  br label %error
+ok26957:
+  %r26961 = call ptr @rt(i32 14, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26961, ptr %b_argv
+  %r26964 = load ptr, ptr %b_argv
+  %r26965 = call ptr @rt(i32 44, ptr %r26964, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26967 = load ptr, ptr @br_error
+  %r26968 = icmp ne ptr %r26967, null
+  br i1 %r26968, label %traceok26966, label %ok26966
+traceok26966:
+  call void @br_trace(ptr @s26969)
+  br label %catch26962
+ok26966:
+  %r26970 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26971 = call double @br_float(ptr %r26965)
+  %r26972 = call double @br_float(ptr %r26970)
+  %r26973 = fcmp oeq double %r26971, %r26972
+  %r26974 = call ptr @br_bool(i1 %r26973)
+  store ptr %r26974, ptr %b_short_26975
+  %r26976 = call i1 @truth(ptr %r26974)
+  br i1 %r26976, label %end26975, label %rhs26975
+rhs26975:
+  %r26977 = load ptr, ptr %b_argv
+  %r26978 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26979 = call ptr @rt(i32 34, ptr %r26977, ptr %r26978, ptr null, ptr null, ptr null, ptr null)
+  %r26981 = load ptr, ptr @br_error
+  %r26982 = icmp ne ptr %r26981, null
+  br i1 %r26982, label %traceok26980, label %ok26980
+traceok26980:
+  call void @br_trace(ptr @s26969)
+  br label %catch26962
+ok26980:
+  %r26984 = call ptr @rt(i32 73, ptr @s26983, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26985 = call ptr @rt(i32 8, ptr %r26979, ptr %r26984, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26985, ptr %b_short_26975
+  br label %end26975
+end26975:
+  %r26986 = load ptr, ptr %b_short_26975
+  store ptr %r26986, ptr %b_short_26987
+  %r26988 = call i1 @truth(ptr %r26986)
+  br i1 %r26988, label %end26987, label %rhs26987
+rhs26987:
+  %r26989 = load ptr, ptr %b_argv
+  %r26990 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26991 = call ptr @rt(i32 34, ptr %r26989, ptr %r26990, ptr null, ptr null, ptr null, ptr null)
+  %r26993 = load ptr, ptr @br_error
+  %r26994 = icmp ne ptr %r26993, null
+  br i1 %r26994, label %traceok26992, label %ok26992
+traceok26992:
+  call void @br_trace(ptr @s26969)
+  br label %catch26962
+ok26992:
+  %r26996 = call ptr @rt(i32 73, ptr @s26995, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r26997 = call ptr @rt(i32 8, ptr %r26991, ptr %r26996, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r26997, ptr %b_short_26987
+  br label %end26987
+end26987:
+  %r26998 = load ptr, ptr %b_short_26987
+  %r26999 = call i1 @truth(ptr %r26998)
+  br i1 %r26999, label %yes26963, label %no26963
+yes26963:
+  %r27001 = call ptr @rt(i32 73, ptr @s27000, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27002 = call ptr @rt(i32 54, ptr %r27001, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27004 = load ptr, ptr %b_argv
+  %r27005 = call ptr @rt(i32 44, ptr %r27004, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27007 = load ptr, ptr @br_error
+  %r27008 = icmp ne ptr %r27007, null
+  br i1 %r27008, label %traceok27006, label %ok27006
+traceok27006:
+  call void @br_trace(ptr @s27009)
+  br label %catch26962
+ok27006:
+  %r27010 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27011 = call double @br_float(ptr %r27005)
+  %r27012 = call double @br_float(ptr %r27010)
+  %r27013 = fcmp oeq double %r27011, %r27012
+  %r27014 = call ptr @br_bool(i1 %r27013)
+  store ptr %r27014, ptr %b_short_27015
+  %r27016 = call i1 @truth(ptr %r27014)
+  br i1 %r27016, label %end27015, label %rhs27015
+rhs27015:
+  %r27017 = load ptr, ptr %b_argv
+  %r27018 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27019 = call ptr @rt(i32 34, ptr %r27017, ptr %r27018, ptr null, ptr null, ptr null, ptr null)
+  %r27021 = load ptr, ptr @br_error
+  %r27022 = icmp ne ptr %r27021, null
+  br i1 %r27022, label %traceok27020, label %ok27020
+traceok27020:
+  call void @br_trace(ptr @s27009)
+  br label %catch26962
+ok27020:
+  %r27023 = call ptr @rt(i32 73, ptr @s26995, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27024 = call ptr @rt(i32 8, ptr %r27019, ptr %r27023, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r27024, ptr %b_short_27015
+  br label %end27015
+end27015:
+  %r27025 = load ptr, ptr %b_short_27015
+  %r27026 = call i1 @truth(ptr %r27025)
+  br i1 %r27026, label %yes27003, label %no27003
+yes27003:
+  %r27028 = call ptr @rt(i32 73, ptr @s27027, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27029 = call ptr @rt(i32 54, ptr %r27028, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27031 = call ptr @rt(i32 73, ptr @s27030, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27032 = call ptr @rt(i32 54, ptr %r27031, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27034 = call ptr @rt(i32 73, ptr @s27033, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27035 = call ptr @rt(i32 54, ptr %r27034, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27037 = call ptr @rt(i32 73, ptr @s27036, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27038 = call ptr @rt(i32 54, ptr %r27037, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done27003
+no27003:
+  br label %done27003
+done27003:
+  br label %done26963
+no26963:
+  %r27040 = load ptr, ptr %b_argv
+  %r27041 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27042 = call ptr @rt(i32 34, ptr %r27040, ptr %r27041, ptr null, ptr null, ptr null, ptr null)
+  %r27044 = load ptr, ptr @br_error
+  %r27045 = icmp ne ptr %r27044, null
+  br i1 %r27045, label %traceok27043, label %ok27043
+traceok27043:
+  call void @br_trace(ptr @s27046)
+  br label %catch26962
+ok27043:
+  %r27047 = call ptr @rt(i32 73, ptr @s12504, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27048 = call ptr @rt(i32 8, ptr %r27042, ptr %r27047, ptr null, ptr null, ptr null, ptr null)
+  %r27049 = call i1 @truth(ptr %r27048)
+  br i1 %r27049, label %yes27039, label %no27039
+yes27039:
+  %r27050 = load ptr, ptr @b_mode
+  %r27051 = call ptr @rt(i32 73, ptr @s12504, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r27051, ptr @b_mode
+  %r27052 = call ptr @rt(i32 46, ptr null, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %done27039
+no27039:
+  %r27054 = load ptr, ptr %b_argv
+  %r27055 = call ptr @rt(i32 51, ptr @s5, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27056 = call ptr @rt(i32 34, ptr %r27054, ptr %r27055, ptr null, ptr null, ptr null, ptr null)
+  %r27058 = load ptr, ptr @br_error
+  %r27059 = icmp ne ptr %r27058, null
+  br i1 %r27059, label %traceok27057, label %ok27057
+traceok27057:
+  call void @br_trace(ptr @s27060)
+  br label %catch26962
+ok27057:
+  %r27061 = call ptr @rt(i32 73, ptr @s17325, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27062 = call ptr @rt(i32 8, ptr %r27056, ptr %r27061, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r27062, ptr %b_short_27063
+  %r27064 = call i1 @truth(ptr %r27062)
+  br i1 %r27064, label %rhs27063, label %end27063
+rhs27063:
+  %r27065 = load ptr, ptr %b_argv
+  %r27066 = call ptr @rt(i32 44, ptr %r27065, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27068 = load ptr, ptr @br_error
+  %r27069 = icmp ne ptr %r27068, null
+  br i1 %r27069, label %traceok27067, label %ok27067
+traceok27067:
+  call void @br_trace(ptr @s27060)
+  br label %catch26962
+ok27067:
+  %r27070 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27071 = call double @br_float(ptr %r27066)
+  %r27072 = call double @br_float(ptr %r27070)
+  %r27073 = fcmp oeq double %r27071, %r27072
+  %r27074 = call ptr @br_bool(i1 %r27073)
+  store ptr %r27074, ptr %b_short_27063
+  br label %end27063
+end27063:
+  %r27075 = load ptr, ptr %b_short_27063
+  %r27076 = call i1 @truth(ptr %r27075)
+  br i1 %r27076, label %yes27053, label %no27053
+yes27053:
+  %r27077 = call ptr @f_smoke()
+  %r27079 = load ptr, ptr @br_error
+  %r27080 = icmp ne ptr %r27079, null
+  br i1 %r27080, label %traceok27078, label %ok27078
+traceok27078:
+  call void @br_trace(ptr @s27081)
+  br label %catch26962
+ok27078:
+  br label %done27053
+no27053:
+  %r27083 = load ptr, ptr %b_argv
+  %r27084 = call i1 @f_developer_command(ptr %r27083)
+  %r27086 = load ptr, ptr @br_error
+  %r27087 = icmp ne ptr %r27086, null
+  br i1 %r27087, label %traceok27085, label %ok27085
+traceok27085:
+  call void @br_trace(ptr @s27088)
+  br label %catch26962
+ok27085:
+  %r27089 = call ptr @br_bool(i1 %r27084)
+  %r27090 = call ptr @rt(i32 50, ptr %r27089, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r27090, ptr %b_short_27091
+  %r27092 = call i1 @truth(ptr %r27090)
+  br i1 %r27092, label %rhs27091, label %end27091
+rhs27091:
+  %r27093 = load ptr, ptr %b_argv
+  %r27094 = call i1 @f_project_command(ptr %r27093)
+  %r27096 = load ptr, ptr @br_error
+  %r27097 = icmp ne ptr %r27096, null
+  br i1 %r27097, label %traceok27095, label %ok27095
+traceok27095:
+  call void @br_trace(ptr @s27088)
+  br label %catch26962
+ok27095:
+  %r27098 = call ptr @br_bool(i1 %r27094)
+  %r27099 = call ptr @rt(i32 50, ptr %r27098, ptr null, ptr null, ptr null, ptr null, ptr null)
+  store ptr %r27099, ptr %b_short_27091
+  br label %end27091
+end27091:
+  %r27100 = load ptr, ptr %b_short_27091
+  %r27101 = call i1 @truth(ptr %r27100)
+  br i1 %r27101, label %yes27082, label %no27082
+yes27082:
+  %r27102 = load ptr, ptr %b_argv
+  %r27103 = call ptr @f_command(ptr %r27102)
+  %r27105 = load ptr, ptr @br_error
+  %r27106 = icmp ne ptr %r27105, null
+  br i1 %r27106, label %traceok27104, label %ok27104
+traceok27104:
+  call void @br_trace(ptr @s27107)
+  br label %catch26962
+ok27104:
+  br label %done27082
+no27082:
+  br label %done27082
+done27082:
+  br label %done27053
+done27053:
+  br label %done27039
+done27039:
+  br label %done26963
+done26963:
+  br label %resume26962
+catch26962:
+  %r27108 = load ptr, ptr @br_error
+  store ptr %r27108, ptr %b_message
   store ptr null, ptr @br_error
-  %r26910 = load ptr, ptr %b_message
-  %r26911 = call ptr @rt(i32 78, ptr %r26910, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26912 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
-  %r26913 = call ptr @rt(i32 29, ptr %r26912, ptr null, ptr null, ptr null, ptr null, ptr null)
-  br label %resume26763
-resume26763:
+  %r27109 = load ptr, ptr %b_message
+  %r27110 = call ptr @rt(i32 78, ptr %r27109, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27111 = call ptr @rt(i32 51, ptr @s555, ptr null, ptr null, ptr null, ptr null, ptr null)
+  %r27112 = call ptr @rt(i32 29, ptr %r27111, ptr null, ptr null, ptr null, ptr null, ptr null)
+  br label %resume26962
+resume26962:
   ret ptr null
 error:
   ret ptr zeroinitializer

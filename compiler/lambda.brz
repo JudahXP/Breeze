@@ -17,40 +17,40 @@ fn lambda_node() -> Value:
     let env = ""
     if target == "native":
         let empty: list<text> = []
-        env = runtime("list",empty)
+        env = runtime("list", empty)
         for token in lines[current].words:
             if token != param and locals.has(token):
                 let value = lookup(token)
-                let unused = runtime("push",[env,value_copy(value.kind,value.code)])
+                let _unused = runtime("push", [env, value_copy(value.kind, value.code)])
                 captures.push(token)
         output = []
         prologue = []
-        slots = {}
-        typed_slots = {}
+        slots = { }
+        typed_slots = { }
         for global_key in globals.keys():
             typed_slots["@b_" + global_key] = llvm_type(globals[global_key])
-        locals = {}
+        locals = { }
         handler = "error"
         declaration_start = "define ptr @" + symbol + "(ptr %env, ptr %arg) {"
         let index = 0
         for captured in captures:
-            declare(captured,saved_locals[captured],runtime("get",["%env",literal(str(index),"number")]),false)
+            declare(captured, saved_locals[captured], runtime("get", ["%env", literal(str(index), "number")]), false)
             index += 1
-        declare(param,kind,"%arg",false)
+        declare(param, kind, "%arg", false)
     else:
-        locals = {}
+        locals = { }
         for key in saved_locals.keys():
             locals[key] = saved_locals[key]
         locals[param] = kind
-    let body = expression(1,"")
-    check(body.kind != "void","lambda must return a value")
+    let body = expression(1, "")
+    check(body.kind != "void", "lambda must return a value")
     let lambda_type = "fn<" + kind + "," + body.kind + ">"
     let code = "((b_" + param + ") => " + body.code + ")"
     if target == "unity":
         code = "new " + cs_type(lambda_type) + code
     if target == "native":
-        let returned = unbox(body.code,"ptr")
-        header.push(declaration_start + "\n" + join_text(prologue,"\n") + "\n" + join_text(output,"\n") + "\n  ret ptr " + returned + "\nerror:\n  ret ptr null\n}")
+        let returned = unbox(body.code, "ptr")
+        header.push(declaration_start + "\n" + join_text(prologue, "\n") + "\n" + join_text(output, "\n") + "\n  ret ptr " + returned + "\nerror:\n  ret ptr null\n}")
         output = saved_output
         prologue = saved_prologue
         slots = saved_slots
@@ -59,37 +59,37 @@ fn lambda_node() -> Value:
         declaration_start = saved_start
         code = ins("call ptr @br_lambda(ptr @" + symbol + ", ptr " + env + ")")
     locals = saved_locals
-    return Value(lambda_type,code)
+    return Value(lambda_type, code)
 
 fn callable(value: Value) -> Value:
-    check(value.kind.starts_with("fn<"),"expected a function")
+    check(value.kind.starts_with("fn<"), "expected a function")
     need("(")
-    let want = value.kind.split(",")[0].slice(3,value.kind.split(",")[0].length)
-    let argument = expression(1,want)
-    verify(want,argument.kind)
+    let want = value.kind.split(",")[0].slice(3, value.kind.split(",")[0].length)
+    let argument = expression(1, want)
+    verify(want, argument.kind)
     need(")")
     let code = value.code + "(" + argument.code + ")"
     if target == "native":
-        code = ins("call ptr @br_apply(ptr " + value.code + ",ptr " + unbox(argument.code,"ptr") + ")")
+        code = ins("call ptr @br_apply(ptr " + value.code + ",ptr " + unbox(argument.code, "ptr") + ")")
         propagate()
-    return Value(value.kind.slice(4 + want.length,value.kind.length - 1),code)
+    return Value(value.kind.slice(4 + want.length, value.kind.length - 1), code)
 
 fn transform_list(receiver: Value, method: text) -> Value:
     need("(")
-    let callback = expression(1,"")
+    let callback = expression(1, "")
     need(")")
     let ty = element_of(receiver.kind)
     let prefix = "fn<" + ty + ","
-    check(callback.kind.starts_with(prefix),"expected a lambda over " + ty)
-    let result = callback.kind.slice(prefix.length,callback.kind.length - 1)
+    check(callback.kind.starts_with(prefix), "expected a lambda over " + ty)
+    let result = callback.kind.slice(prefix.length, callback.kind.length - 1)
     let filter = method == "filter"
     if filter:
-        verify("bool",result)
+        verify("bool", result)
         result = ty
     let code = receiver.code + "." + method + "(" + callback.code + ")"
     if target == "native":
         code = ins("call ptr @br_transform(ptr " + receiver.code + ",ptr " + callback.code + ",i1 " + str(filter) + ")")
         propagate()
     if target == "unity":
-        code = receiver.code + choose(filter,".FindAll(",".ConvertAll<" + cs_type(result) + ">(") + callback.code + ".Invoke)"
-    return Value("list<" + result + ">",code)
+        code = receiver.code + choose(filter, ".FindAll(", ".ConvertAll<" + cs_type(result) + ">(") + callback.code + ".Invoke)"
+    return Value("list<" + result + ">", code)

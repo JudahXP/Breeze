@@ -3,7 +3,7 @@ class JsonValue:
     kind: text
     value: text
     items: list<JsonValue>
-    fields: map<text,JsonValue>
+    fields: map<text, JsonValue>
     init(tag: text, raw: text):
         self.kind = tag
         self.value = raw
@@ -13,23 +13,23 @@ fn json_expect(v: JsonValue, kind: text):
         throw "expected JSON " + kind + ", got " + v.kind
 
 fn get_string(v: JsonValue) -> text:
-    json_expect(v,"string")
+    json_expect(v, "string")
     return v.value
 
 fn get_number(v: JsonValue) -> number:
-    json_expect(v,"number")
+    json_expect(v, "number")
     return decimal(v.value)
 
 fn get_bool(v: JsonValue) -> bool:
-    json_expect(v,"bool")
+    json_expect(v, "bool")
     return v.value == "true"
 
 fn get_list(v: JsonValue) -> list<JsonValue>:
-    json_expect(v,"list")
+    json_expect(v, "list")
     return v.items
 
-fn get_map(v: JsonValue) -> map<text,JsonValue>:
-    json_expect(v,"map")
+fn get_map(v: JsonValue) -> map<text, JsonValue>:
+    json_expect(v, "map")
     return v.fields
 
 class JsonReader:
@@ -70,7 +70,7 @@ class JsonReader:
                     self.pos += 1
             else:
                 self.pos += 1
-        let raw = self.source.slice(first,self.pos)
+        let raw = self.source.slice(first, self.pos)
         self.require("\"")
         return json_unquote(raw)
 
@@ -84,7 +84,7 @@ class JsonReader:
         if level > 128:
             throw "JSON nesting too deep"
         self.skip()
-        let result = JsonValue("null","null")
+        let result = JsonValue("null", "null")
         if self.accept("{"):
             result.kind = "map"
             self.skip()
@@ -112,16 +112,16 @@ class JsonReader:
                 self.require("]")
             return result
         if self.ch() == "\"":
-            return JsonValue("string",self.quoted_text())
+            return JsonValue("string", self.quoted_text())
         let start = self.pos
         if is_alpha(self.ch()):
             while is_alpha(self.ch()):
                 self.pos += 1
-            let word = self.source.slice(start,self.pos)
+            let word = self.source.slice(start, self.pos)
             if word == "null":
                 return result
             if word == "true" or word == "false":
-                return JsonValue("bool",word)
+                return JsonValue("bool", word)
             throw "invalid JSON literal"
         self.accept("-")
         if not self.accept("0"):
@@ -132,7 +132,7 @@ class JsonReader:
             if not self.accept("-"):
                 self.accept("+")
             self.digits()
-        return JsonValue("number",self.source.slice(start,self.pos))
+        return JsonValue("number", self.source.slice(start, self.pos))
 
 fn json_parse(input: text) -> JsonValue:
     let reader = JsonReader()
@@ -148,11 +148,11 @@ fn json_stringify(v: JsonValue) -> text:
     if v.kind == "map":
         for key in v.fields.keys():
             parts.push(json_quote(key) + ":" + json_stringify(v.fields[key]))
-        return "{" + join_text(parts,",") + "}"
+        return "{" + join_text(parts, ",") + "}"
     if v.kind == "list":
         for item in v.items:
             parts.push(json_stringify(item))
-        return "[" + join_text(parts,",") + "]"
+        return "[" + join_text(parts, ",") + "]"
     if v.kind == "string":
         return json_quote(v.value)
     return v.value

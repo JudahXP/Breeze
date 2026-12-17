@@ -8,7 +8,7 @@ case "$(uname -s)" in
  Linux) builder=build_linux.sh ;;
  *) echo "Use scripts/install.ps1 on Windows" >&2; exit 1 ;;
 esac
-# Build in isolation so the checkout and bundled Apple Silicon executable stay intact.
+# Build in isolation so the checkout and local executable stay intact.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -R bootstrap compiler runtime std scripts examples "$work/"

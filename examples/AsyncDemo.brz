@@ -46,7 +46,7 @@ on start:
     let scores = Stack<int>()
     scores.push(points_for(Player()))
     let total = await award(scores.pop())
-    let results: list<int> = [1,2,3]
+    let results: list<int> = [1, 2, 3]
     let bonus = results.filter((x: int) => x > 1).map((x: int) => x * 2)
-    expect(total == 42 and bonus[1] == 6,"score")
+    expect(total == 42 and bonus[1] == 6, "score")
     print total

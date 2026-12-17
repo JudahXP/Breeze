@@ -11,36 +11,36 @@ fn tokenize(source: text) -> list<string>:
     let limit: int = source.length
     while i < limit:
         let start: int = i
-        let ch: byte = byte_at(source,i)
+        let ch: byte = byte_at(source, i)
         i += 1
         if letter(ch):
-            while letter(byte_at(source,i)) or digit(byte_at(source,i)):
+            while letter(byte_at(source, i)) or digit(byte_at(source, i)):
                 i += 1
-            tokens.push("word " + source.slice(start,i))
+            tokens.push("word " + source.slice(start, i))
         else:
             if digit(ch):
-                while digit(byte_at(source,i)):
+                while digit(byte_at(source, i)):
                     i += 1
-                tokens.push("integer " + source.slice(start,i))
+                tokens.push("integer " + source.slice(start, i))
             else:
                 if ch == 35:
-                    while i < limit and byte_at(source,i) != 10:
+                    while i < limit and byte_at(source, i) != 10:
                         i += 1
                 else:
                     if ch == 34:
                         let closed = false
                         while i < limit and not closed:
-                            let current = byte_at(source,i)
+                            let current = byte_at(source, i)
                             i += 1
                             if current == 92 and i < limit:
                                 i += 1
                             if current == 34:
                                 closed = true
                         if closed:
-                            tokens.push("string " + source.slice(start,i))
+                            tokens.push("string " + source.slice(start, i))
                     else:
                         if ch != 32 and (ch < 9 or ch > 13):
-                            tokens.push("symbol " + source.slice(start,i))
+                            tokens.push("symbol " + source.slice(start, i))
     return tokens
 
 on start:

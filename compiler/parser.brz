@@ -13,11 +13,11 @@ fn priority(op: text) -> number:
     return rank
 
 fn binary(left: Value, op: text, right: Value) -> Value:
-    let value = Value("","")
+    let value = Value("", "")
     if scalar(left.kind) and scalar(right.kind) and (left.kind != "number" or right.kind != "number") and numeric.has(op):
-        value = scalar_math(op,left,right)
+        value = scalar_math(op, left, right)
     else:
-        value = legacy_binary(left,op,right)
+        value = legacy_binary(left, op, right)
     return value
 
 fn legacy_binary(left: Value, op: text, right: Value) -> Value:
@@ -43,7 +43,7 @@ fn legacy_binary(left: Value, op: text, right: Value) -> Value:
             code = "(" + a + choose(op == "and", " && ", " || ") + b + ")"
     else:
         if vector:
-            check((left.kind == right.kind or (right.kind == "number" and (op == "*" or op == "/"))) and op != "%","invalid vector operation")
+            check((left.kind == right.kind or (right.kind == "number" and (op == "*" or op == "/"))) and op != "%", "invalid vector operation")
             let method = "add"
             if op == "-":
                 method = "sub"
@@ -56,10 +56,10 @@ fn legacy_binary(left: Value, op: text, right: Value) -> Value:
             check(ty == right.kind and (ty == "number" or (ty == "text" and op == "+")), "invalid binary operation")
     if target == "native":
         if left.kind == "number" and right.kind == "number" and numeric.has(op):
-            code = arithmetic(op,a,b)
+            code = arithmetic(op, a, b)
         else:
-            code = runtime(op, [a,b])
-    return Value(ty,code)
+            code = runtime(op, [a, b])
+    return Value(ty, code)
 
 fn lookup(name: text) -> Value:
     let ty = ""
@@ -82,7 +82,7 @@ fn declare(name: text, ty: text, code: text, top: bool):
     let slot = "b_" + name
     symbols[name] = ty
     if target == "native":
-        typed_slots[choose(top,"@","%") + slot] = llvm_type(ty)
+        typed_slots[choose(top, "@", "%") + slot] = llvm_type(ty)
     definitions[name] = current
     if top:
         check(not globals.has(name), "duplicate variable " + name)
@@ -92,7 +92,7 @@ fn declare(name: text, ty: text, code: text, top: bool):
             header.push(slot + " = global " + llvm_type(ty) + " zeroinitializer")
             if llvm_type(ty) == "ptr":
                 header.push("@root_" + name + " = private constant ptr " + slot)
-                let registered = ins("call ptr @root(ptr " + slot + ")")
+                let _registered = ins("call ptr @root(ptr " + slot + ")")
         else:
             header.push(choose(target == "unity", "public " + cs_type(ty), "let") + " " + slot + ";")
     else:
@@ -104,9 +104,9 @@ fn declare(name: text, ty: text, code: text, top: bool):
     let binding_code = code
     if structs.has(ty) and name != "self":
         if target == "native" and not top:
-            binding_code = local_struct(ty,code)
+            binding_code = local_struct(ty, code)
         else:
-            binding_code = value_copy(ty,code)
+            binding_code = value_copy(ty, code)
     store(slot, binding_code)
 
 fn collection(opening: text, hint: text) -> Value:
@@ -154,12 +154,12 @@ fn collection(opening: text, hint: text) -> Value:
             result = "new Map(" + result + ")"
         if target == "unity":
             result = "new " + cs_type(ty) + "{" + join_text(pieces, ",") + "}"
-    return Value(ty,result)
+    return Value(ty, result)
 
 fn call_node(name: text, receiver: Value) -> Value:
     let launch = spawning
     spawning = false
-    check(not launch or task_names.has(name),"spawn requires an async function")
+    check(not launch or task_names.has(name), "spawn requires an async function")
     let member = receiver.kind != ""
     let base = receiver.kind
     let key = choose(member, base + ".", "") + name
@@ -167,7 +167,7 @@ fn call_node(name: text, receiver: Value) -> Value:
     let types: list<text> = []
     let ty = "void"
     access(key)
-    check(not interfaces.has(key),"cannot construct interface")
+    check(not interfaces.has(key), "cannot construct interface")
     let builtin = not functions.has(key)
     if member:
         params.push(receiver.code)
@@ -178,8 +178,8 @@ fn call_node(name: text, receiver: Value) -> Value:
             audio_api = true
         if uses_net(name):
             net_api = true
-            check(mode == "lsp" or classes.has("HttpResponse"),"import std/net first")
-            check(mode == "lsp" or target != "web" or (not name.starts_with("tcp_") and not name.starts_with("udp_") and name != "socket_port"),"raw sockets unavailable in browsers, use WebSocket")
+            check(mode == "lsp" or classes.has("HttpResponse"), "import std/net first")
+            check(mode == "lsp" or target != "web" or (not name.starts_with("tcp_") and not name.starts_with("udp_") and name != "socket_port"), "raw sockets unavailable in browsers, use WebSocket")
         let spec = ""
         if builtins.has(name):
             spec = builtins[name]
@@ -227,25 +227,25 @@ fn call_node(name: text, receiver: Value) -> Value:
     need("(")
     while peek() != ")":
         check(count < types.length, name + " expects " + str(types.length) + " arguments")
-        let arg = Value("","")
+        let arg = Value("", "")
         if count == 0 and (name == "load_texture" or name == "load_sound" or name == "play_music") and mode != "lsp" and peek().starts_with(quote) and (word(at + 1) == ")" or word(at + 1) == ","):
             let resource_path = directory(lines[current].file) + decode(take())
-            check(file_exists(resource_path),"missing texture " + resource_path)
+            check(file_exists(resource_path), "missing texture " + resource_path)
             let uri = asset_data(resource_path)
             if name != "load_texture":
-                let mime = choose(resource_path.ends_with(".ogg"),"ogg",choose(resource_path.ends_with(".mp3"),"mpeg","wav"))
-                uri = uri.replace("data:image/png;","data:audio/" + mime + ";")
-            arg = Value("text",literal(uri,"text"))
+                let mime = choose(resource_path.ends_with(".ogg"), "ogg", choose(resource_path.ends_with(".mp3"), "mpeg", "wav"))
+                uri = uri.replace("data:image/png;", "data:audio/" + mime + ";")
+            arg = Value("text", literal(uri, "text"))
         else:
             arg = expression(1, types[count])
         if foreign.has(key):
             if types[count] == "c_str":
-                verify("text",arg.kind)
+                verify("text", arg.kind)
             else:
-                verify(choose(types[count] == "c_int","int",types[count]),arg.kind)
+                verify(choose(types[count] == "c_int", "int", types[count]), arg.kind)
         else:
             verify(types[count], arg.kind)
-        params.push(value_copy(arg.kind,arg.code))
+        params.push(value_copy(arg.kind, arg.code))
         count += 1
         if peek() != ")":
             need(",")
@@ -262,21 +262,21 @@ fn call_node(name: text, receiver: Value) -> Value:
             code = external(actual, params, member)
     else:
         if foreign.has(key):
-            code = c_call(key,params)
+            code = c_call(key, params)
             if ty == "c_str":
                 ty = "text"
             if ty == "c_int":
                 ty = "int"
         else:
             if member:
-                code = dispatch_method(base,name,params)
+                code = dispatch_method(base, name, params)
             else:
                 if launch:
-                    code = submit_task(name,params,0)
+                    code = submit_task(name, params, 0)
                     ty = "void"
                 else:
-                    check(not task_names.has(key) or asynchronous,"use spawn or await for async calls")
-                    code = signature_call("f_" + key.replace(".", "_"),functions[key],params,member)
+                    check(not task_names.has(key) or asynchronous, "use spawn or await for async calls")
+                    code = signature_call("f_" + key.replace(".", "_"), functions[key], params, member)
     return Value(ty, code)
 
 fn variant_node(ty: text) -> Value:
@@ -304,11 +304,11 @@ fn variant_node(ty: text) -> Value:
         if params.length > 0:
             code = "({tag:" + quoted(name) + ",data:[" + join_text(params, ",") + "]})"
     if target == "native":
-        code = literal(name,"text")
+        code = literal(name, "text")
         if params.length > 0:
             code = runtime("variant", [code])
         for val in params:
-            let ignored = runtime("push", [code,val])
+            let ignored = runtime("push", [code, val])
     return Value(ty, code)
 
 fn property(receiver: Value, name: text) -> Value:
@@ -327,7 +327,7 @@ fn property(receiver: Value, name: text) -> Value:
         if (ty == "vec2" and "xy".contains(name)) or (ty == "vec3" and "xyz".contains(name)):
             code = x + "." + name
             if target == "native":
-                code = runtime(name,[x])
+                code = runtime(name, [x])
         else:
             access(key)
             check(fields.has(key), ty + " has no field " + name)
@@ -335,8 +335,8 @@ fn property(receiver: Value, name: text) -> Value:
             result.place = code
             if target == "native":
                 result.base = x
-                result.key = literal(name,"text")
-                code = runtime("field", [x,result.key])
+                result.key = literal(name, "text")
+                code = runtime("field", [x, result.key])
     if target == "native":
         propagate()
     result.code = code
@@ -359,21 +359,21 @@ fn index_at(obj: Value, index: Value) -> Value:
             if peek() == "=" or peek() == "to":
                 val.code = "null"
             else:
-                val.code = external("get",[obj.code,key],false)
+                val.code = external("get", [obj.code, key], false)
     return val
 
 fn primary(hint: text) -> Value:
     let token = take()
     let node = Value("", "")
     if token == "await":
-        check(asynchronous,"await requires async fn or an event")
+        check(asynchronous, "await requires async fn or an event")
         let awaited = peek()
-        check(task_names.has(awaited) or awaited == "http_get" or awaited == "http_post" or awaited == "read_file_async","expected awaitable call")
+        check(task_names.has(awaited) or awaited == "http_get" or awaited == "http_post" or awaited == "read_file_async", "expected awaitable call")
         node = primary(hint)
         if target != "native":
             if awaited == "http_get" or awaited == "http_post":
                 node.code = "waitHttp(" + node.code + ")"
-            node.code = choose(node.kind == "void","await " + node.code,"(await " + node.code + ")")
+            node.code = choose(node.kind == "void", "await " + node.code, "(await " + node.code + ")")
     if token == "(":
         if word(at + 1) == ":":
             node = lambda_node()
@@ -391,20 +391,20 @@ fn primary(hint: text) -> Value:
             node.code = runtime(choose(token == "-", "neg", "not"), [arg.code])
     if token.starts_with("'"):
         let letter = decode(token)
-        check(byte_count(letter) == 1,"char requires a single byte")
-        node = Value("char",external("byte_at",[literal(letter,"text"),literal("0","number")],false))
+        check(byte_count(letter) == 1, "char requires a single byte")
+        node = Value("char", external("byte_at", [literal(letter, "text"), literal("0", "number")], false))
     if token.starts_with(quote):
-        node = Value("text", literal(decode(token),"text"))
+        node = Value("text", literal(decode(token), "text"))
     if is_digit(token.char_at(0)) or token.starts_with("."):
         if target == "native" and scalar(hint) and hint != "number" and not token.contains("."):
             let digits = token
             if hint == "byte" or hint == "char":
-                check(decimal(digits) <= 255,"byte literal out of range")
-            node = Value(hint,raw("i64",digits))
+                check(decimal(digits) <= 255, "byte literal out of range")
+            node = Value(hint, raw("i64", digits))
         else:
-            node = Value(choose(scalar(hint),hint,"number"), literal(token,"number"))
+            node = Value(choose(scalar(hint), hint, "number"), literal(token, "number"))
     if token == "true" or token == "false":
-        node = Value("bool", literal(token,"bool"))
+        node = Value("bool", literal(token, "bool"))
     if token == "embed" and eat("("):
         let resource = take()
         check(resource.starts_with(quote), "embed expects a string literal")
@@ -412,7 +412,7 @@ fn primary(hint: text) -> Value:
         let content = ""
         if mode != "lsp":
             content = read_file(directory(lines[current].file) + decode(resource))
-        node = Value("text",literal(content,"text"))
+        node = Value("text", literal(content, "text"))
     if token == "none":
         node = Value("none", "null")
     if node.kind == "":
@@ -426,7 +426,7 @@ fn primary(hint: text) -> Value:
                     node = call_node(token, Value("", ""))
             else:
                 if not locals.has(token) and not globals.has(token) and fields.has(owner + "." + token):
-                    node = property(lookup("self"),token)
+                    node = property(lookup("self"), token)
                 else:
                     node = lookup(choose(token == "this", "self", token))
     while peek() == "." or peek() == "[":
@@ -434,16 +434,16 @@ fn primary(hint: text) -> Value:
             let name = ident()
             if peek() == "(":
                 if node.kind.starts_with("list<") and (name == "map" or name == "filter"):
-                    node = transform_list(node,name)
+                    node = transform_list(node, name)
                 else:
-                    node = call_node(name,node)
+                    node = call_node(name, node)
             else:
-                node = property(node,name)
+                node = property(node, name)
         else:
             need("[")
-            let idx = expression(1,"")
+            let idx = expression(1, "")
             need("]")
-            node = index_at(node,idx)
+            node = index_at(node, idx)
     return node
 
 fn expression(minimum: number, hint: text) -> Value:
@@ -453,15 +453,15 @@ fn expression(minimum: number, hint: text) -> Value:
         if target == "native" and (op == "and" or op == "or"):
             let id = unique()
             let slot = local_slot("short_" + id)
-            store(slot,node.code)
-            branch(node.code,choose(op == "and","rhs","end") + id,choose(op == "and","end","rhs") + id)
+            store(slot, node.code)
+            branch(node.code, choose(op == "and", "rhs", "end") + id, choose(op == "and", "end", "rhs") + id)
             mark_block("rhs" + id)
-            let rhs = expression(priority(op) + 1,"")
-            store(slot,rhs.code)
+            let rhs = expression(priority(op) + 1, "")
+            store(slot, rhs.code)
             jump("end" + id)
             mark_block("end" + id)
-            node = Value("bool",load(slot))
+            node = Value("bool", load(slot))
         else:
-            let right = expression(priority(op) + 1,node.kind)
-            node = binary(node,op,right)
+            let right = expression(priority(op) + 1, node.kind)
+            node = binary(node, op, right)
     return node

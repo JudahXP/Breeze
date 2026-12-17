@@ -1,0 +1,6 @@
+# Keep compiler inputs and embedded templates identical across checkouts.
+* text=auto eol=lf
+*.png binary
+*.wav binary
+*.ogg binary
+*.mp3 binary

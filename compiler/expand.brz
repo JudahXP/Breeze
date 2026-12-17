@@ -1,12 +1,12 @@
 # Expand specializations before signature collection. Preserve each line's source span.
-let structs: map<text,bool> = {}
-let bases: map<text,text> = {}
-let contracts: map<text,text> = {}
-let interfaces: map<text,bool> = {}
-let visibility: map<text,text> = {}
-let origins: map<text,text> = {}
-let overrides: map<text,bool> = {}
-let statics: map<text,text> = {}
+let structs: map<text, bool> = { }
+let bases: map<text, text> = { }
+let contracts: map<text, text> = { }
+let interfaces: map<text, bool> = { }
+let visibility: map<text, text> = { }
+let origins: map<text, text> = { }
+let overrides: map<text, bool> = { }
+let statics: map<text, text> = { }
 
 fn line_copy(original: Line, level: number) -> Line:
     let result = Line()
@@ -33,7 +33,7 @@ fn derived(child: text, parent_type: text) -> bool:
         if bases.has(test):
             test = bases[test]
             count += 1
-            check(count <= bases.length,"inheritance cycle")
+            check(count <= bases.length, "inheritance cycle")
             if test == parent_type:
                 found = true
         else:
@@ -43,18 +43,18 @@ fn derived(child: text, parent_type: text) -> bool:
 fn access(key: text):
     if visibility.has(key) and visibility[key] != "public":
         let original = origins[key]
-        check(owner == original or (visibility[key] == "protected" and derived(owner,original)),visibility[key] + " member " + key)
+        check(owner == original or (visibility[key] == "protected" and derived(owner, original)), visibility[key] + " member " + key)
 
 fn specialize():
-    let templates: map<text,list<Line>> = {}
+    let templates: map<text, list<Line>> = { }
     let result: list<Line> = []
     let key = ""
     for row in lines:
         if row.depth == 0:
             key = ""
-            if part(row,2) == "<" and (part(row,0) == "struct" or part(row,0) == "class" or part(row,0) == "fn"):
-                check(part(row,4) == ">","expected one generic type parameter")
-                key = part(row,1)
+            if part(row, 2) == "<" and (part(row, 0) == "struct" or part(row, 0) == "class" or part(row, 0) == "fn"):
+                check(part(row, 4) == ">", "expected one generic type parameter")
+                key = part(row, 1)
                 let group: list<Line> = []
                 templates[key] = group
         if key == "":
@@ -62,24 +62,24 @@ fn specialize():
         else:
             templates[key].push(row)
     # Infer a single type argument for simple literal and annotated-list calls.
-    let inferred: map<text,text> = {}
-    let made: map<text,bool> = {}
+    let inferred: map<text, text> = { }
+    let made: map<text, bool> = { }
     let pos = 0
     while pos < result.length and templates.length > 0:
         let item = result[pos]
-        if part(item,0) == "let" or part(item,0) == "const":
-            if part(item,3) == "list":
-                inferred[part(item,1)] = part(item,5)
+        if part(item, 0) == "let" or part(item, 0) == "const":
+            if part(item, 3) == "list":
+                inferred[part(item, 1)] = part(item, 5)
             else:
-                if part(item,2) == ":":
-                    inferred[part(item,1)] = part(item,3)
+                if part(item, 2) == ":":
+                    inferred[part(item, 1)] = part(item, 3)
         let i = 0
         while i < item.words.length:
-            let symbol = part(item,i)
-            if templates.has(symbol) and part(item,i + 1) == "(" and part(templates[symbol][0],0) == "fn":
-                let argument = part(item,i + 2)
+            let symbol = part(item, i)
+            if templates.has(symbol) and part(item, i + 1) == "(" and part(templates[symbol][0], 0) == "fn":
+                let argument = part(item, i + 2)
                 if argument == "[":
-                    argument = part(item,i + 3)
+                    argument = part(item, i + 3)
                 let actual_type = ""
                 if inferred.has(argument):
                     actual_type = inferred[argument]
@@ -89,7 +89,7 @@ fn specialize():
                     actual_type = "text"
                 if argument == "true" or argument == "false":
                     actual_type = "bool"
-                check(actual_type != "","use an explicit type argument for " + symbol)
+                check(actual_type != "", "use an explicit type argument for " + symbol)
                 let annotated: list<text> = []
                 let a = 0
                 for value in item.words:
@@ -100,9 +100,9 @@ fn specialize():
                         annotated.push(">")
                     a += 1
                 item.words = annotated
-            if templates.has(symbol) and part(item,i + 1) == "<":
-                let param = part(item,i + 2)
-                check(part(item,i + 3) == ">","expected generic type argument")
+            if templates.has(symbol) and part(item, i + 1) == "<":
+                let param = part(item, i + 2)
+                check(part(item, i + 3) == ">", "expected generic type argument")
                 let concrete = symbol + "__" + param
                 let words: list<text> = []
                 let j = 0
@@ -115,9 +115,9 @@ fn specialize():
                 item.words = words
                 if not made.has(concrete):
                     made[concrete] = true
-                    let placeholder = part(templates[symbol][0],3)
+                    let placeholder = part(templates[symbol][0], 3)
                     for original in templates[symbol]:
-                        let copy = line_copy(original,original.depth)
+                        let copy = line_copy(original, original.depth)
                         let k = 0
                         for val in copy.words:
                             if val == placeholder:
@@ -129,13 +129,13 @@ fn specialize():
     lines = result
 
 fn member_name(row: Line) -> text:
-    let first = part(row,0)
-    return choose(first == "fn" or first == "function" or first == "let",part(row,1),first)
+    let first = part(row, 0)
+    return choose(first == "fn" or first == "function" or first == "let", part(row, 1), first)
 
 fn prepare_types():
     specialize()
     let parent = ""
-    let owner_of: map<text,text> = {}
+    let owner_of: map<text, text> = { }
     let clean: list<Line> = []
     let lifted: list<Line> = []
     let lifting = false
@@ -144,27 +144,27 @@ fn prepare_types():
             lifting = false
         if row.depth == 0:
             parent = ""
-            if part(row,0) == "interface":
-                interfaces[part(row,1)] = true
+            if part(row, 0) == "interface":
+                interfaces[part(row, 1)] = true
                 row.words[0] = "class"
-            if part(row,0) == "struct":
-                structs[part(row,1)] = true
+            if part(row, 0) == "struct":
+                structs[part(row, 1)] = true
                 row.words[0] = "class"
-            if part(row,0) == "class":
-                parent = part(row,1)
+            if part(row, 0) == "class":
+                parent = part(row, 1)
                 let n = 2
                 while n < row.words.length:
-                    if part(row,n) == "extends":
-                        bases[parent] = part(row,n + 1)
-                    if part(row,n) == "implements":
-                        contracts[parent] = part(row,n + 1)
+                    if part(row, n) == "extends":
+                        bases[parent] = part(row, n + 1)
+                    if part(row, n) == "implements":
+                        contracts[parent] = part(row, n + 1)
                     n += 1
         if parent != "":
             owner_of[row.file + str(row.row)] = parent
         if row.depth == 1 and parent != "":
             let scope = "public"
             let overriding = false
-            while " private public protected override static ".contains(" " + part(row,0) + " "):
+            while " private public protected override static ".contains(" " + part(row, 0) + " "):
                 let modifier = row.words[0]
                 row.words.remove(modifier)
                 if modifier == "static":
@@ -181,7 +181,7 @@ fn prepare_types():
             if overriding:
                 overrides[id] = true
             if lifting:
-                check(part(row,0) == "fn" or part(row,0) == "let","expected static let or fn")
+                check(part(row, 0) == "fn" or part(row, 0) == "let", "expected static let or fn")
                 statics[id] = parent + "__static_" + symbol
                 row.words[1] = statics[id]
         if lifting:
@@ -199,19 +199,19 @@ fn prepare_types():
             let rewritten: list<text> = []
             let p = 0
             while p < entry2.words.length:
-                let id2 = part(entry2,p) + "." + part(entry2,p + 2)
-                if part(entry2,p + 1) == "." and statics.has(id2):
+                let id2 = part(entry2, p) + "." + part(entry2, p + 2)
+                if part(entry2, p + 1) == "." and statics.has(id2):
                     let requester = ""
                     if owner_of.has(entry2.file + str(entry2.row)):
                         requester = owner_of[entry2.file + str(entry2.row)]
-                    check(visibility[id2] == "public" or requester == origins[id2] or (visibility[id2] == "protected" and derived(requester,origins[id2])),"restricted member " + id2)
+                    check(visibility[id2] == "public" or requester == origins[id2] or (visibility[id2] == "protected" and derived(requester, origins[id2])), "restricted member " + id2)
                     rewritten.push(statics[id2])
                     p += 3
                 else:
-                    if part(entry2,p) == "super" and part(entry2,p + 1) == ".":
+                    if part(entry2, p) == "super" and part(entry2, p + 1) == ".":
                         rewritten.push("self")
                         rewritten.push(".")
-                        rewritten.push("__super_" + part(entry2,p + 2))
+                        rewritten.push("__super_" + part(entry2, p + 2))
                         p += 3
                     else:
                         rewritten.push(entry2.words[p])
@@ -219,13 +219,13 @@ fn prepare_types():
             entry2.words = rewritten
 
 fn expand_bases():
-    let bodies: map<text,list<Line>> = {}
+    let bodies: map<text, list<Line>> = { }
     let parent = ""
     for row in lines:
         if row.depth == 0:
             parent = ""
-            if part(row,0) == "class":
-                parent = part(row,1)
+            if part(row, 0) == "class":
+                parent = part(row, 1)
                 let members: list<Line> = []
                 bodies[parent] = members
         else:
@@ -234,24 +234,24 @@ fn expand_bases():
     let expanded: list<Line> = []
     for source in lines:
         expanded.push(source)
-        if source.depth == 0 and part(source,0) == "class":
-            let child = part(source,1)
+        if source.depth == 0 and part(source, 0) == "class":
+            let child = part(source, 1)
             let ancestor = child
             let visited = 0
             while bases.has(ancestor):
                 ancestor = bases[ancestor]
                 visited += 1
-                check(visited <= bases.length and bodies.has(ancestor),"unknown or cyclic base " + ancestor)
+                check(visited <= bases.length and bodies.has(ancestor), "unknown or cyclic base " + ancestor)
                 let keep = false
                 let rename = false
                 for member in bodies[ancestor]:
-                    let copy = line_copy(member,member.depth)
+                    let copy = line_copy(member, member.depth)
                     if member.depth == 1:
                         let name = member_name(member)
                         let key = child + "." + name
                         let old_key = ancestor + "." + name
                         keep = not origins.has(key)
-                        rename = not keep and part(member,0) == "fn" and not origins.has(child + ".__super_" + name)
+                        rename = not keep and part(member, 0) == "fn" and not origins.has(child + ".__super_" + name)
                         if rename:
                             copy.words[1] = "__super_" + name
                             key = child + "." + copy.words[1]
@@ -263,50 +263,50 @@ fn expand_bases():
     lines = expanded
 
 fn same_signature(first: Signature, second: Signature) -> bool:
-    return first.result == second.result and join_text(first.types,",") == join_text(second.types,",")
+    return first.result == second.result and join_text(first.types, ",") == join_text(second.types, ",")
 
 fn validate_contracts():
     for child in contracts.keys():
         let protocol = contracts[child]
-        check(interfaces.has(protocol),"unknown interface " + protocol)
+        check(interfaces.has(protocol), "unknown interface " + protocol)
         for key in functions.keys():
             if key.starts_with(protocol + "."):
                 let impl = child + "." + key.split(".")[1]
-                check(functions.has(impl) and same_signature(functions[key],functions[impl]) and visibility[impl] == "public","missing implementation " + impl)
+                check(functions.has(impl) and same_signature(functions[key], functions[impl]) and visibility[impl] == "public", "missing implementation " + impl)
     for key2 in overrides.keys():
-        let inherited = key2.replace(".",".__super_")
-        check(functions.has(inherited) and same_signature(functions[key2],functions[inherited]),"invalid override " + key2)
+        let inherited = key2.replace(".", ".__super_")
+        check(functions.has(inherited) and same_signature(functions[key2], functions[inherited]), "invalid override " + key2)
 
 fn dispatch_method(base: text, method: text, args_in: list<text>) -> text:
     let key = base + "." + method
-    let symbol = "f_" + key.replace(".","_")
+    let symbol = "f_" + key.replace(".", "_")
     let result = ""
     let choices: list<text> = []
     if (bases.length > 0 or contracts.length > 0) and not method.starts_with("__super_"):
         for child in classes.keys():
-            if child != base and derived(child,base) and functions.has(child + "." + method):
+            if child != base and derived(child, base) and functions.has(child + "." + method):
                 choices.push(child)
     if choices.length == 0:
-        check(not interfaces.has(base),"no implementation for " + key)
-        result = signature_call(symbol,functions[key],args_in,true)
+        check(not interfaces.has(base), "no implementation for " + key)
+        result = signature_call(symbol, functions[key], args_in, true)
     else:
         if target == "native":
             let label = "dispatch" + unique()
             let slot = local_slot(label)
-            let tag = runtime("field",[args_in[0],literal("$type","text")])
+            let tag = runtime("field", [args_in[0], literal("$type", "text")])
             for variant in choices:
                 let id = unique()
-                let cond = runtime("==",[tag,literal(variant,"text")])
-                branch(cond,"impl" + id,"next" + id)
+                let cond = runtime("==", [tag, literal(variant, "text")])
+                branch(cond, "impl" + id, "next" + id)
                 mark_block("impl" + id)
-                let call = signature_call("f_" + variant + "_" + method,functions[variant + "." + method],args_in,true)
-                store(slot,call)
+                let call = signature_call("f_" + variant + "_" + method, functions[variant + "." + method], args_in, true)
+                store(slot, call)
                 jump(label)
                 mark_block("next" + id)
             if interfaces.has(base):
-                let unused = external("fail",[literal("invalid interface receiver","text")],false)
+                let _unused = external("fail", [literal("invalid interface receiver", "text")], false)
             else:
-                store(slot,signature_call(symbol,functions[key],args_in,true))
+                store(slot, signature_call(symbol, functions[key], args_in, true))
             jump(label)
             mark_block(label)
             result = load(slot)
@@ -316,14 +316,14 @@ fn dispatch_method(base: text, method: text, args_in: list<text>) -> text:
             while i < args_in.length:
                 actual.push(args_in[i])
                 i += 1
-            result = args_in[0] + ".f_" + method + "(" + join_text(actual,",") + ")"
+            result = args_in[0] + ".f_" + method + "(" + join_text(actual, ",") + ")"
             if target == "unity":
-                result = symbol + "(" + join_text(args_in,",") + ")"
+                result = symbol + "(" + join_text(args_in, ",") + ")"
                 if interfaces.has(base):
                     result = "throw new System.Exception(\"invalid interface receiver\")"
                 for implementation in choices:
                     let casted = ["(" + implementation + ")" + args_in[0]]
                     for argument in actual:
                         casted.push(argument)
-                    result = "(" + args_in[0] + " is " + implementation + " ? f_" + implementation + "_" + method + "(" + join_text(casted,",") + ") : " + result + ")"
+                    result = "(" + args_in[0] + " is " + implementation + " ? f_" + implementation + "_" + method + "(" + join_text(casted, ",") + ") : " + result + ")"
     return result

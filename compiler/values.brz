@@ -1,21 +1,21 @@
 fn tuple_value(first: Value) -> Value:
     let items = [first]
     while eat(","):
-        items.push(expression(1,""))
+        items.push(expression(1, ""))
     let kinds: list<text> = []
     let codes: list<text> = []
     for item in items:
         kinds.push(item.kind)
         codes.push(item.code)
-    let result = "[" + join_text(codes,",") + "]"
+    let result = "[" + join_text(codes, ",") + "]"
     if target == "unity":
-        result = "System.Tuple.Create(" + join_text(codes,",") + ")"
+        result = "System.Tuple.Create(" + join_text(codes, ",") + ")"
     if target == "native":
         let empty: list<text> = []
-        result = runtime("list",empty)
+        result = runtime("list", empty)
         for code in codes:
-            let unused = runtime("push",[result,code])
-    return Value("(" + join_text(kinds,",") + ")",result)
+            let _unused = runtime("push", [result, code])
+    return Value("(" + join_text(kinds, ",") + ")", result)
 
 fn unpack(top: bool):
     need("(")
@@ -24,22 +24,22 @@ fn unpack(top: bool):
         names.push(ident())
     need(")")
     need("=")
-    let pair = expression(1,"")
-    check(pair.kind.starts_with("("),"expected tuple")
-    let kinds = pair.kind.slice(1,pair.kind.length - 1).split(",")
-    check(names.length == kinds.length,"wrong tuple length")
+    let pair = expression(1, "")
+    check(pair.kind.starts_with("("), "expected tuple")
+    let kinds = pair.kind.slice(1, pair.kind.length - 1).split(",")
+    check(names.length == kinds.length, "wrong tuple length")
     let source = pair.code
     if target != "native":
         source = "pair" + unique()
-        emit(choose(target == "unity","var ","let ") + source + " = " + pair.code + ";")
+        emit(choose(target == "unity", "var ", "let ") + source + " = " + pair.code + ";")
     let i = 0
     for name in names:
         let code = source + "[" + str(i) + "]"
         if target == "unity":
             code = source + ".Item" + str(i + 1)
         if target == "native":
-            code = runtime("get",[source,literal(str(i),"number")])
-        declare(name,kinds[i],code,top)
+            code = runtime("get", [source, literal(str(i), "number")])
+        declare(name, kinds[i], code, top)
         i += 1
 
 fn value_copy(ty: text, code: text) -> text:

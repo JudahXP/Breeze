@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  self-host:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build from the portable LLVM seed
+        run: ./scripts/build_macos.sh
+      - name: Check formatting and lint Breeze sources
+        run: |
+          ./brz fmt --check .
+          ./brz lint . > "$RUNNER_TEMP/lint.txt"
+          cat "$RUNNER_TEMP/lint.txt"
+          test ! -s "$RUNNER_TEMP/lint.txt"
+      - name: Check examples and run native smoke tests
+        run: |
+          ./brz check examples
+          ./brz test
+      - name: Bootstrap from 0.6 and verify identical binaries and LLVM IR
+        run: |
+          ./bootstrap/build.sh
+          cmp brz-stage2 brz-stage3
+          cmp brz-stage2.ll brz-stage3.ll
+          git diff --exit-code --stat -- bootstrap/brz.ll

@@ -5,4 +5,4 @@ fn path_join(parent: text, child: text) -> text:
     return parent + separator + child
 
 fn basename(path: text) -> text:
-    return path.replace("\\","/").split("/").pop()
+    return path.replace("\\", "/").split("/").pop()

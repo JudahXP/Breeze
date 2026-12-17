@@ -2,7 +2,7 @@ import "Entities.brz"
 
 let mode = Round.Ready
 let gems: list<Gem> = []
-let stats: map<string, number> = {"score": 0, "lives": 3, "best": 0}
+let stats: map<string, number> = { "score": 0, "lives": 3, "best": 0 }
 let paddle = vec3(480, 456, 0)
 let released = true
 

@@ -1,13 +1,13 @@
 let declaration_start = ""
 fn begin_fn(name: text, sig: Signature, ctor: bool):
     owner = sig.owner
-    locals = {}
-    slots = {}
-    frozen = {}
+    locals = { }
+    slots = { }
+    frozen = { }
     result_ir = llvm_type(sig.result)
     if ctor or name.starts_with("event_"):
         result_ir = "ptr"
-    typed_slots = {}
+    typed_slots = { }
     for global_name in globals.keys():
         typed_slots["@b_" + global_name] = llvm_type(globals[global_name])
     prologue = []
@@ -34,80 +34,80 @@ fn begin_fn(name: text, sig: Signature, ctor: bool):
                 arg_ir = "ptr"
             typed_slots["%b_" + param] = llvm_type(kind)
             params.push(arg_ir + " %p" + str(index))
-            store(local_slot(param),raw(arg_ir,"%p" + str(index)))
+            store(local_slot(param), raw(arg_ir, "%p" + str(index)))
         else:
-            params.push(choose(target == "unity",cs_type(kind) + " ","") + "b_" + param)
+            params.push(choose(target == "unity", cs_type(kind) + " ", "") + "b_" + param)
         index += 1
-    let start = choose(target == "unity",cs_type(sig.result),"function") + " " + name
+    let start = choose(target == "unity", cs_type(sig.result), "function") + " " + name
     if target == "native":
         start = "define " + result_ir + " @" + name
-    declaration_start = start + "(" + join_text(params,", ") + ") {"
+    declaration_start = start + "(" + join_text(params, ", ") + ") {"
 
 fn finish_fn(result: text):
     if target == "native":
-        emit("  ret " + result_ir + " " + choose(result_ir == "ptr",result,"zeroinitializer"))
+        emit("  ret " + result_ir + " " + choose(result_ir == "ptr", result, "zeroinitializer"))
         mark_block("error")
         emit("  ret " + result_ir + " zeroinitializer")
     header.push(declaration_start)
-    header.push(join_text(prologue,"\n"))
-    header.push(join_text(output,"\n"))
+    header.push(join_text(prologue, "\n"))
+    header.push(join_text(output, "\n"))
     header.push("}")
 
 fn factory(name: text):
     let sig = functions[name]
     sig.result = name
-    begin_fn("f_" + name,sig,true)
+    begin_fn("f_" + name, sig, true)
     owner = name
     let instance = "new " + name + "()"
     if target == "native":
         let empty: list<text> = []
-        instance = runtime("map",empty)
+        instance = runtime("map", empty)
     if target == "web" or target == "console":
         instance = "{}"
-    declare("self",name,instance,false)
+    declare("self", name, instance, false)
     let obj = lookup("self")
     if target == "native" and (bases.has(name) or contracts.has(name)):
-        let set_tag = runtime("put",[instance,literal("$type","text"),literal(name,"text")])
+        let _set_tag = runtime("put", [instance, literal("$type", "text"), literal(name, "text")])
     go(classes[name] + 1)
     let parents: list<text> = []
     if bases.has(name):
         parents.push(bases[name])
     if contracts.has(name):
         parents.push(contracts[name])
-    let declaration = choose(structs.has(name),"public struct ","public class ") + name + choose(parents.length > 0," : " + join_text(parents,", "),"") + " {\n"
+    let declaration = choose(structs.has(name), "public struct ", "public class ") + name + choose(parents.length > 0, " : " + join_text(parents, ", "), "") + " {\n"
     while depth() > 0:
         if depth() == 1 and peek() != "fn" and peek() != "function" and peek() != "init":
-            let skip = eat("let")
+            let _skip = eat("let")
             let field = ident()
             need(":")
             let ty = typename()
             let val = "null"
             if eat("="):
-                let item = expression(1,ty)
-                verify(ty,item.kind)
+                let item = expression(1, ty)
+                verify(ty, item.kind)
                 val = item.code
             else:
                 if ty == "text":
-                    val = literal("","text")
+                    val = literal("", "text")
                 if ty == "bool":
-                    val = literal("false","bool")
+                    val = literal("false", "bool")
                 if scalar(ty):
-                    val = literal("0","number")
+                    val = literal("0", "number")
                 if ty.starts_with("list<") or ty.starts_with("map<"):
                     let mapping = ty.starts_with("map<")
-                    val = choose(mapping,"new Map()","[]")
+                    val = choose(mapping, "new Map()", "[]")
                     if target == "native":
                         let empty2: list<text> = []
-                        val = runtime(choose(mapping,"map","list"),empty2)
+                        val = runtime(choose(mapping, "map", "list"), empty2)
                     if target == "unity":
                         val = "new " + cs_type(ty) + "()"
                 if ty == "vec2" or ty == "vec3":
-                    let zero = literal("0","number")
-                    let args0 = [zero,zero]
+                    let zero = literal("0", "number")
+                    let args0 = [zero, zero]
                     if ty == "vec3":
                         args0.push(zero)
-                    val = external(ty,args0,false)
-            assign_node(property(obj,field),Value(ty,val))
+                    val = external(ty, args0, false)
+            assign_node(property(obj, field), Value(ty, val))
             if not origins.has(name + "." + field) or origins[name + "." + field] == name:
                 declaration = declaration + "public " + cs_type(ty) + " b_" + field + ";\n"
         if depth() == 1 and (peek() == "fn" or peek() == "function") and (target == "web" or target == "console"):
@@ -134,7 +134,7 @@ fn generate():
     if tasks and target == "native":
         header.push("declare void @br_wait(double)\ndeclare void @br_submit(ptr,ptr,double,i1)\ndeclare void @br_stop()")
     let start = Signature()
-    begin_fn("br_init",start,false)
+    begin_fn("br_init", start, false)
     go(0)
     while current < lines.length:
         if depth() == 0 and (eat("let") or eat("const")):
@@ -143,10 +143,10 @@ fn generate():
     if target == "native":
         for timer in timer_rates.keys():
             let no_params: list<text> = []
-            let unused_timer = submit_task(timer,no_params,timer_rates[timer])
+            let _unused_timer = submit_task(timer, no_params, timer_rates[timer])
     finish_fn("null")
     let pos = 0
-    let encountered: map<text,number> = {}
+    let encountered: map<text, number> = { }
     let parent = ""
     while pos < lines.length:
         go(pos)
@@ -168,11 +168,11 @@ fn generate():
                     let members: list<text> = []
                     for variant in enums[name]:
                         members.push("v_" + variant + ":" + quoted(variant))
-                    header.push("const E_" + name + "={" + join_text(members,",") + "};")
+                    header.push("const E_" + name + "={" + join_text(members, ",") + "};")
         go(pos)
         if not interfaces.has(parent) and (keyword == "fn" or keyword == "function" or keyword == "on"):
             let key = choose(parent == "", "", parent + ".") + name
-            let symbol = "f_" + key.replace(".","_")
+            let symbol = "f_" + key.replace(".", "_")
             if keyword == "on":
                 if not encountered.has(name):
                     encountered[name] = 0
@@ -181,7 +181,7 @@ fn generate():
                 symbol = key
             let sig = functions[key]
             asynchronous = task_names.has(key)
-            begin_fn(symbol,sig,false)
+            begin_fn(symbol, sig, false)
             if asynchronous:
                 if target == "web" or target == "console":
                     declaration_start = "async " + declaration_start
@@ -189,7 +189,7 @@ fn generate():
                     let task_type = "System.Threading.Tasks.Task"
                     if sig.result != "void":
                         task_type = task_type + "<" + cs_type(sig.result) + ">"
-                    declaration_start = "async " + task_type + declaration_start.slice(cs_type(sig.result).length,declaration_start.length)
+                    declaration_start = "async " + task_type + declaration_start.slice(cs_type(sig.result).length, declaration_start.length)
                     emit("await System.Threading.Tasks.Task.CompletedTask;")
             return_type = sig.result
             at = lines[current].words.length - 1
@@ -199,15 +199,15 @@ fn generate():
                 check(lines[current - 1].words[0] == "return", "end typed function with return")
             finish_fn("null")
             if asynchronous:
-                task_wrapper(key,sig)
+                task_wrapper(key, sig)
             asynchronous = false
         pos += 1
     if target == "native":
-        for hook in ["start","update","draw","collide","packet"]:
-            let param = choose(hook == "update" or hook == "collide" or hook == "packet","ptr %arg","")
+        for hook in ["start", "update", "draw", "collide", "packet"]:
+            let param = choose(hook == "update" or hook == "collide" or hook == "packet", "ptr %arg", "")
             if not events.has(hook):
                 header.push("define ptr @event_" + hook + "(" + param + "){ ret ptr null }")
-        header.push("define i32 @br_game(){ ret i32 " + choose(events.has("draw") or events.has("update"),"1","0") + " }")
-        check(events.has("start") or events.has("draw") or events.has("update") or mode == "lsp" or mode == "check" or timer_rates.length > 0,"expected on start")
+        header.push("define i32 @br_game(){ ret i32 " + choose(events.has("draw") or events.has("update"), "1", "0") + " }")
+        check(events.has("start") or events.has("draw") or events.has("update") or mode == "lsp" or mode == "check" or timer_rates.length > 0, "expected on start")
     else:
-        header.push(choose(target == "unity","void Awake(){br_init();}","br_init();"))
+        header.push(choose(target == "unity", "void Awake(){br_init();}", "br_init();"))

@@ -28,7 +28,7 @@ fn command(argv: list<text>):
                 rest = true
             if arg == "--target":
                 index += 1
-                check(index < argv.length,"missing target")
+                check(index < argv.length, "missing target")
                 machine = argv[index]
                 force = true
             if arg == "-O0" or arg == "--debug":
@@ -36,7 +36,7 @@ fn command(argv: list<text>):
             if arg == "-O3":
                 optimize = "-O3"
             if arg == "--emit-llvm" or arg == "--emit-object":
-                emit_kind = choose(arg == "--emit-llvm","llvm","object")
+                emit_kind = choose(arg == "--emit-llvm", "llvm", "object")
                 force = true
             if arg == "--dev-build":
                 developing = true
@@ -47,18 +47,18 @@ fn command(argv: list<text>):
                 force = true
             if arg == "-o" or arg == "--output":
                 index += 1
-                check(index < argv.length,"missing output")
+                check(index < argv.length, "missing output")
                 dest = argv[index]
             if not arg.starts_with("-"):
                 src = arg
         index += 1
     if host_target() == "windows-x64":
-        src = src.replace("\\","/")
-        dest = dest.replace("\\","/")
+        src = src.replace("\\", "/")
+        dest = dest.replace("\\", "/")
     if machine == "auto":
         machine = host_target()
-    check(targets.has(machine),"unsupported target " + machine)
-    check(mode != "run" or (machine == host_target() and emit_kind == "binary"),"run requires a host binary")
+    check(targets.has(machine), "unsupported target " + machine)
+    check(mode != "run" or (machine == host_target() and emit_kind == "binary"), "run requires a host binary")
     if src == "" and file_exists("breeze.toml"):
         for raw in read_file("breeze.toml").split("[dependencies]")[0].split("\n"):
             let pair = raw.split("=")
@@ -81,12 +81,12 @@ fn command(argv: list<text>):
     if dest == "":
         let suffix = ".html"
         if target == "native":
-            suffix = choose(emit_kind == "llvm",".ll",choose(emit_kind == "object",".o",choose(machine == "wasm",".wasm","")))
+            suffix = choose(emit_kind == "llvm", ".ll", choose(emit_kind == "object", ".o", choose(machine == "wasm", ".wasm", "")))
         if target == "unity":
             suffix = ".cs"
         if target == "console":
             suffix = ".js"
-        dest = choose(mode == "web" or mode == "unity",directory(src),"build/") + title + suffix
+        dest = choose(mode == "web" or mode == "unity", directory(src), "build/") + title + suffix
     check(not dest.ends_with(".brz") and dest != "", "unsafe output path")
     component = stem(dest)
     if target == "unity":
@@ -96,20 +96,20 @@ fn command(argv: list<text>):
     if target == "web":
         check(dest.ends_with(".html"), "expected .html output")
     if target == "native" and emit_kind != "llvm":
-        check(run_command("command -v clang >/dev/null") == 0,"clang missing. Install Clang and the target SDK.")
+        check(run_command("command -v clang >/dev/null") == 0, "clang missing. Install Clang and the target SDK.")
     load_file(src)
     generate()
-    let body_text = join_text(header,"\n") + "\n"
+    let body_text = join_text(header, "\n") + "\n"
     let folder = directory(dest)
     if folder != "":
-        check(run_command("mkdir -p " + shell(folder)) == 0,"cannot create output directory")
+        check(run_command("mkdir -p " + shell(folder)) == 0, "cannot create output directory")
     if target == "native":
-        link_native(body_text,dest,params)
+        link_native(body_text, dest, params)
     else:
         if target == "unity":
-            write_file(dest,unity_export(body_text))
+            write_file(dest, unity_export(body_text))
         else:
-            write_file(dest,web_export(body_text))
+            write_file(dest, web_export(body_text))
             if mode == "run" and target == "web":
-                check(run_command(choose(host_target().starts_with("linux"),"xdg-open ",choose(host_target().starts_with("windows"),"start ","open ")) + shell(absolute(dest))) == 0, "could not open browser")
+                check(run_command(choose(host_target().starts_with("linux"), "xdg-open ", choose(host_target().starts_with("windows"), "start ", "open ")) + shell(absolute(dest))) == 0, "could not open browser")
         print dest

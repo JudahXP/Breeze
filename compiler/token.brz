@@ -6,7 +6,7 @@ class Line:
     words: list<text>
 
 let lines: list<Line> = []
-let loaded: map<text,bool> = {}
+let loaded: map<text, bool> = { }
 let current = 0
 let at = 0
 let target = "native"
@@ -15,7 +15,7 @@ let mode = ""
 
 let quote = "\""
 let slash = "\\"
-let buffers: map<text,text> = {}
+let buffers: map<text, text> = { }
 
 fn check(ok: bool, reason: text):
     if not ok:
