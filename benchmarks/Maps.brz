@@ -1,0 +1,11 @@
+on start:
+    let scores: map<text, int> = { }
+    let i: int = 0
+    while i < 4096:
+        scores["id" + str(i)] = i
+        i += 1
+    let sum: int = 0
+    for key in scores.keys():
+        repeat 16 times:
+            sum += scores[key]
+    print sum

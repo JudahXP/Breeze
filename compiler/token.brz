@@ -1,5 +1,6 @@
 # Source spans are retained across recursive imports.
 class Line:
+    original: text
     file: text
     row: number
     depth: number
@@ -23,7 +24,16 @@ fn check(ok: bool, reason: text):
         if current < lines.length:
             let line = lines[current]
             where = line.file + ": line " + str(line.row) + ": "
-        fail(where + reason)
+        let detail = ""
+        if mode != "lsp" and current < lines.length:
+            let source = lines[current]
+            if source.original != "":
+                detail = "\n    " + source.original
+                if reason.starts_with("expected ") and reason.contains(", got "):
+                    detail = detail + "\n    BZ1002  Check the declared type and the value being passed."
+                if reason.starts_with("unknown variable "):
+                    detail = detail + "\n    BZ1003  Check the spelling or declare the variable with let."
+        fail(where + reason + detail)
 
 fn word(pos: number) -> text:
     let result = ""

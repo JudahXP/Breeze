@@ -92,7 +92,7 @@ fn declare(name: text, ty: text, code: text, top: bool):
             header.push(slot + " = global " + llvm_type(ty) + " zeroinitializer")
             if llvm_type(ty) == "ptr":
                 header.push("@root_" + name + " = private constant ptr " + slot)
-                let _registered = ins("call ptr @root(ptr " + slot + ")")
+                let _registered = raw_ins("call ptr @root(ptr " + slot + ")")
         else:
             header.push(choose(target == "unity", "public " + cs_type(ty), "let") + " " + slot + ";")
     else:
@@ -109,6 +109,24 @@ fn declare(name: text, ty: text, code: text, top: bool):
             binding_code = value_copy(ty, code)
     store(slot, binding_code)
 
+fn packed_kind(ty: text) -> text:
+    let result = ""
+    if target == "native" and machine != "wasm":
+        if ty == "list<int>" or ty == "list<long>" or ty == "list<byte>" or ty == "list<char>":
+            result = "int"
+        if ty == "list<float>" or ty == "list<double>" or ty == "list<number>":
+            result = "real"
+    return result
+
+fn new_collection(mapping: bool, ty: text, empty: list<text>) -> text:
+    let kind = packed_kind(ty)
+    let result = ""
+    if kind != "" and not mapping:
+        result = ins("call ptr @br_packed(i32 " + choose(kind == "int", "1", "2") + ")")
+    else:
+        result = runtime(choose(mapping, "map", "list"), empty)
+    return result
+
 fn collection(opening: text, hint: text) -> Value:
     let mapping = opening == "{"
     let close = choose(mapping, "}", "]")
@@ -122,7 +140,7 @@ fn collection(opening: text, hint: text) -> Value:
     let result = ""
     if target == "native":
         let empty: list<text> = []
-        result = runtime(choose(mapping, "map", "list"), empty)
+        result = new_collection(mapping, ty, empty)
     while peek() != close:
         let key = ""
         if mapping:
@@ -259,7 +277,16 @@ fn call_node(name: text, receiver: Value) -> Value:
         if (mode == "check" or mode == "lsp") and (name == "move" or name == "rotate"):
             code = "null"
         else:
-            code = external(actual, params, member)
+            let packed = packed_kind(base)
+            if name == "push" and packed != "" and member:
+                let scalar_type = choose(packed == "int", "i64", "double")
+                emit("  call void @br_push_" + packed + "(ptr " + params[0] + ", " + scalar_type + " " + unbox(params[1], scalar_type) + ")")
+            else:
+                if name == "slice" and gc_enabled and member and params[1].starts_with("!i64:") and params[2].starts_with("!i64:"):
+                    code = ins("call ptr @br_slice(ptr " + params[0] + ",i64 " + unbox(params[1], "i64") + ",i64 " + unbox(params[2], "i64") + ")")
+                    propagate()
+                else:
+                    code = external(actual, params, member)
     else:
         if foreign.has(key):
             code = c_call(key, params)
@@ -336,11 +363,24 @@ fn property(receiver: Value, name: text) -> Value:
             if target == "native":
                 result.base = x
                 result.key = literal(name, "text")
-                code = runtime("field", [x, result.key])
+                if gc_enabled and member_offsets.has(key):
+                    code = ins("call ptr @br_member(ptr " + x + ",i64 " + member_offsets[key] + ",ptr " + result.key + ")")
+                else:
+                    code = runtime("field", [x, result.key])
     if target == "native":
         propagate()
     result.code = code
     return result
+
+fn numeric_read(ty: text, obj: text, key: text) -> text:
+    let packed = packed_kind(ty)
+    let t = choose(packed == "int", "i64", "double")
+    let read = ins("call " + t + " @br_read_" + packed + "(ptr " + obj + ", double " + unbox(key, "double") + ")")
+    propagate()
+    let code = raw(t, read)
+    if ty == "list<number>":
+        code = unbox(code, "ptr")
+    return code
 
 fn index_at(obj: Value, index: Value) -> Value:
     let ty = obj.kind
@@ -359,7 +399,11 @@ fn index_at(obj: Value, index: Value) -> Value:
             if peek() == "=" or peek() == "to":
                 val.code = "null"
             else:
-                val.code = external("get", [obj.code, key], false)
+                let packed = packed_kind(ty)
+                if packed != "":
+                    val.code = numeric_read(ty, obj.code, key)
+                else:
+                    val.code = external("get", [obj.code, key], false)
     return val
 
 fn primary(hint: text) -> Value:
@@ -446,12 +490,22 @@ fn primary(hint: text) -> Value:
             node = index_at(node, idx)
     return node
 
+# Only fuse a side-effect-free local slice with an immediately preceding
+# string concatenation. Chained methods and computed bounds use normal lowering.
+fn local_is(offset: number, ty: text) -> bool:
+    let key = word(at + offset)
+    return locals.has(key) and locals[key] == ty
+
+fn inline_slice() -> bool:
+    return local_is(0, "text") and word(at + 1) == "." and word(at + 2) == "slice" and word(at + 3) == "(" and local_is(4, "int") and word(at + 5) == "," and local_is(6, "int") and word(at + 7) == ")" and word(at + 8) != "." and word(at + 8) != "[" and priority(word(at + 8)) <= 4
+
 fn expression(minimum: number, hint: text) -> Value:
     let node = primary(hint)
     while priority(peek()) >= minimum:
         let op = take()
         if target == "native" and (op == "and" or op == "or"):
             let id = unique()
+            typed_slots["%b_short_" + id] = "i1"
             let slot = local_slot("short_" + id)
             store(slot, node.code)
             branch(node.code, choose(op == "and", "rhs", "end") + id, choose(op == "and", "end", "rhs") + id)
@@ -462,6 +516,14 @@ fn expression(minimum: number, hint: text) -> Value:
             mark_block("end" + id)
             node = Value("bool", load(slot))
         else:
-            let right = expression(priority(op) + 1, node.kind)
-            node = binary(node, op, right)
+            if gc_enabled and op == "+" and node.kind == "text" and inline_slice():
+                let src = lookup(peek())
+                let start = lookup(word(at + 4))
+                let finish = lookup(word(at + 6))
+                at += 8
+                node = Value("text", ins("call ptr @br_prefix(ptr " + node.code + ",ptr " + src.code + ",i64 " + unbox(start.code, "i64") + ",i64 " + unbox(finish.code, "i64") + ")"))
+                propagate()
+            else:
+                let right = expression(priority(op) + 1, node.kind)
+                node = binary(node, op, right)
     return node

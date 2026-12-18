@@ -35,7 +35,7 @@ fn c_call(name: text, params: list<text>) -> text:
         let code = params[index]
         let ty = c_type(kind)
         if ty == "ptr":
-            code = ins("call ptr @br_cstr(ptr " + code + ")")
+            code = raw_ins("call ptr @br_cstr(ptr " + code + ")")
         else:
             if ty == "i32":
                 code = ins("trunc i64 " + unbox(code, "i64") + " to i32")
@@ -49,7 +49,7 @@ fn c_call(name: text, params: list<text>) -> text:
     if ret == "void":
         emit("  " + call)
     else:
-        result = ins(call)
+        result = raw_ins(call)
         if ret == "ptr":
             result = ins("call ptr @br_string(ptr " + result + ")")
         if ret == "i32":

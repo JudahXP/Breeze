@@ -7,3 +7,14 @@ fn last<T>(items: list<T>) -> T?:
     if items.length > 0:
         return items[items.length - 1]
     return none
+
+# Construct an indexed buffer. Reference elements share the same initial value.
+fn filled<T>(size: int, initial: T) -> list<T>:
+    if size < 0:
+        throw "negative buffer length"
+    let buffer: list<T> = []
+    let i: int = 0
+    while i < size:
+        buffer.push(initial)
+        i += 1
+    return buffer

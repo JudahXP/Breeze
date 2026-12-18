@@ -1,0 +1,11 @@
+on start:
+    let points: list<int> = []
+    let i: int = 0
+    while i < 200000:
+        points.push(i)
+        i += 1
+    let total: int = 0
+    while i > 0:
+        i -= 1
+        total += points[i]
+    print total

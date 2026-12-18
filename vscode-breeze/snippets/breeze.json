@@ -106,5 +106,30 @@
     "body": [
       "const ${1:MAX}: ${2:int} = ${3:10}"
     ]
+  },
+  "Native memory statistics": {
+    "prefix": "gcstats",
+    "body": [
+      "import \"std/memory\"",
+      "",
+      "on start:",
+      "    print memory_usage()",
+      "    print collection_count()"
+    ]
+  },
+  "Numeric buffer": {
+    "prefix": "buffer",
+    "body": [
+      "let ${1:scores} = filled<${2:int}>(${3:100}, ${4:0})"
+    ],
+    "description": "Requires import \"std/collections\""
+  },
+  "Reproducible random stream": {
+    "prefix": "rng",
+    "body": [
+      "let ${1:rng} = RandomStream(${2:42})",
+      "print ${1}.next_int()"
+    ],
+    "description": "Requires import \"std/random\""
   }
 }

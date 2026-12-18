@@ -1,5 +1,13 @@
 # Breeze changelog
 
+## v0.8.0
+
+- Indexed larger native maps while retaining key order. Added packed numeric lists, a fast path for known member offsets and fused text slicing with prefix concatenation.
+- Added tracing at allocation-sensitive loops, including suspended tasks and callbacks, plus [native memory controls](docs/performance.md) and [RuntimeDemo](examples/RuntimeDemo.brz).
+- Added optional `--lto`, simpler scalar loops, source-context diagnostics, module completions and VS Code snippets.
+- Expanded the standard library with seeded random streams, filled buffers, a stopwatch, tweening, color, collision, keyboard, system, process and HTTP helpers.
+- Added [reproducible benchmarks](benchmarks/run.py), native Linux and Windows CI jobs and collector stress checks.
+
 ## v0.7.0
 
 - Added native scalar types, constants, tuple destructuring, structs, single-parameter generics, interfaces, inheritance and callbacks.

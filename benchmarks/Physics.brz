@@ -1,0 +1,18 @@
+# Fixed-point gravity and floor bounces across 1000 frames.
+on start:
+    let checksum: int = 0
+    let body: int = 0
+    while body < 1000:
+        let height: int = body + 100
+        let speed: int = 0
+        let frame: int = 0
+        while frame < 1000:
+            speed -= 1
+            height += speed
+            if height <= 0:
+                height = 0
+                speed = 30
+            frame += 1
+        checksum += height
+        body += 1
+    print checksum

@@ -1,0 +1,5 @@
+fn os_name() -> text:
+    return host_target().split("-")[0]
+
+fn architecture() -> text:
+    return host_target().split("-")[1]

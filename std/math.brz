@@ -8,3 +8,9 @@ fn clamp(value: number, lo: number, hi: number) -> number:
 
 fn lerp(a: number, b: number, t: number) -> number:
     return a + (b - a) * t
+
+fn smoothstep(lo: number, hi: number, x: number) -> number:
+    if hi <= lo:
+        throw "expected ascending edges"
+    let t = clamp((x - lo) / (hi - lo), 0, 1)
+    return t * t * (3 - 2 * t)

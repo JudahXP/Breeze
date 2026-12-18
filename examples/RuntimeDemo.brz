@@ -1,0 +1,19 @@
+import "std/memory"
+import "std/collections"
+import "std/random"
+import "std/time"
+
+on start:
+    let clock = Stopwatch()
+    let rng = RandomStream(123)
+    let scores = filled<int>(1000, 0)
+    set_gc_threshold(4096)
+    let i: int = 0
+    while i < 100000:
+        scores[i % 1000] += rng.next_int() % 10
+        i += 1
+    print "First score: " + str(scores[0])
+    print "Elapsed ms: " + str(clock.milliseconds())
+    print "Collections: " + str(collection_count())
+    print "Cells reclaimed now: " + str(collect())
+    print "Allocated cell bytes: " + str(memory_usage())

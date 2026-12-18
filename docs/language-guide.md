@@ -120,7 +120,7 @@ every 2 seconds:
 
 - Declare a top-level `async fn`. Use `spawn` for an independent invocation or `await` for its result. Events can also use `wait` and `await`. Supported units include `ms`, `seconds` and `minutes`.
 - `every` takes a positive literal interval. It first runs after that interval. `stop_timers()` ends all repeating timers. A console program stays alive while tasks or timers remain.
-- Native workers share a serialized Breeze heap. Timed waits, file reads and HTTP transfers release the execution lock. A CPU-heavy loop can still hold up other tasks. Yield with a wait or split work across updates. Keep window drawing on the main thread. Collection is deferred while native tasks retain live references.
+- Native workers share a serialized Breeze heap. Timed waits, file reads and HTTP transfers release the execution lock. A CPU-heavy loop can still hold up other tasks. Yield with a wait or split work across updates. Keep window drawing on the main thread. Suspended tasks keep their arguments and tracked frames alive across collection.
 - Use `await read_file_async(path)`, `await http_get(url)` or `await http_post(url, data, type)` inside an event or async function. The HTML exporter uses promises and fetch, and Unity uses Tasks. Browser file paths resolve as URLs. The direct Wasm target currently excludes async tasks.
 
 ## Data and control flow
@@ -215,7 +215,7 @@ Put a file named `breeze.toml` in your project directory and run `brz build` or 
 
 ```toml
 name = "Arena"
-version = "0.7.0"
+version = "0.8.0"
 entry = "Game.brz"
 target = "web"
 ```
@@ -228,13 +228,21 @@ The compiler embeds these [Breeze modules](../std/). Import them without the fil
 
 | Import | Functions |
 |---|---|
-| `std/math` | `clamp(value, lo, hi)`, `lerp(a, b, t)` |
-| `std/time` | `elapsed(started)` since an earlier `seconds()` reading |
-| `std/random` | `random_int(lo, exclusive)` for a nonempty integer range |
+| `std/memory` | Native [collection controls and cell counters](performance.md#native-garbage-collection) |
+| `std/animation` | `tween(start, finish, time, duration)` with smooth easing |
+| `std/color` | `rgb(red, green, blue)` returns a hex string for channels 0–255 |
+| `std/physics` | `overlaps(x, y, w, h, other_x, other_y, other_w, other_h)` tests rectangles |
+| `std/input` | `key_axis("a", "d")` returns −1, 0 or 1 |
+| `std/os` | Native `os_name()` and `architecture()` |
+| `std/process` | `run_checked(command)` throws for nonzero exit status. Only pass trusted commands |
+| `std/http` | Re-exports `std/net` and adds `http_ok(response)` and `post_json(url, payload)` |
+| `std/math` | `smoothstep(lo, hi, x)`, `clamp(value, lo, hi)`, `lerp(a, b, t)` |
+| `std/time` | `Stopwatch()` with `.reset()` and `.milliseconds()`, plus `elapsed(started)` since an earlier `seconds()` reading |
+| `std/random` | `RandomStream(seed).next_int()` for seeds 1–2147483646, plus `random_int(lo, exclusive)` for a nonempty integer range |
 | `std/json` | Structured parsing, typed getters and serialization |
 | `std/net` | HTTP responses, raw sockets and WebSocket clients |
 
-Additional bundled modules include `std/fs` (read_or), `std/path` (path_join and basename), `std/string` (blank and repeat_text), `std/collections` (first and last), `std/async` (delay), `std/log` (info and warning) and `std/testing` (expect).
+Additional bundled modules include `std/fs` (read_or), `std/path` (path_join and basename), `std/string` (blank and repeat_text), `std/collections` (first, last and `filled<T>(size, initial)`), `std/async` (delay), `std/log` (info and warning) and `std/testing` (expect).
 
 ### Text and system calls
 
@@ -421,7 +429,7 @@ Native games using these calls use SDL2, SDL2_image, SDL2_ttf and OpenGL 2.1. HT
 1. [Import and lexing](../compiler/lexer.brz) load each file once and retain file and line positions. [Declaration scanning](../compiler/typechecker.brz) records function signatures, types, fields, events and payloads before checking bodies.
 2. [Expression parsing](../compiler/parser.brz) constructs typed expression nodes and lowers them as it parses. [Statement generation](../compiler/statements.brz) handles control flow, matching and recovery. The compiler uses a single pass over bodies with immediate lowering instead of retaining a full syntax tree.
 3. [LLVM emission](../compiler/codegen_llvm.brz) produces direct function calls, numeric instructions, branches and runtime calls. Clang optimizes and links the resulting .ll with the embedded [C runtime](../runtime/breeze_rt.c) and the selected [SDL/OpenGL](../runtime/graphics.h) or [Cocoa](../runtime/window.m) bindings. The compiler writes these resources into a private temporary directory for linking. The [operation list](../runtime/ops.def) defines the ABI shared by the runtime and compiler.
-4. The native runtime stores values in an arena of pages. At the end of each game frame or language-server request it traces globals and recycles unreachable cells, including cycles. Console programs release the arena at exit. Long, allocation-heavy console loops can retain substantial memory until then. Maps use linear lookup. Native string lengths and indexing count UTF-8 bytes.
+4. The native runtime recycles cells at allocation-sensitive loop boundaries, game frames and editor requests. It traces live references, including cyclic graphs. Maps use a hash index from 12 entries. See [performance and memory](performance.md) for the storage model and tuning guidance. Native string lengths and indexing count UTF-8 bytes.
 5. [Web](../compiler/codegen_web.brz) and [Unity](../compiler/codegen_unity.brz) use the same front end with embedded export templates. The [language server](../compiler/lsp.brz) uses the same compiler and communicates over stdio.
 
 This preview has regression coverage for the original games and language examples. It does not guarantee every possible 0.3 program. The checker has limited control-flow analysis, including narrowing of optional references. Prefer explicit types for empty collections, distinct local names and simple matches. Some malformed input can still reach the target compiler.

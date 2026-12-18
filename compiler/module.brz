@@ -1,5 +1,7 @@
 let declaration_start = ""
 fn begin_fn(name: text, sig: Signature, ctor: bool):
+    gc_slots = 0
+    gc_enabled = target == "native" and machine != "wasm"
     owner = sig.owner
     locals = { }
     slots = { }
@@ -45,12 +47,12 @@ fn begin_fn(name: text, sig: Signature, ctor: bool):
 
 fn finish_fn(result: text):
     if target == "native":
-        emit("  ret " + result_ir + " " + choose(result_ir == "ptr", result, "zeroinitializer"))
+        emit(gc_exit() + "  ret " + result_ir + " " + choose(result_ir == "ptr", result, "zeroinitializer"))
         mark_block("error")
-        emit("  ret " + result_ir + " zeroinitializer")
+        emit(gc_exit() + "  ret " + result_ir + " zeroinitializer")
     header.push(declaration_start)
-    header.push(join_text(prologue, "\n"))
-    header.push(join_text(output, "\n"))
+    header.push(gc_entry() + join_text(prologue, "\n"))
+    header.push(gc_body())
     header.push("}")
 
 fn factory(name: text):
@@ -75,10 +77,13 @@ fn factory(name: text):
     if contracts.has(name):
         parents.push(contracts[name])
     let declaration = choose(structs.has(name), "public struct ", "public class ") + name + choose(parents.length > 0, " : " + join_text(parents, ", "), "") + " {\n"
+    let offset = choose(bases.has(name) or contracts.has(name), "2", "0")
     while depth() > 0:
         if depth() == 1 and peek() != "fn" and peek() != "function" and peek() != "init":
             let _skip = eat("let")
             let field = ident()
+            member_offsets[name + "." + field] = offset
+            offset = str(decimal(offset) + 2)
             need(":")
             let ty = typename()
             let val = "null"
@@ -98,7 +103,7 @@ fn factory(name: text):
                     val = choose(mapping, "new Map()", "[]")
                     if target == "native":
                         let empty2: list<text> = []
-                        val = runtime(choose(mapping, "map", "list"), empty2)
+                        val = new_collection(mapping, ty, empty2)
                     if target == "unity":
                         val = "new " + cs_type(ty) + "()"
                 if ty == "vec2" or ty == "vec3":
@@ -124,13 +129,18 @@ fn factory(name: text):
     if target == "unity":
         header.push(declaration + "}")
 
+let member_offsets: map<text, text> = { }
+
 fn generate():
+    member_offsets = { }
     prepare_tasks()
     prepare_types()
     scan()
     validate_contracts()
     if target == "native":
         header.push("declare ptr @br_lambda(ptr,ptr)\ndeclare ptr @br_apply(ptr,ptr)\ndeclare ptr @br_transform(ptr,ptr,i1)\ndeclare ptr @br_copy(ptr)\ndeclare ptr @br_stack(ptr,ptr)\ndeclare ptr @br_cstr(ptr)\ndeclare ptr @br_string(ptr)\ndeclare i64 @br_int(ptr)\ndeclare ptr @br_integer(i64)\ndeclare i64 @br_divisor(i64,i64)\ndeclare i8 @br_byte(ptr,i64)\ndeclare void @br_trace(ptr)\ndeclare ptr @rt(i32,ptr,ptr,ptr,ptr,ptr,ptr)\ndeclare i64 @br_size(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare ptr @br_items(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare double @br_float(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare ptr @br_num(double)\ndeclare ptr @br_bool(i1) nounwind memory(none)\ndeclare i1 @truth(ptr nocapture readonly) nounwind memory(argmem: read)\ndeclare ptr @root(ptr)\n@br_error = external global ptr")
+        if machine != "wasm":
+            header.push("declare ptr @br_member(ptr,i64,ptr)\ndeclare ptr @br_prefix(ptr,ptr,i64,i64)\ndeclare ptr @br_slice(ptr,i64,i64)\ndeclare ptr @br_packed(i32)\ndeclare void @br_push_int(ptr,i64)\ndeclare void @br_push_real(ptr,double)\ndeclare i64 @br_read_int(ptr,double)\ndeclare double @br_read_real(ptr,double)\ndeclare void @br_enter(ptr,i64)\ndeclare void @br_leave(ptr)\ndeclare void @br_poll()")
     if tasks and target == "native":
         header.push("declare void @br_wait(double)\ndeclare void @br_submit(ptr,ptr,double,i1)\ndeclare void @br_stop()")
     let start = Signature()

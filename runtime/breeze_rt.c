@@ -1,6 +1,5 @@
 #define _GNU_SOURCE 1
-// Breeze native value ABI. A process arena is swept at frame boundaries.
-// Only slots registered by br_init survive the sweep, including object cycles.
+// Native ABI. Collect at compiler safe points, never inside an allocation.
 #include <ctype.h>
 #include <limits.h>
 #include <math.h>
@@ -23,7 +22,10 @@ struct Cell {
   V next;
   int type, mark;
   double x;
-  int64_t integer;
+  union {
+    int64_t integer;
+    size_t *index; // MAP only. Slots contain insertion-order offsets plus one.
+  };
   char *s;
   size_t n;
   union {
@@ -38,6 +40,7 @@ struct Cell {
     } view;
   };
   bool borrowed, stack_value;
+  unsigned char packed; // LIST numeric element kind + 1, or zero for references
 };
 static V arena, **roots;
 // Batch small allocations into pages. Sweep unreachable cells onto a freelist.
@@ -66,7 +69,13 @@ static V cli;
 static bool streaming;
 extern V event_packet(V);
 
+static size_t active_cells, allocations, collections, gc_floor = 262144,
+                                                      gc_due = 262144;
+static size_t peak_cells, last_freed;
 static V create(int kind) {
+  allocations++;
+  if (++active_cells > peak_cells)
+    peak_cells = active_cells;
   V v = reusable;
   if (v) {
     reusable = v->next;
@@ -91,24 +100,78 @@ V root(V *slot) {
   roots[nroots++] = slot;
   return NULL;
 }
+// The compiler allocates one record per live native invocation. Links are
+// bidirectional because a waiting task may resume before another task exits.
+typedef struct Frame {
+  struct Frame *prev, *next;
+  size_t count;
+  V slots[];
+} Frame;
+static Frame *frames_gc;
+void br_enter(Frame *f, size_t count) {
+  f->prev = NULL;
+  f->next = frames_gc;
+  if (frames_gc)
+    frames_gc->prev = f;
+  frames_gc = f;
+  f->count = count;
+  memset(f->slots, 0, count * sizeof(V));
+}
+void br_leave(Frame *f) {
+  if (f->prev)
+    f->prev->next = f->next;
+  else
+    frames_gc = f->next;
+  if (f->next)
+    f->next->prev = f->prev;
+}
+static V *pending;
+static size_t pending_n, pending_cap;
 static void mark(V v) {
   if (!v || v->mark)
     return;
   v->mark = 1;
-  if (v->type == TEXT) {
-    if (v->borrowed)
-      mark(v->view.parent);
-    return;
+  if (pending_n == pending_cap) {
+    pending_cap = pending_cap ? pending_cap * 2 : 256;
+    pending = realloc(pending, pending_cap * sizeof(V));
+    if (!pending)
+      abort();
   }
-  for (size_t i = 0; i < v->n; i++)
-    mark(v->data[i]);
+  pending[pending_n++] = v;
 }
+#ifdef BR_TASKS
+static void mark_jobs(void);
+#endif
 static void collect(bool all) {
+  size_t before = active_cells;
   if (!all) {
     mark(cli);
     mark(br_error);
+#ifdef BR_TASKS
+    mark_jobs();
+#endif
     for (size_t i = 0; i < nroots; i++)
       mark(*roots[i]);
+    for (Frame *f = frames_gc; f; f = f->next)
+      for (size_t i = 0; i < f->count; i++)
+        mark(f->slots[i]);
+    // Iterative traversal also handles deep or cyclic graphs. Stack records
+    // are outside the arena, so reset their mark explicitly after tracing.
+    for (size_t i = 0; i < pending_n; i++) {
+      V v = pending[i];
+      if (v->type == TEXT) {
+        if (v->borrowed)
+          mark(v->view.parent);
+      } else if (!v->packed) {
+        for (size_t j = 0; j < v->n; j++)
+          mark(v->data[j]);
+      }
+    }
+    while (pending_n) {
+      V v = pending[--pending_n];
+      if (v->stack_value)
+        v->mark = 0;
+    }
   }
   V *p = &arena;
   while (*p) {
@@ -118,6 +181,9 @@ static void collect(bool all) {
       p = &v->next;
     } else {
       *p = v->next;
+      active_cells--;
+      if (v->type == MAP)
+        free(v->index);
       if (v->type != TEXT)
         free(v->data);
       if (v->s && v->s != v->small && !v->borrowed)
@@ -126,6 +192,14 @@ static void collect(bool all) {
       reusable = v;
     }
   }
+  collections++;
+  last_freed = before - active_cells;
+  allocations = 0;
+  gc_due = active_cells > gc_floor ? active_cells : gc_floor;
+}
+void br_poll(void) {
+  if (allocations >= gc_due)
+    collect(false);
 }
 static V num(double x) {
   V v = create(NUM);
@@ -237,6 +311,28 @@ static V slice_text(V a, size_t from, size_t n) {
   return v;
 }
 size_t br_size(V v) { return v->n; }
+static V br_concat_bytes(V a, const char *suffix, size_t m) {
+  size_t n = a->n;
+  if (m >= SIZE_MAX - n)
+    abort();
+  V v = create(TEXT);
+  v->n = n + m;
+  v->s = v->n < sizeof(v->small) ? v->small : malloc(v->n + 1);
+  memcpy(v->s, a->s, n);
+  memcpy(v->s + n, suffix, m);
+  v->s[v->n] = 0;
+  return v;
+}
+V br_prefix(V prefix, V s, int64_t from, int64_t to) {
+  if (from < 0 || to < from || (uint64_t)to > s->n)
+    return error("invalid slice");
+  return br_concat_bytes(prefix, s->s + from, to - from);
+}
+V br_slice(V s, int64_t from, int64_t to) {
+  if (from < 0 || to < from || (uint64_t)to > s->n)
+    return error("invalid slice");
+  return slice_text(s, from, to - from);
+}
 V *br_items(V v) { return v->data; }
 static void reserve(V v, size_t n) {
   if (n <= v->cap)
@@ -249,14 +345,76 @@ static void reserve(V v, size_t n) {
   v->data = next;
   v->cap = n;
 }
+// Numeric lists keep contiguous int64_t or double storage. Box only when
+// crossing into generic operations. A list from older IR can still be boxed.
+enum { PACK_INT = 1, PACK_REAL = 2 };
+_Static_assert(sizeof(V) == sizeof(double) && sizeof(V) == sizeof(int64_t),
+               "Breeze native requires a 64-bit host");
+V br_packed(int kind) {
+  V v = create(LIST);
+  v->packed = kind;
+  return v;
+}
+static V item_at(V v, size_t i) {
+  if (v->packed == PACK_INT)
+    return br_integer(((int64_t *)v->data)[i]);
+  if (v->packed == PACK_REAL)
+    return num(((double *)v->data)[i]);
+  return v->data[i];
+}
+static void put_item(V v, size_t i, V x) {
+  if (v->packed == PACK_INT)
+    ((int64_t *)v->data)[i] = br_int(x);
+  else if (v->packed == PACK_REAL)
+    ((double *)v->data)[i] = br_float(x);
+  else
+    v->data[i] = x;
+}
+static bool valid_index(V v, double i) {
+  if (i >= 0 && i < v->n && i == floor(i))
+    return true;
+  error("list index out of bounds");
+  return false;
+}
+int64_t br_read_int(V v, double i) {
+  if (!valid_index(v, i))
+    return 0;
+  return v->packed == PACK_INT ? ((int64_t *)v->data)[(size_t)i]
+                               : br_int(item_at(v, i));
+}
+double br_read_real(V v, double i) {
+  if (!valid_index(v, i))
+    return 0;
+  return v->packed == PACK_REAL ? ((double *)v->data)[(size_t)i]
+                                : br_float(item_at(v, i));
+}
 V br_copy(V src);
 static V push(V v, V x) {
-  if(x && x->stack_value)x=br_copy(x);
+  if (x && x->stack_value)
+    x = br_copy(x);
   if (v->n == v->cap) {
     reserve(v, v->cap ? v->cap * 2 : 8);
   }
-  v->data[v->n++] = x;
+  put_item(v, v->n++, x);
   return v;
+}
+void br_push_int(V v, int64_t n) {
+  if (v->packed != PACK_INT) {
+    push(v, br_integer(n));
+    return;
+  }
+  if (v->n == v->cap)
+    reserve(v, v->cap ? 2 * v->cap : 8);
+  ((int64_t *)v->data)[v->n++] = n;
+}
+void br_push_real(V v, double x) {
+  if (v->packed != PACK_REAL) {
+    push(v, num(x));
+    return;
+  }
+  if (v->n == v->cap)
+    reserve(v, v->cap ? 2 * v->cap : 8);
+  ((double *)v->data)[v->n++] = x;
 }
 // Value records use caller-owned inline member storage. Copies crossing
 // a return or collection boundary get independent storage in the arena.
@@ -264,8 +422,11 @@ V br_stack(void *storage, V src) {
   if (!src)
     return NULL;
   V obj = storage;
-  *obj = (struct Cell){
-      .type = MAP, .stack_value = true, .n = src->n, .cap = src->n, .data = (V *)(obj + 1)};
+  *obj = (struct Cell){.type = MAP,
+                       .stack_value = true,
+                       .n = src->n,
+                       .cap = src->n,
+                       .data = (V *)(obj + 1)};
   if (src->n)
     memcpy(obj->data, src->data, src->n * sizeof(V));
   return obj;
@@ -274,7 +435,10 @@ V br_copy(V src) {
   if (!src)
     return NULL;
   V obj = create(MAP);
-  reserve(obj, src->n);
+  size_t cap = 8;
+  while (cap < src->n)
+    cap *= 2;
+  reserve(obj, cap);
   obj->n = src->n;
   if (src->n)
     memcpy(obj->data, src->data, src->n * sizeof(V));
@@ -292,17 +456,24 @@ V br_apply(V fn, V arg) {
   return ((Callback)(intptr_t)fn->integer)(fn->data[0], arg);
 }
 V br_transform(V list, V fn, bool filter) {
-  V result = create(LIST);
+  V result = br_packed(filter ? list->packed : 0);
+  // A callback can allocate, yield or explicitly collect.
+  _Alignas(Frame) unsigned char storage[sizeof(Frame) + 2 * sizeof(V)];
+  Frame *scope = (Frame *)storage;
+  br_enter(scope, 2);
+  scope->slots[0] = result;
   size_t count = list->n;
   reserve(result, count);
   for (size_t i = 0; i < count && i < list->n; i++) {
-    V item = list->data[i], value = br_apply(fn, item);
+    V item = scope->slots[1] = item_at(list, i);
+    V value = br_apply(fn, item);
     if (br_error)
-      return NULL;
+      break;
     if (!filter || truth(value))
       push(result, filter ? item : value);
   }
-  return result;
+  br_leave(scope);
+  return br_error ? NULL : result;
 }
 static bool eq(V a, V b) {
   if (a == b)
@@ -319,8 +490,50 @@ static bool eq(V a, V b) {
     return strcmp(a->s, b->s) == 0;
   return (a->type == NUM || a->type == BBOOL) && a->x == b->x;
 }
+// Preserve insertion order for keys(), snapshots and deterministic codegen.
+// Small records use a scan. Larger maps keep a separate open-addressed index.
+enum { HASH_MIN = 12 };
+static uint64_t key_hash(V k) {
+  if (!k)
+    return 0;
+  uint64_t h = 14695981039346656037ULL;
+  if (k->type == TEXT || k->type == TAG) {
+    size_t n = k->type == TEXT ? k->n : strlen(k->s);
+    for (size_t i = 0; i < n; i++)
+      h = (h ^ (unsigned char)k->s[i]) * 1099511628211ULL;
+  } else {
+    // eq accepts mixed integers/doubles and signed zero.
+    double d = k->x == 0 ? 0 : k->x;
+    memcpy(&h, &d, sizeof h);
+  }
+  h ^= h >> 33;
+  h *= UINT64_C(0xff51afd7ed558ccd);
+  return h ^ (h >> 33);
+}
+static size_t bucket(V map, V key) {
+  size_t mask = map->cap - 1, at = key_hash(key) & mask;
+  while (map->index[at] && !eq(map->data[map->index[at] - 1], key))
+    at = (at + 1) & mask;
+  return at;
+}
+static void reindex(V map) {
+  free(map->index);
+  map->index = NULL;
+  if (map->n < 2 * HASH_MIN || map->stack_value)
+    return;
+  // Map capacity is twice the maximum key count and a power of two.
+  map->index = calloc(map->cap, sizeof(size_t));
+  if (!map->index)
+    abort();
+  for (size_t i = 0; i < map->n; i += 2)
+    map->index[bucket(map, map->data[i])] = i + 1;
+}
 static long indexof(V v, V k) {
   if (v->type == MAP) {
+    if (v->index) {
+      size_t offset = v->index[bucket(v, k)];
+      return offset ? (long)offset : -1;
+    }
     for (size_t i = 0; i < v->n; i += 2)
       if (eq(v->data[i], k))
         return i + 1;
@@ -329,6 +542,14 @@ static long indexof(V v, V k) {
   if (!k || k->x < 0 || k->x >= v->n || k->x != floor(k->x))
     return -1;
   return (long)k->x;
+}
+// The offset is a hint. Verify it before using it so inheritance and
+// foreign records with a different member order keep name-based semantics.
+V br_member(V v, size_t pos, V key) {
+  if (pos + 1 < v->n && eq(v->data[pos], key))
+    return v->data[pos + 1];
+  long i = indexof(v, key);
+  return i < 0 ? NULL : v->data[i];
 }
 static V join(V v, const char *sep) {
   size_t len = 1, sl = strlen(sep);
@@ -499,6 +720,24 @@ enum Opcode {
 #include "net.h"
 #endif
 V rt(int op, V a, V b, V c, V d, V e, V f) {
+  if (op == BR_gc_cells)
+    return br_integer(active_cells);
+  if (op == BR_gc_peak)
+    return br_integer(peak_cells);
+  if (op == BR_gc_bytes)
+    return br_integer(active_cells * sizeof(struct Cell));
+  if (op == BR_gc_cycles)
+    return br_integer(collections);
+  if (op == BR_gc_reclaim) {
+    collect(false);
+    return br_integer(last_freed);
+  }
+  if (op == BR_gc_limit) {
+    if (br_int(a) <= 0)
+      return error("GC threshold must be positive");
+    gc_floor = gc_due = br_int(a);
+    return NULL;
+  }
   // Literal tags and empty enum variants share the interned text pool.
   if (op == BR_text)
     return literal_string((char *)a);
@@ -509,7 +748,7 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     return audio_op(op, a, b, c);
 #endif
 #ifdef BR_NET
-  if (op >= BR_net_request)
+  if (op >= BR_net_request && op <= BR_ws_recv)
     return net_op(op, a, b, c, d);
 #endif
   if (op == BR_json_quote)
@@ -702,7 +941,7 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
     return NULL;
   }
   if (op == BR_pop)
-    return a->n ? a->data[--a->n] : error("empty list");
+    return a->n ? item_at(a, --a->n) : error("empty list");
   if ((op == BR_get) || (op == BR_field) || (op == BR_has) || (op == BR_put) ||
       (op == BR_erase)) {
     long i = indexof(a, b);
@@ -710,10 +949,17 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
       return br_boolean(i >= 0);
     if (op == BR_put) {
       if (i >= 0)
-        a->data[i] = c;
-      else if (a->type == MAP)
+        put_item(a, i, c);
+      else if (a->type == MAP) {
+        if (a->stack_value)
+          return error("unknown struct field");
+        size_t old = a->cap;
         push(push(a, b), c);
-      else
+        if (a->index && a->cap == old)
+          a->index[bucket(a, b)] = a->n - 1;
+        else if (a->n >= 2 * HASH_MIN)
+          reindex(a);
+      } else
         return error("list index out of bounds");
       return NULL;
     }
@@ -721,6 +967,8 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
       if (i >= 0) {
         memmove(a->data + i - 1, a->data + i + 1, (a->n - i - 1) * sizeof(V));
         a->n -= 2;
+        if (a->index)
+          reindex(a);
       }
       return NULL;
     }
@@ -728,21 +976,32 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
       return (op == BR_get) ? error(a->type == LIST ? "list index out of bounds"
                                                     : "missing index")
                             : NULL;
-    return a->data[i];
+    return item_at(a, i);
   }
   if (op == BR_remove) {
-    for (size_t i = 0; i < a->n; i++)
-      if (eq(a->data[i], b)) {
+    for (size_t i = 0; i < a->n; i++) {
+      bool matches;
+      if (a->packed == PACK_INT) {
+        int64_t n = ((int64_t *)a->data)[i];
+        matches = b->type == INTEGER ? n == b->integer : (double)n == b->x;
+      } else if (a->packed == PACK_REAL) {
+        matches = ((double *)a->data)[i] == b->x;
+      } else {
+        matches = eq(a->data[i], b);
+      }
+      if (matches) {
         a->n--;
         memmove(a->data + i, a->data + i + 1, (a->n - i) * sizeof(V));
         break;
       }
+    }
     return NULL;
   }
   if ((op == BR_keys) || (op == BR_snapshot)) {
     V list = create(LIST);
     reserve(list, a->n);
     if (op == BR_snapshot) {
+      list->packed = a->packed;
       list->n = a->n;
       if (a->n)
         memcpy(list->data, a->data, sizeof(V) * a->n);
@@ -790,13 +1049,7 @@ V rt(int op, V a, V b, V c, V d, V e, V f) {
       return a;
     if (!n)
       return b;
-    V v = create(TEXT);
-    v->n = n + m;
-    v->s = v->n < sizeof(v->small) ? v->small : malloc(v->n + 1);
-    memcpy(v->s, a->s, n);
-    memcpy(v->s + n, b->s, m);
-    v->s[v->n] = 0;
-    return v;
+    return br_concat_bytes(a, b->s, m);
   }
   if (op == BR_add)
     return num(X(a) + X(b));
@@ -915,7 +1168,13 @@ int main(int argc, char **argv) {
   _setmode(_fileno(stdin), _O_BINARY);
   _setmode(_fileno(stdout), _O_BINARY);
 #endif
-  srand((unsigned)(seconds() * 1e6));
+  srand((unsigned)(uint64_t)(seconds() * 1e6));
+  const char *setting = getenv("BRZ_GC_THRESHOLD");
+  if (setting && *setting && strspn(setting, "0123456789") == strlen(setting)) {
+    size_t threshold = strtoull(setting, NULL, 10);
+    if (threshold)
+      gc_floor = gc_due = threshold;
+  }
   cli = create(LIST);
   for (int i = 1; i < argc; i++)
     push(cli, text(argv[i]));
@@ -954,6 +1213,7 @@ int main(int argc, char **argv) {
     return 0;
 #endif
   collect(true);
+  free(pending);
   free(roots);
   while (pages) {
     struct Page *prev = pages->prev;

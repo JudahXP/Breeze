@@ -205,7 +205,7 @@ fn developer_command(argv: list<text>) -> bool:
     if action == "bench":
         benchmark(argv)
     if action == "doctor":
-        print "Breeze 0.7.0   " + host_target()
+        print "Breeze 0.8.0   " + host_target()
         for tool in ["clang", "llc", "wasm-ld", "git", "pkg-config", "sh"]:
             let status = run_command("command -v " + tool + " >/dev/null")
             print tool + choose(status == 0, " available", " missing")

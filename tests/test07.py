@@ -116,7 +116,7 @@ on start:
     assert '338350' in output
     with ThreadingHTTPServer(('127.0.0.1',0),Local) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
-        src.write_text('''import "std/net"
+        src.write_text('''import "std/http"
 let ticking = false
 every 10 ms:
     ticking = true
@@ -124,12 +124,13 @@ every 10 ms:
 on start:
     let response = await http_get("http://127.0.0.1:PORT/")
     print ticking
+    print http_ok(response)
     print response.body
     let data = await read_file_async("sample.brz")
     print data.length > 0
 '''.replace('PORT',str(server.server_port)))
         for options in [[],['--portable']]:
-            assert call('run',src,*options,cwd=directory).splitlines()==['true','ok','true']
+            assert call('run',src,*options,cwd=directory).splitlines()==['true','true','ok','true']
         server.shutdown()
     src.write_text('on start:\n    let s = load_sound("hit.wav")\n    play_sound(s, 0.5)\n')
     (directory/'hit.wav').write_bytes(Path('examples/assets/hit.wav').read_bytes())

@@ -1,0 +1,16 @@
+class Particle:
+    x: int
+    speed: int
+    init(value: int):
+        self.x = value
+        self.speed = 2
+
+on start:
+    let i: int = 0
+    let total: int = 0
+    while i < 50000:
+        let p = Particle(i)
+        p.x += p.speed
+        total += p.x
+        i += 1
+    print total

@@ -1,2 +1,13 @@
 fn elapsed(started: number) -> number:
     return seconds() - started
+
+class Stopwatch:
+    started: number
+    init():
+        self.started = seconds()
+
+    fn reset():
+        self.started = seconds()
+
+    fn milliseconds() -> number:
+        return elapsed(self.started) * 1000

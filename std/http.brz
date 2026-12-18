@@ -1,0 +1,7 @@
+import "std/net"
+
+fn http_ok(response: HttpResponse) -> bool:
+    return response.error == "" and response.status >= 200 and response.status < 300
+
+fn post_json(url: text, payload: text) -> HttpResponse:
+    return http_post(url, payload, "application/json")

@@ -2,7 +2,7 @@
 
 Run these examples from the checkout after building for your platform. Use `brz` in place of `./brz` after installation. Run `brz --help` for usage.
 
-## Install Breeze 0.7
+## Install Breeze 0.8
 
 From an extracted release or checkout, run one command after installing the toolchain for your platform below. No admin access is needed for the installer itself.
 
@@ -57,7 +57,7 @@ From PowerShell in the Breeze folder, run the script. Pass `-MsysRoot D:\msys64`
 
 ### Native targets and optimization
 
-Native builds use `-O3` by default. `--debug` and `-O0` disable optimization and pass `-g` to Clang. Breeze source-level debug mapping is still unavailable. Use `--target auto` for the host, or specify `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. The compiler selects a [triple and data layout](../compiler/targets.brz) for each. Use native toolchains for complete links. Cross-linking also needs the target SDK, linker and any target libraries.
+Native builds use `-O3` by default. For a native executable, `brz build main.brz --lto` requests link-time optimization. It requires an LTO-capable linker. Choose one optimization flag per build. `--debug` and `-O0` disable optimization and pass `-g` to Clang. Breeze source-level debug mapping is still unavailable. Use `--target auto` for the host, or specify `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. The compiler selects a [triple and data layout](../compiler/targets.brz) for each. Use native toolchains for complete links. Cross-linking also needs the target SDK, linker and any target libraries.
 
 ```sh
 ./brz run examples/hello.brz --debug
@@ -109,7 +109,7 @@ The [MiniTokenizer](../examples/MiniTokenizer.brz) recognizes identifiers, integ
 | `brz bench FILE [-- args]` | Compile once, warm up once and report min, median and max of seven timed launches. |
 | `brz doctor` | Inspect tools, pkg-config entries and Clang object support. A successful object probe does not establish that the full SDK is installed. |
 
-The VS Code extension includes updated highlighting and snippets for structs, constants, interfaces, async functions, timers and C declarations. Reload the extension and use the 0.7 compiler for diagnostics and completion.
+Reload the VS Code extension with the 0.8 compiler. Module names appear in completions. Try the `gcstats`, `buffer` and `rng` snippets. The CLI now prints source context and hints for type mismatches (BZ1002) and unknown variables (BZ1003).
 
 ## Create and develop a project
 
@@ -191,6 +191,9 @@ Run `python3 tests/benchmark.py` after building MiniTokenizer. It times one warm
 | 0.5 LLVM, local baseline before the upgrade | 40.91 ms |
 | 0.6 LLVM, local release suite | 36.15 ms |
 | 0.7 LLVM, local release suite | 11.59 ms |
+| 0.8 LLVM, local release suite | 6.37 ms |
+
+The 0.8 clean-export release run measured **6.37 ms**. On the same machine, `brz bench examples/MiniTokenizer.brz` reported **9.49 ms** median including shell invocation and redirection. See [native performance](performance.md) for the separate cross-language comparisons and memory workloads.
 
 The 0.7 release harness measured **11.59 ms**. The standalone `brz bench examples/MiniTokenizer.brz` command measured **15.66 ms** median (15.33 ms minimum and 17.95 ms maximum). Its timing includes shell launch and output redirection. Both runs used 270,400 bytes and 64,900 tokens. The full output matched 0.6 byte for byte. The updated tokenizer scans byte offsets and slices the source at token boundaries. Both compiler and example changed, so this comparison covers the complete workload. Timing depends on the machine and load.
 

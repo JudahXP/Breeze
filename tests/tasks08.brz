@@ -1,0 +1,14 @@
+import "std/memory"
+import "std/testing"
+
+async fn worker(input: text):
+    let result = input + "!"
+    wait 30 ms
+    let _unused = collect()
+    expect(result == "alive 42!", "suspended task")
+    print result
+
+on start:
+    spawn worker("alive " + str(42))
+    wait 10 ms
+    let _unused = collect()

@@ -26,9 +26,48 @@ fn constant(s: text) -> text:
         constants[s] = id
     return constants[s]
 
-fn ins(s: text) -> text:
+# Mirror managed SSA results into fixed slots so a nested call can collect.
+# Each instruction reuses its slot on every iteration. Raw C pointers, list
+# storage and globals' registration handles are never Breeze references.
+let gc_slots = 0
+let gc_enabled = false
+
+fn gc_location() -> text:
+    gc_slots += 1
+    return "getelementptr ptr, ptr %gc, i64 " + str(gc_slots + 2)
+
+fn gc_entry() -> text:
+    let result = ""
+    if gc_enabled and gc_slots > 0:
+        result = "  %gc = alloca [" + str(gc_slots + 3) + " x ptr], align 8\n  call void @br_enter(ptr %gc, i64 " + str(gc_slots) + ")\n"
+    return result
+
+fn gc_exit() -> text:
+    return choose(gc_enabled, "  call void @br_leave(ptr %gc)\n", "")
+
+fn gc_body() -> text:
+    let body = join_text(output, "\n")
+    if gc_enabled and gc_slots == 0:
+        body = body.replace(gc_exit(), "")
+    return body
+
+# A loop containing only scalar IR and read-only byte access cannot
+# allocate. Keep its back edge free for LLVM to simplify and vectorize.
+let potential_allocations = 0
+
+fn raw_ins(s: text) -> text:
+    if s.starts_with("call ") and not s.starts_with("call i8 @br_byte("):
+        potential_allocations += 1
     let name = "%r" + unique()
     emit("  " + name + " = " + s)
+    return name
+
+fn ins(s: text) -> text:
+    let name = raw_ins(s)
+    if gc_enabled and (s.starts_with("call ptr ") or s.starts_with("load ptr,")):
+        let slot = "%keep" + unique()
+        prologue.push("  " + slot + " = " + gc_location())
+        emit("  store ptr " + name + ", ptr " + slot)
     return name
 
 fn runtime(op: text, params: list<text>) -> text:
@@ -66,7 +105,7 @@ fn branch(cond: text, yes: text, no: text):
 
 fn propagate():
     let resume = "ok" + unique()
-    let bad = ins("load ptr, ptr @br_error")
+    let bad = raw_ins("load ptr, ptr @br_error")
     let test = ins("icmp ne ptr " + bad + ", null")
     let location = "generated"
     if current < lines.length:
@@ -83,7 +122,10 @@ fn local_slot(name: text) -> text:
     let slot = "%b_" + name
     if not slots.has(slot):
         slots[slot] = true
-        prologue.push("  " + slot + " = alloca " + slot_kind(slot))
+        if gc_enabled and slot_kind(slot) == "ptr":
+            prologue.push("  " + slot + " = " + gc_location())
+        else:
+            prologue.push("  " + slot + " = alloca " + slot_kind(slot))
     return slot
 
 fn store(dest: text, code: text):

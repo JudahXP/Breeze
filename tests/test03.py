@@ -90,7 +90,7 @@ def lsp(folder):
     assert results[2]["uri"] == library.as_uri()
     for i in (3, 5):
         assert {"hp", "fly"} <= {x["label"] for x in results[i]}
-    assert {"Ship", "vec2", "map", "read_file"} <= {x["label"] for x in results[4]}
+    assert {"Ship", "vec2", "map", "read_file", "std/memory"} <= {x["label"] for x in results[4]}
     print("LSP diagnostics, completions, hover and imported definition passed")
 
 

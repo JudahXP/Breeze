@@ -6,6 +6,7 @@ fn lambda_node() -> Value:
     need(")")
     need("=>")
     let symbol = "lambda" + unique()
+    let saved_gc = gc_slots
     let saved_output = output
     let saved_prologue = prologue
     let saved_slots = slots
@@ -23,6 +24,8 @@ fn lambda_node() -> Value:
                 let value = lookup(token)
                 let _unused = runtime("push", [env, value_copy(value.kind, value.code)])
                 captures.push(token)
+        saved_gc = gc_slots
+        gc_slots = 0
         output = []
         prologue = []
         slots = { }
@@ -50,7 +53,9 @@ fn lambda_node() -> Value:
         code = "new " + cs_type(lambda_type) + code
     if target == "native":
         let returned = unbox(body.code, "ptr")
-        header.push(declaration_start + "\n" + join_text(prologue, "\n") + "\n" + join_text(output, "\n") + "\n  ret ptr " + returned + "\nerror:\n  ret ptr null\n}")
+        emit(gc_exit() + "  ret ptr " + returned + "\nerror:\n" + gc_exit() + "  ret ptr null")
+        header.push(declaration_start + "\n" + gc_entry() + join_text(prologue, "\n") + "\n" + gc_body() + "\n}")
+        gc_slots = saved_gc
         output = saved_output
         prologue = saved_prologue
         slots = saved_slots

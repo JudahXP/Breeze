@@ -3,3 +3,15 @@ fn random_int(lo: number, exclusive: number) -> number:
     if result >= exclusive:
         result = exclusive - 1
     return result
+
+# Park-Miller generator for reproducible game worlds. Not for secrets.
+class RandomStream:
+    state: int
+    init(seed: int):
+        if seed < 1 or seed >= 2147483647:
+            throw "seed must be between 1 and 2147483646"
+        self.state = seed
+
+    fn next_int() -> int:
+        self.state = (self.state * 48271) % 2147483647
+        return self.state

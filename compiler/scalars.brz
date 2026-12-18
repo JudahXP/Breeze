@@ -84,7 +84,9 @@ fn scalar_math(op: text, lhs: Value, rhs: Value) -> Value:
         let opcode = numeric[op]
         if ty == "i64":
             opcode = integer_ops[op]
-            if op == "/" or op == "%":
+            # Positive decimal literals of at most 18 digits fit a signed
+            # i64 and cannot trigger either exceptional division case.
+            if (op == "/" or op == "%") and not (is_digit(b.char_at(0)) and b.length <= 18 and decimal(b) > 0):
                 b = ins("call i64 @br_divisor(i64 " + a + ", i64 " + b + ")")
                 propagate()
         result = raw(llvm_type(kind), ins(opcode + " " + ty + " " + a + ", " + b))

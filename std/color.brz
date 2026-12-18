@@ -1,0 +1,8 @@
+fn hex_channel(value: int) -> text:
+    if value < 0 or value > 255:
+        throw "invalid RGB component"
+    let digits = "0123456789abcdef"
+    return digits.char_at(floor(value / 16)) + digits.char_at(value % 16)
+
+fn rgb(red: int, green: int, blue: int) -> text:
+    return "#" + hex_channel(red) + hex_channel(green) + hex_channel(blue)

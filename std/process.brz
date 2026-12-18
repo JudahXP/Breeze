@@ -1,0 +1,5 @@
+# Only pass trusted shell commands.
+fn run_checked(command: text):
+    let status = run_command(command)
+    if status != 0:
+        throw "command exited with " + str(status)

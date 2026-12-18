@@ -35,3 +35,57 @@ jobs:
           cmp brz-stage2 brz-stage3
           cmp brz-stage2.ll brz-stage3.ll
           git diff --exit-code --stat -- bootstrap/brz.ll
+      - name: Stress the native runtime and collector
+        run: python3 tests/test08.py
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native game dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libgl1-mesa-dev
+      - name: Build and execute on Linux
+        run: |
+          ./scripts/build_linux.sh
+          ./brz doctor
+          ./brz test
+          python3 tests/test08.py
+          ./bootstrap/build.sh
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-SDL2
+            mingw-w64-clang-x86_64-SDL2_image
+            mingw-w64-clang-x86_64-SDL2_ttf
+            diffutils findutils
+      - name: Build and execute on Windows
+        shell: msys2 {0}
+        run: |
+          set -eu
+          mkdir -p build
+          clang -Wno-override-module -O3 bootstrap/brz.ll runtime/breeze_rt.c -o build/seed.exe
+          ./build/seed.exe build compiler/main.brz -o brz.exe
+          ./brz.exe doctor
+          ./brz.exe test
+          ./brz.exe run tests/runtime08.brz
+          ./brz.exe run tests/tasks08.brz
+          ./brz.exe build compiler/main.brz -o build/second.exe
+          ./build/second.exe build compiler/main.brz -o build/third.exe
+          cmp build/second.exe.ll build/third.exe.ll

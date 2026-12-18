@@ -24,6 +24,7 @@ Use the checkout compiler for development. On Windows use `.\brz.exe` for `./brz
 | [bootstrap](bootstrap/) | Portable LLVM snapshots, verification script and historical compatibility tools |
 | [scripts](scripts/) | Build, install and development scripts |
 | [tests](tests/) | Fixtures, regression suites, Unity harness and benchmarks |
+| [benchmarks](benchmarks/) | [Performance workloads and comparison harness](docs/performance.md) |
 | [examples](examples/) | Runnable programs and game assets |
 | [vscode-breeze](vscode-breeze/) and [unity](unity/) | Editor integration and Unity importer |
 | [docs](docs/) | Language and toolchain references |
@@ -57,6 +58,8 @@ cmp brz-stage2.ll brz-stage3.ll
 The script already performs both comparisons. A successful run installs Stage 3 as `./brz` and refreshes [bootstrap/brz.ll](bootstrap/brz.ll). Include that snapshot when compiler or embedded source changes require it. Preserve [the 0.6 seed](bootstrap/seed06.ll). Keep local binaries, stage files and generated exports out of Git.
 
 For full release verification on macOS run `./tests/release.sh`. This repeats the bootstrap, runs regressions against both stages and benchmarks MiniTokenizer. See [test prerequisites](docs/cli-reference.md#rebuilding-and-verification) for Python, Node, Unity 6, wasm-ld and native libraries. The legacy seed test checks the diagnostic for a missing Rust compiler. These test tools are separate from the normal compiler build.
+
+Run `python3 tests/test08.py` for native memory stress, including compilation with a low allocation threshold. CI builds and runs native code on macOS, Ubuntu and Windows. Windowed smoke tests use headless simulation.
 
 ## Open a pull request
 

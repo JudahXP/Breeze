@@ -1,0 +1,4 @@
+import "std/math"
+
+fn tween(start: number, finish: number, time: number, duration: number) -> number:
+    return lerp(start, finish, smoothstep(0, duration, time))

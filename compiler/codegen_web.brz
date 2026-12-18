@@ -22,6 +22,8 @@ fn web_export(body_text: text) -> text:
 
 fn external(name: text, params: list<text>, member: bool) -> text:
     let code = ""
+    if name.starts_with("gc_"):
+        check(target == "native" and machine != "wasm", "memory controls require a native target")
     if target == "native":
         if name == "stop_timers":
             check(tasks, "stop_timers requires async support")
@@ -36,6 +38,8 @@ fn external(name: text, params: list<text>, member: bool) -> text:
                     code = raw("i8", ins("call i8 @br_byte(ptr " + params[0] + ",i64 " + unbox(params[1], "i64") + ")"))
                 else:
                     code = runtime(name, params)
+                    if name == "gc_limit":
+                        propagate()
         if name == "read_file" or name == "write_file" or name == "fail" or name == "pop" or name == "get" or name == "slice" or uses_net(name) or uses_audio(name) or name == "json_unquote" or name == "save_data":
             propagate()
     else:

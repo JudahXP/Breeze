@@ -28,9 +28,9 @@ on start:
     let argv = args()
     try:
         if argv.length == 0 or argv[0] == "--version" or argv[0] == "--help":
-            print "Breeze 0.7.0"
+            print "Breeze 0.8.0"
             if argv.length == 0 or argv[0] == "--help":
-                print "brz build|run|web|unity [file.brz] [-o output] [--native] [--portable] [--target NAME] [--debug|-O0|-O3] [--emit-llvm|--emit-object] [-- args...]"
+                print "brz build|run|web|unity [file.brz] [-o output] [--native] [--portable] [--target NAME] [--debug|-O0|-O3|--lto] [--emit-llvm|--emit-object] [-- args...]"
                 print "brz new NAME [--template cli|game|3d] | add PACKAGE | install | dev FILE.brz"
                 print "brz check|lint|doc PATH | fmt [--check] PATH | bench FILE | doctor | build FILE --target wasm"
                 print "brz test [file.brz]   |   brz lsp"

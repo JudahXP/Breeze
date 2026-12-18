@@ -31,6 +31,9 @@ typedef struct Job {
 } Job;
 static Job *jobs;
 static unsigned busy;
+static void mark_jobs(void) {
+  for (Job *job = jobs; job; job = job->next) mark(job->args);
+}
 static bool timers = true;
 static void task_init(void) {
 #ifdef _WIN32

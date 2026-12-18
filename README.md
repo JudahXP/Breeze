@@ -2,13 +2,13 @@
 
 A fast, self-hosted programming language with Skript-inspired readability, C#-style types, and direct LLVM native performance
 
-[![Version v0.7.0](https://img.shields.io/badge/version-v0.7.0-007e87)](CHANGELOG.md)
+[![Version v0.8.0](https://img.shields.io/badge/version-v0.8.0-007e87)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-287745)](LICENSE)
 [![macOS | Linux | Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-435065)](docs/cli-reference.md)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-Breeze-7451ac)](compiler/main.brz)
 [![CI](https://img.shields.io/github/actions/workflow/status/JudahXP/Breeze/ci.yml?branch=main&label=CI)](https://github.com/JudahXP/Breeze/actions/workflows/ci.yml)
 
-[Language guide](docs/language-guide.md) · [CLI reference](docs/cli-reference.md) · [Unity and Wasm](docs/unity-and-wasm.md) · [C interop](docs/c-ffi.md) · [Contributing](CONTRIBUTING.md)
+[Playground](https://judahxp.dev/breeze/playground) · [Language guide](docs/language-guide.md) · [Performance](docs/performance.md) · [CLI reference](docs/cli-reference.md) · [Unity and Wasm](docs/unity-and-wasm.md) · [C interop](docs/c-ffi.md) · [Contributing](CONTRIBUTING.md)
 
 ## Why Breeze?
 
@@ -17,9 +17,25 @@ Write a command-line tool, a browser game or a Unity component in `.brz` files. 
 - **Write the behavior directly.** Initialize in `on start:`, move in `on update:` and schedule work with `wait` and `every`.
 - **Share code across projects.** Use static types, generic collections, structs, interfaces and `async`/`await`. Call native libraries with `extern "C"`.
 - **Compile for your audience.** Generate native binaries through LLVM, export HTML5 or WebAssembly for browsers, or generate C# for Unity 6. [Target capabilities vary](docs/unity-and-wasm.md).
-- **Measure real work.** [MiniTokenizer](examples/MiniTokenizer.brz) processed 64,900 tokens in **11.59 ms** median on the local v0.7.0 release run. See [method and results](docs/cli-reference.md#minitokenizer-results).
+- **Measure real work.** [MiniTokenizer](examples/MiniTokenizer.brz) processed 64,900 tokens in **6.37 ms** median on the local v0.8.0 release run. See [method and results](docs/cli-reference.md#minitokenizer-results).
+
+## Performance in 0.8
+
+The [native runtime](docs/performance.md) adds indexed maps, packed numeric lists and automatic garbage collection in long-running loops. See [RuntimeDemo](examples/RuntimeDemo.brz) for a seeded score simulation.
+
+| MiniTokenizer on Apple Silicon | Median including startup |
+|---|---:|
+| Breeze 0.8.0 | 6.63 ms |
+| Breeze 0.7.0 | 11.43 ms |
+| C# (Mono 6.13) | 44.18 ms |
+| Lua 5.5.1 | 48.23 ms |
+| CPython 3.9.6 | 50.00 ms |
+
+This separate comparison verified identical token streams on one ASCII fixture before timing. These are local measurements of specific programs and runtimes. [Reproduce the comparison and review other workloads](docs/performance.md#local-results).
 
 ## Quickstart
+
+[Try the playground](https://judahxp.dev/breeze/playground) for single-file console programs and 2D sketches. The browser interpreter supports a subset of Breeze. Use the full toolchain below for imports, native performance and exports.
 
 Install Git and a recent Clang (17+ recommended) with your platform SDK. On Windows use MSYS2 CLANG64. See [platform setup](docs/cli-reference.md#build-on-macos-linux-or-windows) for packages, including SDL for games.
 
@@ -123,6 +139,7 @@ From the repository root, try `brz run examples/Pulse.brz`. To play in a browser
 | [Arena](examples/Arena/Game.brz) | Catch gold squares in a multi-file game |
 | [Pulse](examples/Pulse.brz) | Jump over barriers using collision events |
 | [Slipstream](examples/Slipstream.brz) | Navigate gaps in a scrolling track |
+| [RuntimeDemo](examples/RuntimeDemo.brz) | Measure a seeded simulation and inspect memory use |
 | [AsyncDemo](examples/AsyncDemo.brz) | Combine timers, a generic stack and async scoring |
 | [CInteropDemo](examples/CInteropDemo.brz) | Call the C math and string libraries |
 | [WasmDemo](examples/WasmDemo.brz) | Compute a sum of squares with [direct Wasm output](docs/unity-and-wasm.md#direct-webassembly) |

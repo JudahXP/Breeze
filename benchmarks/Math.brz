@@ -1,0 +1,7 @@
+on start:
+    let n: int = 1
+    let i: int = 0
+    while i < 1000000:
+        n = (n * 48271) % 2147483647
+        i += 1
+    print n

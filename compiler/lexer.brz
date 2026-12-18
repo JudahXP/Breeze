@@ -1,6 +1,7 @@
 fn tokenize(raw: text, path: text, row: number) -> Line:
     let line = Line()
     line.file = path
+    line.original = raw
     line.row = row
     let col = 0
     while raw.char_at(col) == " ":

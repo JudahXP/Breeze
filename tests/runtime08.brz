@@ -1,0 +1,102 @@
+import "std/memory"
+import "std/testing"
+import "std/collections"
+import "std/animation"
+import "std/physics"
+import "std/color"
+import "std/os"
+import "std/process"
+import "std/input"
+import "std/random"
+
+class Link:
+    next: Link? = none
+    label: text
+
+struct Pair:
+    left: text
+    right: text
+
+fn pressure(n: int) -> int:
+    let i: int = 0
+    while i < n:
+        let link = Link()
+        link.label = "discard " + str(i)
+        link.next = link
+        i += 1
+    return n
+
+fn recover(x: int) -> int:
+    let _freed = collect()
+    return x * 2
+
+fn join_after(prefix: text, count: int) -> text:
+    return prefix + str(count)
+
+on start:
+    set_gc_threshold(32)
+    let saved = "hold " + str(42)
+    let view = saved.slice(1, 5)
+    let record = Pair()
+    record.left = "before " + str(3)
+    let cycles = collection_count()
+    let message = join_after("kept " + str(1), pressure(30000))
+    expect(collection_count() > cycles, "no automatic collections")
+    expect(message == "kept 130000" and view == "old ", "lost temporary")
+    expect(peak_cells() < 5000, "unbounded dead cycles")
+    expect(memory_usage() > 0 and live_cells() > 0, "missing memory statistics")
+    let _first = collect()
+    record.right = "after " + str(4)
+    let _second = collect()
+    expect(record.left == "before 3" and record.right == "after 4", "stack record")
+    let scores: map<text, int> = { }
+    let i: int = 0
+    while i < 4096:
+        scores["p" + str(i)] = i
+        i += 1
+    scores["p100"] = 888
+    scores.remove("p1")
+    scores.remove("p2048")
+    scores.remove("p4095")
+    scores["p1"] = 20
+    let keys = scores.keys()
+    expect(keys[1] == "p2" and keys[4093] == "p1", "map order")
+    expect(scores.length == 4094 and scores["p100"] == 888, "map update")
+    expect(not scores.has("p2048") and scores["p4094"] == 4094, "erase")
+    let nums: map<number, text> = { }
+    repeat 80 times:
+        nums[nums.length] = "present"
+    let idx: int = 33
+    expect(nums[idx] == "present" and nums[0] == "present", "mixed numeric keys")
+    let values: list<int> = [3, 4, 5]
+    values.push(6)
+    values[0] += 2
+    values.remove(4)
+    expect(values.pop() == 6 and values[0] == 5, "packed edits")
+    let factor: int = 2
+    let doubled = values.map((x: int) => recover(x) * factor)
+    expect(doubled[1] == 20, "callback collection")
+    let sum: int = 0
+    for value in values:
+        values.push(7)
+        let _gc = collect()
+        sum += value
+    expect(sum == 10 and values.length == 4, "iteration snapshot")
+    let real: list<double> = [1.25, 2.5]
+    real.push(3.75)
+    real[1] = real[1] + real[2]
+    expect(real[1] == 6.25, "double list")
+    try:
+        print values[99]
+    catch reason:
+        expect(reason == "list index out of bounds", "bounds")
+    let buffer = filled<int>(10, 5)
+    expect(buffer[9] == 5, "generic packed buffer")
+    expect(overlaps(0, 0, 10, 10, 5, 5, 2, 2), "overlap")
+    expect(tween(2, 4, 1, 2) == 3, "tween")
+    expect(rgb(255, 16, 0) == "#ff1000", "color")
+    expect(os_name() + "-" + architecture() == host_target(), "host")
+    let rng = RandomStream(1)
+    expect(rng.next_int() == 48271, "seed")
+    run_checked("exit 0")
+    print "runtime OK"

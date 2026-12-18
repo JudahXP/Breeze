@@ -33,6 +33,8 @@ fn command(argv: list<text>):
                 force = true
             if arg == "-O0" or arg == "--debug":
                 optimize = "-O0 -g"
+            if arg == "--lto":
+                optimize = "-O3 -flto"
             if arg == "-O3":
                 optimize = "-O3"
             if arg == "--emit-llvm" or arg == "--emit-object":

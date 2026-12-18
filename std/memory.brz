@@ -1,0 +1,19 @@
+# Native cell bytes in use, excluding separate string and container buffers.
+fn memory_usage() -> int:
+    return gc_bytes()
+
+fn live_cells() -> int:
+    return gc_cells()
+
+fn peak_cells() -> int:
+    return gc_peak()
+
+fn collection_count() -> int:
+    return gc_cycles()
+
+# Returns cells reclaimed by the current sweep.
+fn collect() -> int:
+    return gc_reclaim()
+
+fn set_gc_threshold(cells: int):
+    gc_limit(cells)

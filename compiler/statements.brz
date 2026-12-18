@@ -69,7 +69,7 @@ fn simple():
                 verify(return_type, value.kind)
                 value.code = value_copy(value.kind, value.code)
                 if target == "native":
-                    emit("  ret " + result_ir + " " + unbox(value.code, result_ir))
+                    emit(gc_exit() + "  ret " + result_ir + " " + unbox(value.code, result_ir))
                     mark_block("after" + unique())
                 else:
                     emit("return " + value.code + ";")
@@ -177,6 +177,7 @@ fn condition(level: number):
 fn iteration(level: number, kind: text):
     let id = unique()
     let index = ""
+    let poll_index = 0
     let data_ptr = ""
     let limit = ""
     let name = ""
@@ -189,7 +190,8 @@ fn iteration(level: number, kind: text):
         if target == "native":
             values.code = runtime("snapshot", [values.code])
             limit = ins("call i64 @br_size(ptr " + values.code + ")")
-            data_ptr = ins("call ptr @br_items(ptr " + values.code + ")")
+            if packed_kind(values.kind) == "":
+                data_ptr = raw_ins("call ptr @br_items(ptr " + values.code + ")")
         else:
             locals[name] = element_of(values.kind)
             if target == "unity":
@@ -212,6 +214,10 @@ fn iteration(level: number, kind: text):
             store(index, literal("0", "number"))
         jump("test" + id)
         mark_block("test" + id)
+        if gc_enabled:
+            poll_index = output.length
+            emit("  call void @br_poll()")
+    let before = potential_allocations
     let test = ""
     if kind == "while":
         let cond = expression(1, "bool")
@@ -224,8 +230,12 @@ fn iteration(level: number, kind: text):
             let inside = ins("icmp ult i64 " + position + ", " + limit)
             emit("  br i1 " + inside + ", label %loop" + id + ", label %exit" + id)
             mark_block("loop" + id)
-            let cell = ins("getelementptr inbounds ptr, ptr " + data_ptr + ", i64 " + position)
-            declare(name, element_of(values.kind), load(cell), false)
+            if packed_kind(values.kind) != "":
+                let item = numeric_read(values.kind, values.code, raw("i64", position))
+                declare(name, element_of(values.kind), item, false)
+            else:
+                let cell = ins("getelementptr inbounds ptr, ptr " + data_ptr + ", i64 " + position)
+                declare(name, element_of(values.kind), load(cell), false)
         else:
             if kind != "while":
                 test = runtime("<", [load(index), limit])
@@ -239,6 +249,8 @@ fn iteration(level: number, kind: text):
             emit("  store i64 " + after + ", ptr " + index)
         if kind != "while" and kind != "for":
             store(index, runtime("+", [load(index), literal("1", "number")]))
+        if gc_enabled and before == potential_allocations:
+            output[poll_index] = ""
         jump("test" + id)
         mark_block("exit" + id)
     else:

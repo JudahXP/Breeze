@@ -119,6 +119,8 @@ fn query(path: text, method: text, row: number, col: number) -> text:
             options = members(receiver)
         else:
             options = "on start update draw collide int float double byte long char struct const extends interface implements override super static public private protected async await spawn wait every seconds ms minutes extern c_str c_int let fn function class init if else for in while repeat loop times return print add to set trigger enum match case try catch throw import none number string text bool void vec2 vec3 list map true false".split(" ")
+            for module_name in modules.keys():
+                options.push(module_name)
             for item in symbols.keys():
                 options.push(item)
             for builtin in builtins.keys():
