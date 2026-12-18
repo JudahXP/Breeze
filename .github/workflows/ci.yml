@@ -14,7 +14,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build from the portable LLVM seed
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install native game dependencies
@@ -61,7 +61,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: msys2/setup-msys2@v2
@@ -89,3 +89,4 @@ jobs:
           ./brz.exe build compiler/main.brz -o build/second.exe
           ./build/second.exe build compiler/main.brz -o build/third.exe
           cmp build/second.exe.ll build/third.exe.ll
+          cmp build/second.exe build/third.exe

@@ -52,6 +52,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run("run", src, "-o", dest) == "2"
     ir = dest.with_suffix(".ll").read_text()
     assert "call void @br_poll" not in ir and "call i64 @br_divisor" not in ir
+    # Different output names used to leak into the ELF symbol table.
+    objects = [Path(tmp) / name for name in ("stage2.o", "stage3.o")]
+    for obj in objects:
+        run("build", src, "--target", "linux-x64", "--emit-object", "-o", obj)
+    assert objects[0].read_bytes() == objects[1].read_bytes()
     src.write_text("on start:\n    let i: int = 8\n    print i % 0\n")
     run("run", src, "-o", dest, error="invalid integer division")
     run("build", "compiler/main.brz", "--emit-llvm", "-o", dest)

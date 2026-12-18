@@ -27,7 +27,9 @@ fn link_native(body_text: text, dest: text, params: text):
     let ir = dest + ".ll"
     if emit_kind == "llvm":
         ir = dest
-    let module_text = body_text
+    # Without an explicit module name, LLVM uses the output .ll filename
+    # for the ELF FILE symbol. Keep stage paths out of identical programs.
+    let module_text = "source_filename = " + quoted("breeze.brz") + "\n" + body_text
     if machine == "wasm":
         module_text = module_text.replace("@br_error = external global ptr", "@br_error = global ptr null")
     write_file(ir, target_header() + module_text)

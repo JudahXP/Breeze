@@ -65,7 +65,7 @@ Native builds use `-O3` by default. For a native executable, `brz build main.brz
 ./brz build examples/Vortex3D.brz --target windows-x64 --emit-object -o build/game.obj
 ```
 
-Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.7 release checks emitted all five object formats and linked the compiler for all five targets. Execution was verified on Apple Silicon and under Rosetta for Intel macOS. Linux and Windows builds still need on-device verification, including the window and input drivers.
+Object emission compiles the program only. The object still needs a matching runtime at link time. The 0.8 checks emit all five native object formats and exercise native programs on Apple Silicon, Intel macOS via Rosetta, Linux x64 and Windows x64. The CI game tests run headlessly. Physical window and input tests on Linux and Windows and execution on Linux ARM64 remain separate checks.
 
 ### System-library builds
 
@@ -166,7 +166,7 @@ The locally built compiler can build another compiler directly. This path requir
 cmp brz build/rebuilt
 ```
 
-Identical executable bytes depend on the same toolchain, target and runtime sources. The linker uses a stable final output name for the embedded macOS ad hoc signature. The build never patches either binary for comparison.
+Identical executable bytes depend on the same toolchain, target and runtime sources. The linker uses a stable final output name for the embedded macOS ad hoc signature. LLVM modules use a stable source filename so that the ELF file symbol is independent of the output path. The build never patches either binary for comparison.
 
 Run `bootstrap/build.sh` to rebuild from the [0.6 LLVM snapshot](../bootstrap/seed06.ll) taken from commit d72c0bb. Clang links the snapshot and C runtime as a stage 0 seed. Each following stage compiles the current Breeze sources. The historical Python and Rust seed tools are no longer on the bootstrap path.
 
